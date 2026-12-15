@@ -1,0 +1,16 @@
+# Recomendadores: um container só, na porta 8150.
+# Chaves de API: só no .env do servidor (fora do Git). Logins (Skoob): só na memória do container.
+services:
+  recomendadores:
+    build: .
+    container_name: recomendadores
+    # Mesmo usuário de quem roda o make (o Makefile exporta os ids), dono da pasta dados/.
+    user: "${USUARIO_ID:-1000}:${GRUPO_ID:-1000}"
+    ports:
+      - "8150:8150"
+    env_file:
+      - .env
+    volumes:
+      # Banco SQLite: cache dos catálogos e dados importados. Sobrevive a make down e make clean.
+      - ./dados:/dados
+    restart: unless-stopped

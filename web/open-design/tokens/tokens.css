@@ -1,0 +1,307 @@
+/* Open Design: tokens. Gerado por ferramentas/gerar_tokens.py a partir de especificacao/open-design.md. Não edite à mão.
+   Variáveis com nomes em inglês (category-subcategory-property-state). Quem as liga aos componentes é componentes/open-design.css. */
+@font-face { font-family: "Inter"; src: url("../fontes/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Inter"; src: url("../fontes/inter-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Inter"; src: url("../fontes/inter-latin-wght-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Source Serif 4"; src: url("../fontes/source-serif-4-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Source Serif 4"; src: url("../fontes/source-serif-4-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Source Serif 4"; src: url("../fontes/source-serif-4-latin-wght-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fontes/JetBrainsMono-latin.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fontes/JetBrainsMono-latin-ext.woff2") format("woff2"); font-weight: 100 800; font-style: normal; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fontes/JetBrainsMono-Italic-latin.woff2") format("woff2"); font-weight: 100 800; font-style: italic; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Symbols Nerd Font"; src: url("../fontes/SymbolsNerdFont-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+23FB-23FE, U+2630, U+2665, U+26A1, U+276C-2771, U+2B58, U+E000-F8FF, U+F0000-FFFFF; }
+:root {
+  /* Primitivas: superfícies neutras (seção 3.2, cinzas com R = G = B) */
+  --primitive-color-gray-1000: #000000;
+  --primitive-color-gray-950: #181818;
+  --primitive-color-gray-900: #2A2A2A;
+  --primitive-color-gray-850: #343434;
+  --primitive-color-gray-800: #404040;
+  /* Primitivas: texto e bordas (3.4 e 3.5) */
+  --primitive-color-gray-100: #F4F4F4;
+  --primitive-color-gray-300: #C7C7C7;
+  --primitive-color-gray-400: #ADADAD;
+  --primitive-color-gray-500: #848484;
+  --primitive-color-gray-450: #9E9E9E;
+  --primitive-color-gray-550: #7A7A7A;
+  --primitive-color-gray-650: #525252;
+  --primitive-color-gray-750: #3B3B3B;
+  /* Primitivas: famílias de identidade (2.3 a 2.5 e 7.4) */
+  --primitive-color-orange-action: #E85D02;
+  --primitive-color-orange-on-action: #FFFFFF;
+  --primitive-color-orange-accent: #FF996B;
+  --primitive-color-orange-container: #823B15;
+  --primitive-color-orange-on-container: #FEDFD1;
+  --primitive-color-orange-action-hover: #E15A01;
+  --primitive-color-orange-action-pressed: #D55202;
+  --primitive-color-teal-action: #01A796;
+  --primitive-color-teal-on-action: #FFFFFF;
+  --primitive-color-teal-accent: #35D2BD;
+  --primitive-color-teal-container: #215E55;
+  --primitive-color-teal-on-container: #BDEFE6;
+  --primitive-color-teal-action-hover: #03A291;
+  --primitive-color-teal-action-pressed: #059888;
+  --primitive-color-violet-action: #8462C6;
+  --primitive-color-violet-on-action: #FFFFFF;
+  --primitive-color-violet-accent: #C1A5FF;
+  --primitive-color-violet-container: #564671;
+  --primitive-color-violet-on-container: #EDE0FF;
+  --primitive-color-violet-action-hover: #805DC1;
+  --primitive-color-violet-action-pressed: #7754B7;
+  --primitive-color-plum-action: #AC579A;
+  --primitive-color-plum-on-action: #FFFFFF;
+  --primitive-color-plum-accent: #EE94DA;
+  --primitive-color-plum-container: #6A4060;
+  --primitive-color-plum-on-container: #FEDBF5;
+  --primitive-color-plum-action-hover: #A75395;
+  --primitive-color-plum-action-pressed: #9D4A8C;
+  --primitive-color-emerald-action: #18865B;
+  --primitive-color-emerald-on-action: #FFFFFF;
+  --primitive-color-emerald-accent: #6ECEA0;
+  --primitive-color-emerald-container: #265740;
+  --primitive-color-emerald-on-container: #C7EED9;
+  --primitive-color-emerald-action-hover: #0E8157;
+  --primitive-color-emerald-action-pressed: #00784F;
+  --primitive-color-fern-action: #657D50;
+  --primitive-color-fern-on-action: #FFFFFF;
+  --primitive-color-fern-accent: #A9C095;
+  --primitive-color-fern-container: #435234;
+  --primitive-color-fern-on-container: #DAEBCA;
+  --primitive-color-fern-action-hover: #61794C;
+  --primitive-color-fern-action-pressed: #587043;
+  --primitive-color-copper-action: #AC604C;
+  --primitive-color-copper-on-action: #FFFFFF;
+  --primitive-color-copper-accent: #F19F8A;
+  --primitive-color-copper-container: #77493C;
+  --primitive-color-copper-on-container: #FFDED5;
+  --primitive-color-copper-action-hover: #A75C48;
+  --primitive-color-copper-action-pressed: #9D533F;
+  --primitive-color-gold-action: #AC821F;
+  --primitive-color-gold-on-action: #FFFFFF;
+  --primitive-color-gold-accent: #DAB250;
+  --primitive-color-gold-container: #69542D;
+  --primitive-color-gold-on-container: #F7E3C3;
+  --primitive-color-gold-action-hover: #A77D18;
+  --primitive-color-gold-action-pressed: #9E7401;
+  --primitive-color-steel-action: #5E7793;
+  --primitive-color-steel-on-action: #FFFFFF;
+  --primitive-color-steel-accent: #9EBBD9;
+  --primitive-color-steel-container: #475668;
+  --primitive-color-steel-on-container: #D5E7FF;
+  --primitive-color-steel-action-hover: #5A738E;
+  --primitive-color-steel-action-pressed: #516A85;
+  --primitive-color-graphite-action: #6B7681;
+  --primitive-color-graphite-on-action: #FFFFFF;
+  --primitive-color-graphite-accent: #ADB9C5;
+  --primitive-color-graphite-container: #444A4F;
+  --primitive-color-graphite-on-container: #DDE6F0;
+  --primitive-color-graphite-action-hover: #67727D;
+  --primitive-color-graphite-action-pressed: #5E6974;
+  --primitive-color-wine-action: #BE5169;
+  --primitive-color-wine-on-action: #FFFFFF;
+  --primitive-color-wine-accent: #E58A9F;
+  --primitive-color-wine-container: #7D444E;
+  --primitive-color-wine-on-container: #FFDDE1;
+  --primitive-color-wine-action-hover: #B94C65;
+  --primitive-color-wine-action-pressed: #AF435C;
+  --primitive-color-abyssal-action: #3E7AA8;
+  --primitive-color-abyssal-on-action: #FFFFFF;
+  --primitive-color-abyssal-accent: #79B4DA;
+  --primitive-color-abyssal-container: #245173;
+  --primitive-color-abyssal-on-container: #D3E8FE;
+  --primitive-color-abyssal-action-hover: #3976A3;
+  --primitive-color-abyssal-action-pressed: #306D9A;
+  /* Primitivas: semânticas fixas (2.6) */
+  --primitive-color-error: #FF6478;
+  --primitive-color-warning: #FFD45A;
+  --primitive-color-success: #5AD477;
+  --primitive-color-info: #55B2FF;
+  /* Primitivas: paletas de dados (seção 10) */
+  --primitive-chart-categorical-1: #EE7733;
+  --primitive-chart-categorical-2: #007DC5;
+  --primitive-chart-categorical-3: #33BBEE;
+  --primitive-chart-categorical-4: #EE3377;
+  --primitive-chart-categorical-5: #DF3813;
+  --primitive-chart-categorical-6: #009988;
+  --primitive-chart-categorical-7: #BBBBBB;
+  --primitive-chart-sequential-1: #481D6F;
+  --primitive-chart-sequential-2: #414487;
+  --primitive-chart-sequential-3: #306A8E;
+  --primitive-chart-sequential-4: #21918C;
+  --primitive-chart-sequential-5: #32B67A;
+  --primitive-chart-sequential-6: #86D549;
+  --primitive-chart-sequential-7: #E5E419;
+  --primitive-chart-diverging-1: #457ABA;
+  --primitive-chart-diverging-2: #578CB8;
+  --primitive-chart-diverging-3: #8FB9CF;
+  --primitive-chart-diverging-4: #C4C9C5;
+  --primitive-chart-diverging-5: #E5B477;
+  --primitive-chart-diverging-6: #DF8051;
+  --primitive-chart-diverging-7: #C0574E;
+  --primitive-chart-thermal-1: #4178C2;
+  --primitive-chart-thermal-2: #4D9AC6;
+  --primitive-chart-thermal-3: #69B9B1;
+  --primitive-chart-thermal-4: #A7C96B;
+  --primitive-chart-thermal-5: #E6C35C;
+  --primitive-chart-thermal-6: #E88A45;
+  --primitive-chart-thermal-7: #D94F45;
+
+  /* Semânticas: Dark Theme (o único da 2.0). Superfícies em degraus de luminosidade L* parecidos: 8, 17, 21, 27. */
+  --surface-canvas: var(--primitive-color-gray-1000); /* só fora do app: moldura, letterbox */
+  --surface-base: var(--primitive-color-gray-950); /* fundo do app */
+  --surface-container: var(--primitive-color-gray-900); /* cartões, painéis, grupos e barras */
+  --surface-container-high: var(--primitive-color-gray-850); /* o que fica dentro de um container: trilho, chip, cabeçalho de tabela */
+  --surface-elevated: var(--primitive-color-gray-800); /* menus, diálogos, folhas, snackbar, dica */
+  --surface-bar: var(--surface-container);
+  --surface-panel: var(--surface-container);
+  --surface-floating: var(--surface-elevated);
+  --surface-modal: var(--surface-elevated);
+  --surface-scrim: rgb(0 0 0 / 0.56);
+  --surface-disabled: rgb(244 244 244 / 0.12); /* fundo de controle desabilitado */
+  --text-primary: var(--primitive-color-gray-100);
+  --text-secondary: var(--primitive-color-gray-300);
+  --text-tertiary: var(--primitive-color-gray-400);
+  --text-disabled: rgb(244 244 244 / 0.38); /* 38% do texto principal: bem abaixo do terciário, igual em qualquer superfície */
+  --text-inverse: var(--primitive-color-gray-950);
+  --border-subtle: var(--primitive-color-gray-750); /* divisores e contorno decorativo */
+  --border-default: var(--primitive-color-gray-650); /* contorno de cartão e separação visível */
+  --border-control: var(--primitive-color-gray-550); /* limite de controle: campo, caixa, botão contornado (3:1 sobre container) */
+  --border-emphasis: var(--primitive-color-gray-450); /* hover de controle */
+  --border-disabled: rgb(244 244 244 / 0.12);
+  --border-overlay: rgb(255 255 255 / 0.12); /* contorno de 1 px do que flutua (16% no OLED) */
+  --border-focus: #FFFFFF;
+  --border-width-subtle: 2px;
+  --border-width-default: 2px;
+  --border-width-emphasis: 4px;
+  --border-width-focus: 2px;
+  --divider-width: 1px;
+  --focus-ring-offset: 2px; /* anel por fora, com o fundo aparecendo entre ele e o controle */
+  --focus-ring-offset-inset: -2px; /* itens encostados em listas, menus, abas e tabelas */
+
+  --feedback-error-foreground: var(--primitive-color-error);
+  --feedback-error-background: color-mix(in oklab, var(--primitive-color-error) 16%, var(--surface-container)); /* derivado: a 2.0 só define a cor */
+  --feedback-error-on-solid: var(--text-inverse);
+  --feedback-warning-foreground: var(--primitive-color-warning);
+  --feedback-warning-background: color-mix(in oklab, var(--primitive-color-warning) 16%, var(--surface-container)); /* derivado: a 2.0 só define a cor */
+  --feedback-warning-on-solid: var(--text-inverse);
+  --feedback-success-foreground: var(--primitive-color-success);
+  --feedback-success-background: color-mix(in oklab, var(--primitive-color-success) 16%, var(--surface-container)); /* derivado: a 2.0 só define a cor */
+  --feedback-success-on-solid: var(--text-inverse);
+  --feedback-info-foreground: var(--primitive-color-info);
+  --feedback-info-background: color-mix(in oklab, var(--primitive-color-info) 16%, var(--surface-container)); /* derivado: a 2.0 só define a cor */
+  --feedback-info-on-solid: var(--text-inverse);
+
+  /* Identidade padrão: Orange (primária) e Teal (complementar). <html data-familia="violet"> troca a primária. */
+  --action-primary-background: var(--primitive-color-orange-action);
+  --action-primary-background-hover: var(--primitive-color-orange-action-hover);
+  --action-primary-background-pressed: var(--primitive-color-orange-action-pressed);
+  --action-primary-foreground: var(--primitive-color-orange-on-action);
+  --accent-primary-foreground: var(--primitive-color-orange-accent);
+  --container-primary-background: var(--primitive-color-orange-container);
+  --container-primary-foreground: var(--primitive-color-orange-on-container);
+  --action-secondary-background: var(--primitive-color-teal-action);
+  --action-secondary-background-hover: var(--primitive-color-teal-action-hover);
+  --action-secondary-background-pressed: var(--primitive-color-teal-action-pressed);
+  --action-secondary-foreground: var(--primitive-color-teal-on-action);
+  --accent-secondary-foreground: var(--primitive-color-teal-accent);
+  --container-secondary-background: var(--primitive-color-teal-container);
+  --container-secondary-foreground: var(--primitive-color-teal-on-container);
+
+  /* Geometria (4.3 e 4.4) */
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  /* Ícones (4.6) */
+  --icon-xs: 12px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --icon-xl: 32px;
+  --icon-2xl: 40px;
+  /* Sombras (3.6): duas camadas, uma curta que marca a borda e uma longa que dá distância, com opacidade de tema escuro. */
+  --shadow-low: 0 1px 2px rgb(0 0 0 / 0.40), 0 2px 6px rgb(0 0 0 / 0.32);
+  --shadow-medium: 0 2px 4px rgb(0 0 0 / 0.40), 0 8px 16px rgb(0 0 0 / 0.40);
+  --shadow-high: 0 4px 8px rgb(0 0 0 / 0.45), 0 16px 32px rgb(0 0 0 / 0.50);
+  --shadow-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06); /* fio de luz no topo do que é elevado */
+  /* Movimento (6.2) */
+  --motion-fast: 120ms;
+  --motion-normal: 160ms;
+  --motion-slow: 220ms;
+  --motion-special: 300ms;
+  --motion-easing: cubic-bezier(0.2, 0, 0, 1); /* padrão */
+  --motion-easing-enter: cubic-bezier(0, 0, 0, 1);
+  --motion-easing-exit: cubic-bezier(0.3, 0, 1, 1);
+  /* Layout (9.1): classes de janela */
+  --breakpoint-medium: 600px;
+  --breakpoint-expanded: 840px;
+  --breakpoint-large: 1200px;
+  --breakpoint-xlarge: 1600px;
+  /* Estados */
+  --state-hover: rgb(255 255 255 / 0.08);
+  --state-pressed: rgb(255 255 255 / 0.12);
+  /* Tipografia (5.1 a 5.3) */
+  --font-family-sans: Inter, "Symbols Nerd Font", system-ui, sans-serif;
+  --font-family-serif: "Source Serif 4", "Symbols Nerd Font", Georgia, serif;
+  --font-family-mono: "JetBrains Mono", "Symbols Nerd Font", ui-monospace, monospace;
+  --type-display-lg: 600 48px/56px var(--font-family-sans);
+  --type-display-md: 600 40px/48px var(--font-family-sans);
+  --type-headline-lg: 600 32px/40px var(--font-family-sans);
+  --type-headline-md: 600 28px/36px var(--font-family-sans);
+  --type-headline-sm: 600 24px/32px var(--font-family-sans);
+  --type-title-lg: 600 20px/28px var(--font-family-sans);
+  --type-title-md: 600 18px/24px var(--font-family-sans);
+  --type-title-sm: 500 16px/24px var(--font-family-sans);
+  --type-body-lg: 400 16px/24px var(--font-family-sans);
+  --type-body-md: 400 14px/20px var(--font-family-sans);
+  --type-body-sm: 400 12px/16px var(--font-family-sans);
+  --type-label-lg: 500 14px/20px var(--font-family-sans);
+  --type-label-md: 500 12px/16px var(--font-family-sans);
+  --type-label-sm: 500 11px/16px var(--font-family-sans);
+  /* Parágrafo (5.4): entrelinha de 1,5 para texto que quebra linha (WCAG 1.4.8). */
+  --type-body-md-paragraph: 400 14px/21px var(--font-family-sans);
+  --type-body-sm-paragraph: 400 12px/18px var(--font-family-sans);
+}
+:root[data-familia="orange"] { --action-primary-background: var(--primitive-color-orange-action); --action-primary-background-hover: var(--primitive-color-orange-action-hover); --action-primary-background-pressed: var(--primitive-color-orange-action-pressed); --action-primary-foreground: var(--primitive-color-orange-on-action); --accent-primary-foreground: var(--primitive-color-orange-accent); --container-primary-background: var(--primitive-color-orange-container); --container-primary-foreground: var(--primitive-color-orange-on-container); }
+:root[data-familia="teal"] { --action-primary-background: var(--primitive-color-teal-action); --action-primary-background-hover: var(--primitive-color-teal-action-hover); --action-primary-background-pressed: var(--primitive-color-teal-action-pressed); --action-primary-foreground: var(--primitive-color-teal-on-action); --accent-primary-foreground: var(--primitive-color-teal-accent); --container-primary-background: var(--primitive-color-teal-container); --container-primary-foreground: var(--primitive-color-teal-on-container); }
+:root[data-familia="violet"] { --action-primary-background: var(--primitive-color-violet-action); --action-primary-background-hover: var(--primitive-color-violet-action-hover); --action-primary-background-pressed: var(--primitive-color-violet-action-pressed); --action-primary-foreground: var(--primitive-color-violet-on-action); --accent-primary-foreground: var(--primitive-color-violet-accent); --container-primary-background: var(--primitive-color-violet-container); --container-primary-foreground: var(--primitive-color-violet-on-container); }
+:root[data-familia="plum"] { --action-primary-background: var(--primitive-color-plum-action); --action-primary-background-hover: var(--primitive-color-plum-action-hover); --action-primary-background-pressed: var(--primitive-color-plum-action-pressed); --action-primary-foreground: var(--primitive-color-plum-on-action); --accent-primary-foreground: var(--primitive-color-plum-accent); --container-primary-background: var(--primitive-color-plum-container); --container-primary-foreground: var(--primitive-color-plum-on-container); }
+:root[data-familia="emerald"] { --action-primary-background: var(--primitive-color-emerald-action); --action-primary-background-hover: var(--primitive-color-emerald-action-hover); --action-primary-background-pressed: var(--primitive-color-emerald-action-pressed); --action-primary-foreground: var(--primitive-color-emerald-on-action); --accent-primary-foreground: var(--primitive-color-emerald-accent); --container-primary-background: var(--primitive-color-emerald-container); --container-primary-foreground: var(--primitive-color-emerald-on-container); }
+:root[data-familia="fern"] { --action-primary-background: var(--primitive-color-fern-action); --action-primary-background-hover: var(--primitive-color-fern-action-hover); --action-primary-background-pressed: var(--primitive-color-fern-action-pressed); --action-primary-foreground: var(--primitive-color-fern-on-action); --accent-primary-foreground: var(--primitive-color-fern-accent); --container-primary-background: var(--primitive-color-fern-container); --container-primary-foreground: var(--primitive-color-fern-on-container); }
+:root[data-familia="copper"] { --action-primary-background: var(--primitive-color-copper-action); --action-primary-background-hover: var(--primitive-color-copper-action-hover); --action-primary-background-pressed: var(--primitive-color-copper-action-pressed); --action-primary-foreground: var(--primitive-color-copper-on-action); --accent-primary-foreground: var(--primitive-color-copper-accent); --container-primary-background: var(--primitive-color-copper-container); --container-primary-foreground: var(--primitive-color-copper-on-container); }
+:root[data-familia="gold"] { --action-primary-background: var(--primitive-color-gold-action); --action-primary-background-hover: var(--primitive-color-gold-action-hover); --action-primary-background-pressed: var(--primitive-color-gold-action-pressed); --action-primary-foreground: var(--primitive-color-gold-on-action); --accent-primary-foreground: var(--primitive-color-gold-accent); --container-primary-background: var(--primitive-color-gold-container); --container-primary-foreground: var(--primitive-color-gold-on-container); }
+:root[data-familia="steel"] { --action-primary-background: var(--primitive-color-steel-action); --action-primary-background-hover: var(--primitive-color-steel-action-hover); --action-primary-background-pressed: var(--primitive-color-steel-action-pressed); --action-primary-foreground: var(--primitive-color-steel-on-action); --accent-primary-foreground: var(--primitive-color-steel-accent); --container-primary-background: var(--primitive-color-steel-container); --container-primary-foreground: var(--primitive-color-steel-on-container); }
+:root[data-familia="graphite"] { --action-primary-background: var(--primitive-color-graphite-action); --action-primary-background-hover: var(--primitive-color-graphite-action-hover); --action-primary-background-pressed: var(--primitive-color-graphite-action-pressed); --action-primary-foreground: var(--primitive-color-graphite-on-action); --accent-primary-foreground: var(--primitive-color-graphite-accent); --container-primary-background: var(--primitive-color-graphite-container); --container-primary-foreground: var(--primitive-color-graphite-on-container); }
+:root[data-familia="wine"] { --action-primary-background: var(--primitive-color-wine-action); --action-primary-background-hover: var(--primitive-color-wine-action-hover); --action-primary-background-pressed: var(--primitive-color-wine-action-pressed); --action-primary-foreground: var(--primitive-color-wine-on-action); --accent-primary-foreground: var(--primitive-color-wine-accent); --container-primary-background: var(--primitive-color-wine-container); --container-primary-foreground: var(--primitive-color-wine-on-container); }
+:root[data-familia="abyssal"] { --action-primary-background: var(--primitive-color-abyssal-action); --action-primary-background-hover: var(--primitive-color-abyssal-action-hover); --action-primary-background-pressed: var(--primitive-color-abyssal-action-pressed); --action-primary-foreground: var(--primitive-color-abyssal-on-action); --accent-primary-foreground: var(--primitive-color-abyssal-accent); --container-primary-background: var(--primitive-color-abyssal-container); --container-primary-foreground: var(--primitive-color-abyssal-on-container); }
+/* Opção OLED (3.2): escala própria, com degraus como os do padrão (1,15; 1,11; 1,21) a partir do preto.
+   A primeira camada fica acima da faixa em que a tela OLED esmaga os pretos. Sem sombra visível no preto, o contorno do que flutua sobe para 16%. */
+:root[data-superficie="oled"] { --surface-base: #000000; --surface-container: #151515; --surface-container-high: #1F1F1F; --surface-elevated: #2E2E2E; --border-overlay: rgb(255 255 255 / 0.16); }
+/* Opção Ardósia (3.2): cinza azulado, nos mesmos degraus de luminosidade (OKLCH L) do padrão, com croma de 0,009 a 0,014 no matiz 255.
+   Superfícies e contornos mudam juntos; texto e famílias continuam os mesmos, e os contrastes ficam a menos de 1% dos do padrão. */
+:root[data-superficie="ardosia"] { --surface-base: #15181C; --surface-container: #272A2F; --surface-container-high: #30343A; --surface-elevated: #3C4147; --border-subtle: #373C41; --border-default: #4D5359; --border-control: #757B83; --border-emphasis: #989FA7; }
+/* Cor de categoria: data-categoria com o id da família (violet). */
+[data-categoria="orange"] { --category-background: var(--primitive-color-orange-container); --category-foreground: var(--primitive-color-orange-on-container); --category-accent: var(--primitive-color-orange-accent); --category-action: var(--primitive-color-orange-action); }
+[data-categoria="teal"] { --category-background: var(--primitive-color-teal-container); --category-foreground: var(--primitive-color-teal-on-container); --category-accent: var(--primitive-color-teal-accent); --category-action: var(--primitive-color-teal-action); }
+[data-categoria="violet"] { --category-background: var(--primitive-color-violet-container); --category-foreground: var(--primitive-color-violet-on-container); --category-accent: var(--primitive-color-violet-accent); --category-action: var(--primitive-color-violet-action); }
+[data-categoria="plum"] { --category-background: var(--primitive-color-plum-container); --category-foreground: var(--primitive-color-plum-on-container); --category-accent: var(--primitive-color-plum-accent); --category-action: var(--primitive-color-plum-action); }
+[data-categoria="emerald"] { --category-background: var(--primitive-color-emerald-container); --category-foreground: var(--primitive-color-emerald-on-container); --category-accent: var(--primitive-color-emerald-accent); --category-action: var(--primitive-color-emerald-action); }
+[data-categoria="fern"] { --category-background: var(--primitive-color-fern-container); --category-foreground: var(--primitive-color-fern-on-container); --category-accent: var(--primitive-color-fern-accent); --category-action: var(--primitive-color-fern-action); }
+[data-categoria="copper"] { --category-background: var(--primitive-color-copper-container); --category-foreground: var(--primitive-color-copper-on-container); --category-accent: var(--primitive-color-copper-accent); --category-action: var(--primitive-color-copper-action); }
+[data-categoria="gold"] { --category-background: var(--primitive-color-gold-container); --category-foreground: var(--primitive-color-gold-on-container); --category-accent: var(--primitive-color-gold-accent); --category-action: var(--primitive-color-gold-action); }
+[data-categoria="steel"] { --category-background: var(--primitive-color-steel-container); --category-foreground: var(--primitive-color-steel-on-container); --category-accent: var(--primitive-color-steel-accent); --category-action: var(--primitive-color-steel-action); }
+[data-categoria="graphite"] { --category-background: var(--primitive-color-graphite-container); --category-foreground: var(--primitive-color-graphite-on-container); --category-accent: var(--primitive-color-graphite-accent); --category-action: var(--primitive-color-graphite-action); }
+[data-categoria="wine"] { --category-background: var(--primitive-color-wine-container); --category-foreground: var(--primitive-color-wine-on-container); --category-accent: var(--primitive-color-wine-accent); --category-action: var(--primitive-color-wine-action); }
+[data-categoria="abyssal"] { --category-background: var(--primitive-color-abyssal-container); --category-foreground: var(--primitive-color-abyssal-on-container); --category-accent: var(--primitive-color-abyssal-accent); --category-action: var(--primitive-color-abyssal-action); }

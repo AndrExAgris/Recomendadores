@@ -1,0 +1,13 @@
+{
+  "name": "recomendadores",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Recomendadores de filmes, mangás e animes, livros e jogos num projeto só, com um motor comum",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/servidor.js",
+    "test": "node --test "testes/*.test.js""
+  }
+}

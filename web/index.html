@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR" data-familia="orange" data-superficie="padrao" data-od-toque="afunda" data-densidade="equilibrada" data-od-chave="recomendadores">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Recomendadores</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f08a3c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12'/><path d='M8 4l0 16'/><path d='M16 4l0 16'/><path d='M4 12l16 0'/></svg>">
+  <!-- Open Design (github.com/AndrExAgris/OpenDesign): cópia em open-design/, feita pelo instalador de lá (não editar; versão em OPEN-DESIGN-VERSAO) -->
+  <link rel="stylesheet" href="open-design/tokens/tokens.css">
+  <link rel="stylesheet" href="open-design/componentes/open-design.css">
+  <script src="open-design/componentes/open-design.js"></script>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="pular-conteudo botao" href="#conteudo">Ir para o conteúdo</a>
+
+<div class="topo-site">
+  <header class="barra-superior">
+    <div class="contexto"><span class="marca">Recomendadores</span></div>
+    <button class="botao botao-terciario botao-icone" type="button" data-od-alternar="config" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg></button>
+  </header>
+  <div class="flutuante menu-configuracoes" id="config" data-od-painel data-od-telas role="dialog" aria-label="Configurações" hidden>
+    <div class="config-cabecalho"><button class="botao botao-terciario botao-icone" type="button" data-od-voltar data-od-voltar-auto hidden aria-label="Voltar" title="Voltar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></button><h2 data-od-titulo-tela>Configurações</h2></div>
+    <div data-od-tela="cfg-inicio" data-od-titulo="Configurações">
+      <div class="lista-config" data-od-linha-aparencia="cfg-aparencia"></div>
+    </div>
+    <div data-od-tela="cfg-aparencia" data-od-titulo="Aparência" data-od-aparencia hidden></div>
+  </div>
+</div>
+
+<main class="conteudo rc-principal" id="conteudo">
+  <div class="cabecalho-secao">
+    <h1>Recomendadores</h1>
+    <p>Filmes, mangás e animes, jogos e livros num lugar só, a partir do que você já viu, leu e jogou.</p>
+  </div>
+
+  <div id="aviso" hidden></div>
+  <ul class="grade-atalhos" data-colunas="2" id="midias" aria-label="Mídias"></ul>
+
+  <footer class="rc-rodape">
+    <p>Idealização e design: André</p>
+    <p class="texto-2" id="versao"></p>
+  </footer>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
