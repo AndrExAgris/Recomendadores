@@ -1,22 +1,25 @@
 /**
  * Adaptador de filmes: Letterboxd (importação) + TMDB (catálogo) + Wikidata e IMDb (notas de outros sites).
- * Contrato: importar, resolver, metadados, candidatos, gosto, pesosPadrao, porUsuarios, continuacoes.
+ * Contrato: importar, resolver, metadados, candidatos, gosto, pesosPadrao, continuacoes.
+ * Só recomendação por conteúdo (decisão de 15/12/2026): não há banco de usuários de filmes. Os candidatos vêm dos
+ * filmes parecidos do TMDB (/similar, por gêneros e palavras-chave), das filmografias e dos temas de maior peso.
  */
 import { lerZip } from '../../util/zip.js';
 import { nk, emParalelo, lerCsv, erroFatal } from '../../util/comum.js';
 import { lerCache, gravarCache, gravarObra, obraPorExterno, emTransacao } from '../../banco.js';
 import { tmdb, compactarRec, procurarFilme, Catalogo, GN, temChave, notasExternas } from './tmdb.js';
-import { montarHistorico } from '../../motor/index.js';
+import { montarHistorico, G, PESO_MAX_SEMENTE, media, limitar } from '../../motor/index.js';
+import { POPULARIDADE_PADRAO } from '../../motor/popularidade.js';
 import { rodarMotor } from '../../motor/rodar.js';
 
 export const MIDIA = 'filmes';
 const DIAS = (n) => n * 86400;
 const Q_C = 6.5, Q_M = 300;
-const N_POS = 40, N_NEG = 15, N_PESSOAS = 15, N_TEMAS = 10;
-const PESO_MAX_SEMENTE = 3;
+const N_POS = 40, N_PESSOAS = 15, N_TEMAS = 10;
+const VOTOS_ESTIMATIVA = 50;   // assistido sem nota: estima pela nota pública se o filme tiver ao menos isto de votos
 
 export const AJUSTES_PADRAO = {
-  alfa: 1.0, qualidade: 1.0, bonus: 1.0, lambda: 0.7, exploracao: 0.3, obscuridade: 10, curtas: false, watchlist: 'selo',
+  qualidade: 1.0, bonus: 1.0, popularidade: POPULARIDADE_PADRAO, lambda: 0.7, exploracao: 0.3, obscuridade: 10, curtas: false, watchlist: 'selo',
 };
 
 /* ---------- pesos padrão e atributos (contrato: pesosPadrao) ---------- */
@@ -235,8 +238,17 @@ export class Filmes {
       }
     }
     const obras = filmes.filter((f) => !f.dup);
-    for (const f of obras) { f.nota = f.r ? f.r / 5 : null; f.curtido = f.l; f.favorito = f.fav; }
-    return { filmes, ...montarHistorico(obras, A, cfg) };
+    // Assistido sem nota (decisão de 15/12/2026): a nota pública do filme estima a sua, corrigida pela diferença
+    // média entre as suas notas e as públicas (quem costuma dar mais que o público continua dando mais).
+    const comparaveis = obras.filter((f) => f.r && f.ft.vc >= VOTOS_ESTIMATIVA);
+    const desvioPublico = comparaveis.length >= 5 ? media(comparaveis.map((f) => G(f.r * 2) - G(f.ft.va))) : 0;
+    for (const f of obras) {
+      f.curtido = f.l; f.favorito = f.fav; f.estimada = false;
+      if (f.r) f.gosto = G(f.r * 2);
+      else if (f.ft.vc >= VOTOS_ESTIMATIVA && f.ft.va) { f.gosto = limitar(G(f.ft.va) + desvioPublico, 1); f.estimada = true; }
+      else f.gosto = null;
+    }
+    return { filmes, desvioPublico, ...montarHistorico(obras, A, cfg) };
   }
 
   /* =====================================================================
@@ -245,33 +257,33 @@ export class Filmes {
      ===================================================================== */
   async candidatos(M, excluir, fb, progresso) {
     const usados = M.usados, cat = this.catalogo;
+    // sementes: favoritos e os de maior gosto (nota de verdade, curtido ou favorito; estimativa não vira semente)
     const favs = usados.filter((f) => f.fav);
-    const resto = usados.filter((f) => !f.fav && f.rc > 0).sort((x, y) => y.rc - x.rc);
-    const pos = [...favs, ...resto].slice(0, Math.max(N_POS, favs.length)).map((f) => ({ id: f.id, peso: Math.min(Math.max(f.rc, 0.1), PESO_MAX_SEMENTE), f }));
+    const resto = usados.filter((f) => !f.fav && f.rc > 0 && (!f.estimada || f.l)).sort((x, y) => y.rc - x.rc);
+    const pos = [...favs, ...resto].slice(0, Math.max(N_POS, favs.length)).map((f) => ({ id: f.id, peso: Math.min(Math.max(f.rc, 0.02), PESO_MAX_SEMENTE), f }));
     for (const id of fb.mais) if (!pos.some((s) => s.id === id)) pos.push({ id, peso: M.desvio, f: { n: this.ftDe(id)?.t || '', id, mais: true } });
-    const neg = usados.filter((f) => f.rc < 0 && !f.l && !f.fav).sort((x, y) => x.rc - y.rc).slice(0, N_NEG).map((f) => ({ id: f.id, peso: Math.max(f.rc, -PESO_MAX_SEMENTE), f }));
-    const sementes = [...pos, ...neg];
+    const sementes = pos;
     const pool = new Map();
     const somar = (m, origem) => {
       if (!m || m.adult || excluir.has(m.id)) return null;
       let c = pool.get(m.id);
-      if (!c) { c = { ...(m.t !== undefined ? m : compactarRec(m)), origens: new Set(), cf: 0, apoio: 0, apoioNeg: 0, deQuem: [] }; c.pop = c.vc; c.pronto = !!c.d; pool.set(m.id, c); }
+      if (!c) { c = { ...(m.t !== undefined ? m : compactarRec(m)), origens: new Set(), cf: 0, apoio: 0, deQuem: [] }; c.pop = c.vc; c.pronto = !!c.d; pool.set(m.id, c); }
       c.origens.add(origem); return c;
     };
     let feitas = 0;
     const total = sementes.length + N_PESSOAS + N_TEMAS;
     const passo = (msg) => progresso && progresso(msg, ++feitas / total);
+    // filmes parecidos (TMDB /similar: gêneros e palavras-chave), não "quem viu também viu"
     await emParalelo(sementes, 20, async (s) => {
-      const lista = await cat.lista('r:' + s.id, async () => {
-        const d = await tmdb(`/movie/${s.id}/recommendations`, { page: 1 });
+      const lista = await cat.lista('s:' + s.id, async () => {
+        const d = await tmdb(`/movie/${s.id}/similar`, { page: 1 });
         return (d.results || []).filter((r) => !r.adult).map(compactarRec);
       });
-      lista.forEach((m, i) => {
+      lista.forEach((m) => {
         const c = somar(m, 's'); if (!c) return;
-        c.cf += s.peso / Math.log2(i + 2);
-        if (s.peso > 0) { c.apoio++; c.deQuem.push(s.f); } else c.apoioNeg++;
+        c.apoio++; c.deQuem.push(s.f);
       });
-      passo('Buscando o que quem viu os seus filmes também viu');
+      passo('Procurando filmes parecidos com os de que você gostou');
     });
     const pessoas = [...M.est.autor.values(), ...M.est.elenco.values()].filter((x) => x.w > 0 && x.n >= 2).sort((x, y) => y.w - x.w).slice(0, N_PESSOAS);
     const ehElenco = new Set([...M.est.elenco.keys()]);
@@ -297,11 +309,12 @@ export class Filmes {
       lista.forEach((m) => somar(m, 'k'));
       passo('Procurando filmes dos temas de que você gosta');
     });
-    return { pool, sementes: { pos, neg }, pessoas, temas };
+    return { pool, sementes: { pos, neg: [] }, pessoas, temas };
   }
 
   /** Fonte para o motor comum. */
-  fonte() {
+  fonte(titulosVistos = new Set()) {
+    const porTitulo = (c) => [c.t, c.o].some((t) => t && [c.y, c.y - 1, c.y + 1].some((y) => titulosVistos.has(nk(t) + '|' + (y || ''))));
     return {
       cfg,
       candidatos: (M, excluir, fb, progresso) => this.candidatos(M, excluir, fb, progresso),
@@ -310,7 +323,8 @@ export class Filmes {
       ftDe: this.ftDe,
       popularidade: (ft) => ft.vc,
       completar: (c, ft) => { c.va = ft.va || c.va; c.vc = ft.vc || c.vc; c.pop = c.vc; c.g = ft.g.length ? ft.g : c.g; c.p = c.p || ft.p; c.rt = ft.rt; },
-      aceitar: (c, ft, A) => A.curtas || !ft.rt || ft.rt >= 40,
+      // fora os curtas e os que batem pelo título e ano com um filme visto que não casou no TMDB
+      aceitar: (c, ft, A) => (A.curtas || !ft.rt || ft.rt >= 40) && !porTitulo(c),
     };
   }
 
@@ -323,12 +337,73 @@ export class Filmes {
     const hist = opcoes.hist || this.historico(D, fb, A);
     const wl = new Set(D.wl.filter((f) => f.id).map((f) => f.id));
     const vistos = opcoes.vistos || new Set([...D.films.filter((f) => f.id).map((f) => f.id), ...Object.keys(fb.visto).map(Number)]);
+    const titulosVistos = new Set(D.films.filter((f) => !f.id).map((f) => f.k));
     const R = await rodarMotor({
-      fonte: this.fonte(), hist, A, fb, vistos, grupos, progresso,
+      fonte: this.fonte(titulosVistos), hist, A, fb, vistos, grupos, progresso,
       excluirExtra: A.watchlist === 'excluir' && !opcoes.manterWatchlist ? [...wl] : [],
     });
+    if (!opcoes.semPrimeiro) for (const k of Object.keys(R.listas)) R.listas[k] = await this.primeiroDaColecao(R.listas[k], vistos, fb);
     return { R, hist, D, wl, A };
   }
+
+  /**
+   * Franquia que você não começou entra pelo primeiro filme (decisão de 15/12/2026: nada de continuação na lista).
+   * Um candidato que é continuação numa coleção do TMDB troca de lugar com o primeiro filme lançado dela; a nota
+   * prevista continua a do candidato. Uma vez por coleção.
+   */
+  async primeiroDaColecao(lista, vistos, fb, topo = 80) {
+    const out = [], colecoes = new Set();
+    for (const [i, c] of lista.entries()) {
+      const col = i < topo ? this.ftDe(c.id)?.coll?.[0] : null;
+      if (!col) { out.push(c); continue; }
+      if (colecoes.has(col)) continue;
+      colecoes.add(col);
+      const partes = await this.catalogo.lista('col:' + col, async () => {
+        const d = await tmdb(`/collection/${col}`);
+        return (d.parts || []).map(compactarRec);
+      }).catch(() => []);
+      const hoje = new Date().toISOString().slice(0, 10);
+      const primeiro = partes.filter((p) => p.d && p.d <= hoje && !vistos.has(p.id) && !fb.nao.includes(p.id)).sort((a, b) => a.d.localeCompare(b.d))[0];
+      if (!primeiro || primeiro.id === c.id) { out.push(c); continue; }
+      out.push({ ...c, id: primeiro.id, t: primeiro.t, o: primeiro.o, d: primeiro.d, y: primeiro.y, p: primeiro.p || c.p, va: primeiro.va, vc: primeiro.vc, g: primeiro.g.length ? primeiro.g : c.g, primeiroDe: c.t });
+    }
+    return out;
+  }
+}
+
+/**
+ * continuacoes: os filmes das coleções do TMDB (franquias) das quais você viu algum e que ainda não viu.
+ * Cada um diz depois (ou antes) de qual filme seu ele vem. Já lançados primeiro (mais novos no topo),
+ * depois os anunciados (mais próximos primeiro).
+ */
+export async function continuacoes(filmes, usuario, progresso) {
+  const D = await filmes.dados(usuario);
+  if (!D) throw new Error('Perfil não encontrado.');
+  const fb = filmes.feedback(usuario);
+  const vistos = new Set([...D.films.filter((f) => f.id).map((f) => f.id), ...Object.keys(fb.visto).map(Number)]);
+  const titulos = new Set(D.films.filter((f) => !f.id).map((f) => f.k));
+  const colecoes = new Map();
+  for (const id of vistos) { const ft = filmes.ftDe(id); if (ft?.coll) colecoes.set(ft.coll[0], ft.coll[1]); }
+  const hoje = new Date().toISOString().slice(0, 10);
+  const out = [];
+  await emParalelo([...colecoes.keys()], 10, async (col) => {
+    const partes = await filmes.catalogo.lista('col:' + col, async () => {
+      const d = await tmdb(`/collection/${col}`);
+      return (d.parts || []).map(compactarRec);
+    });
+    const ord = partes.slice().sort((a, b) => (a.d || '9999').localeCompare(b.d || '9999'));
+    const meus = ord.filter((p) => vistos.has(p.id));
+    for (const p of ord) {
+      if (vistos.has(p.id) || fb.nao.includes(p.id)) continue;
+      if ([p.t, p.o].some((t) => t && titulos.has(nk(t) + '|' + (p.y || '')))) continue;
+      const antes = meus.filter((m) => (m.d || '') <= (p.d || '9999')).pop();
+      const depois = meus.find((m) => (m.d || '') > (p.d || '9999'));
+      out.push({ ...p, colecao: colecoes.get(col), depoisDe: antes?.t || null, antesDe: antes ? null : depois?.t || null, lancado: !!p.d && p.d <= hoje });
+    }
+  }, (pr, d, t) => progresso?.(`Lendo as coleções dos seus filmes: ${d} de ${t}`, pr));
+  const lancados = out.filter((c) => c.lancado).sort((a, b) => b.d.localeCompare(a.d));
+  const anunciados = out.filter((c) => !c.lancado).sort((a, b) => (a.d || '9999').localeCompare(b.d || '9999'));
+  return { lancados, anunciados, colecoes: colecoes.size };
 }
 
 /** O adaptador de filmes no formato do contrato (src/adaptadores/contrato.js). */
@@ -342,8 +417,7 @@ export function adaptadorFilmes(filmes) {
     candidatos: (M, excluir, fb, progresso) => filmes.candidatos(M, excluir, fb, progresso),
     gosto: (r) => r.r ? r.r / 5 : null,
     pesosPadrao: () => ({ grupos: GRUPOS, ajustes: AJUSTES_PADRAO }),
-    porUsuarios: (usuario, ajustes, progresso) => filmes.recomendar(usuario, ajustes, {}, progresso).then((x) => x.R.listas.user),
-    continuacoes: (usuario, ajustes, progresso) => filmes.recomendar(usuario, ajustes, {}, progresso).then((x) => x.R.franquia),
+    continuacoes: (usuario, progresso) => continuacoes(filmes, usuario, progresso),
     filtrosExtras: [],
   };
 }

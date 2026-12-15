@@ -44,14 +44,14 @@ const ft = (id, dir, kw, va = 7.5, vc = 5000, coll = null) => ({ id, t: 'F' + id
 
 test('motor: curtidos e favoritos pesam mais, e o diretor de que gosta sobe', () => {
   const obras = [
-    { id: 1, n: 'A', nota: 0.9, curtido: true, favorito: true, ft: ft(1, 10, [1, 2]) },
-    { id: 2, n: 'B', nota: 0.8, curtido: true, favorito: false, ft: ft(2, 10, [1]) },
-    { id: 3, n: 'C', nota: 0.3, curtido: false, favorito: false, ft: ft(3, 20, [3]) },
-    { id: 4, n: 'D', nota: 0.4, curtido: false, favorito: false, ft: ft(4, 20, [3, 4]) },
+    { id: 1, n: 'A', gosto: 0.8, curtido: true, favorito: true, ft: ft(1, 10, [1, 2]) },
+    { id: 2, n: 'B', gosto: 0.6, curtido: true, favorito: false, ft: ft(2, 10, [1]) },
+    { id: 3, n: 'C', gosto: -0.4, curtido: false, favorito: false, ft: ft(3, 20, [3]) },
+    { id: 4, n: 'D', gosto: -0.2, curtido: false, favorito: false, ft: ft(4, 20, [3, 4]) },
   ];
   const A = { bonus: 1, qualidade: 1 };
   montarHistorico(obras, A, cfg);
-  assert.ok(obras[0].rb > obras[0].r10 && obras[0].rc >= 1);
+  assert.ok(obras[0].rb > obras[0].gosto && obras[0].rc >= 0.2);
   const M = montarModelo(obras, A, [], cfg);
   const bom = contribuicao(ft(9, 10, [1]), M, cfg).total, ruim = contribuicao(ft(8, 20, [3]), M, cfg).total;
   assert.ok(bom > 0 && ruim < 0, `${bom} ${ruim}`);

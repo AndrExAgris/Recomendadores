@@ -7,6 +7,7 @@ import { abrirBanco } from '../src/banco.js';
 import { Animes, pesoClasse, nomeDe, dnum } from '../src/adaptadores/animes/index.js';
 import { lerIntroducao, melhorCasamento, dice } from '../src/adaptadores/animes/dublapedia.js';
 import { uniao } from '../src/motor/franquias.js';
+import { ajustarPopularidade } from '../src/motor/popularidade.js';
 
 const obra = (id, extra = {}) => ({ id, type: 'ANIME', format: 'TV', title: { romaji: 'Obra ' + id }, ...extra });
 const entrada = (id, score, status = 'COMPLETED') => ({ mediaId: id, score, status, media: obra(id) });
@@ -42,6 +43,33 @@ test('base do gosto: faixas pela média, nota da franquia e peso dividido', () =
   assert.ok(!seeds.some((s) => s.id === 4));                 // completo sem nota fica de fora por padrão
   const com = a.base('ANIME', P, { favBonus: 1.5, unscored: true }).seeds;
   assert.equal(com.find((s) => s.id === 4).classe, 'neutra');
+});
+
+test('abandonado pesa contra pela própria nota; em andamento sem nota fica neutro', () => {
+  const a = new Animes(abrirBanco(join(mkdtempSync(join(tmpdir(), 'rc-')), 'b.sqlite')));
+  for (const id of [1, 2, 3, 4, 5]) a.nos.set(id, { r: [] });
+  a.nos.set(1, { r: [2] }); a.nos.set(2, { r: [1] });
+  const P = { lists: { ANIME: [entrada(1, 9), entrada(2, 0, 'DROPPED'), entrada(3, 8, 'DROPPED'), entrada(4, 0, 'DROPPED'), entrada(5, 0, 'CURRENT')] }, favs: { ANIME: [] } };
+  const { seeds } = a.base('ANIME', P, { favBonus: 1.5 });
+  const s = (id) => seeds.find((x) => x.id === id);
+  assert.equal(s(2).nota, 5);              // sem nota: média (6,5) − 1,5, mesmo com a franquia em 9
+  assert.equal(s(2).classe, 'ruim');
+  assert.equal(s(3).nota, 5.5);            // com nota 8: a menor entre 8 e média − 1
+  assert.equal(s(3).classe, 'ruim');
+  assert.equal(pesoClasse('ruim', 5, 6.5), -1.25);
+  assert.equal(s(5).classe, 'neutra');     // em andamento sem nota e sem nota na franquia
+});
+
+test('popularidade: equilibrado tira metade da vantagem, menos conhecidos tira toda', () => {
+  const gerar = () => Array.from({ length: 20 }, (_, i) => ({ id: i, pop: 10 ** (2 + i / 5), score: 1 + i / 5 + (i % 2) * 0.1 }));
+  const inclinacao = (l) => { const x = l.map((c) => Math.log10(1 + c.pop)), y = l.map((c) => c.score), mx = x.reduce((a, b) => a + b) / x.length, my = y.reduce((a, b) => a + b) / y.length; let sxy = 0, sxx = 0; x.forEach((v, i) => { sxy += (v - mx) * (y[i] - my); sxx += (v - mx) ** 2; }); return sxy / sxx; };
+  const b0 = inclinacao(gerar());
+  const eq = gerar(); ajustarPopularidade(eq, 'equilibrado', (c) => c.pop);
+  const me = gerar(); ajustarPopularidade(me, 'menos', (c) => c.pop);
+  const co = gerar(); ajustarPopularidade(co, 'conhecidos', (c) => c.pop);
+  assert.ok(Math.abs(inclinacao(eq) - b0 / 2) < 1e-6);
+  assert.ok(Math.abs(inclinacao(me)) < 1e-6);
+  assert.equal(inclinacao(co), b0);
 });
 
 test('agregar: soma peso × log2(2 + votos) e ignora outro tipo e voto negativo', () => {

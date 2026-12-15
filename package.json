@@ -8,6 +8,6 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node src/servidor.js",
-    "test": "node --test "testes/*.test.js""
+    "test": "node --test testes/"
   }
 }

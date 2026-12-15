@@ -43,7 +43,7 @@ const ROTAS = {
     const configuradas = chavesConfiguradas();
     return MIDIAS_PAGINA.map((m) => ({
       ...m,
-      disponivel: Boolean(ADAPTADORES[m.id]),
+      disponivel: Boolean(ADAPTADORES[m.adaptador || m.id]),
       faltaChave: m.chaves.filter((c) => !configuradas[c]),
     }));
   },
@@ -55,8 +55,11 @@ export function montarRotas(db) {
   Object.assign(ROTAS, rotasFilmes(db), rotasAnimes(db));
 }
 
+/* Páginas que reusam o HTML de outra: a de mangás é a mesma dos animes (ela vê o tipo pelo endereço). */
+const MESMA_PAGINA = { '/mangas/': '/animes/', '/mangas/index.html': '/animes/index.html' };
+
 async function servirArquivo(res, caminhoUrl) {
-  let relativo = decodeURIComponent(caminhoUrl);
+  let relativo = decodeURIComponent(MESMA_PAGINA[caminhoUrl] || caminhoUrl);
   if (relativo.endsWith('/')) relativo += 'index.html';
   else if (!extname(relativo)) {
     const pasta = await stat(normalize(join(WEB, relativo))).catch(() => null);

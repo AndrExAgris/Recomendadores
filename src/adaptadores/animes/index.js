@@ -11,7 +11,16 @@
  * - candidatos: uma obra por franquia (a primeira que você não viu, no formato escolhido); franquias que você já
  *   começou ficam de fora (vão para Novidades).
  * - Na página: popularidade (× 0,75 + 0,5 × nota média) e criadores favoritos (+15% cada, até +30%), e os filtros.
+ *
+ * Mudanças de 15/12/2026 (decisões do André):
+ * - em andamento depende só da nota (a da franquia, se houver); sem nota, peso neutro;
+ * - abandonado pesa contra: sem nota, vale média − 1,5 (faixa ruim, peso −1,25); com nota, a menor entre a nota e
+ *   média − 1 (sempre na faixa ruim). Usa a própria nota, não a da franquia;
+ * - ajuste de popularidade (motor/popularidade.js) sobre a soma dos usuários, multiplicativo;
+ * - visão por conteúdo só dos animes (conteudo.js).
  */
+import { ajustarPopularidade, POPULARIDADE_PADRAO } from '../../motor/popularidade.js';
+import { recomendarConteudo } from './conteudo.js';
 import { gql, emLotes, aoPausar, wiki, USER_Q, FAV_Q, LIST_Q, RECS_Q, OBRAS_Q, FRANQ_Q, REL_Q, DUB_Q, DUB_PERS_Q } from './anilist.js';
 import { lerCacheVarios, gravarCache, gravarObra, emTransacao } from '../../banco.js';
 import { uniao } from '../../motor/franquias.js';
@@ -23,6 +32,7 @@ const NOS_TTL = 14 * 864e5;
 const FRANQ_REL = new Set(['PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY']);
 const MIN_NOTAS = 30, MEDIA_FIXA = 6.5;
 const TOPO_FRANQ = 400;
+export const ABANDONO_SEM_NOTA = 1.5, ABANDONO_COM_NOTA = 1;   // abaixo da sua média
 const FORMATO_RANK = { TV: 0, ONA: 1, TV_SHORT: 2, MOVIE: 3, OVA: 5, SPECIAL: 5, MUSIC: 9, MANGA: 0, NOVEL: 3, ONE_SHOT: 5 };
 const VISTO = new Set(['COMPLETED', 'CURRENT', 'REPEATING', 'PAUSED', 'DROPPED']);
 const STATUS_MODELO = { COMPLETED: 'completo', REPEATING: 'completo', CURRENT: 'em_andamento', PAUSED: 'em_andamento', PLANNING: 'em_andamento', DROPPED: 'abandonado' };
@@ -159,17 +169,23 @@ export class Animes {
     }
     const notaFranq = (id) => { const x = soma.get(raiz(id)); return x ? x.s / x.n : 0; };
     const out = [];
-    const incluir = (id, m, nota, fav) => {
+    const incluir = (id, m, nota, fav, semNota = false) => {
       const classe = nota >= media + 1 ? 'boa' : nota <= media - 1 ? 'ruim' : 'neutra';
-      out.push({ id, m, fav, nota, classe, k: raiz(id), w: pesoClasse(classe, nota, media) });
+      out.push({ id, m, fav, nota, classe, k: raiz(id), w: pesoClasse(classe, nota, media), semNota });
     };
     for (const e of lista.values()) {
-      const fav = favs.has(e.mediaId) && favBonus > 0 && e.status !== 'DROPPED';
+      if (e.status === 'DROPPED') {
+        // abandonado pesa contra, pela própria nota (não a da franquia)
+        incluir(e.mediaId, e.media, e.score > 0 ? Math.min(e.score, media - ABANDONO_COM_NOTA) : media - ABANDONO_SEM_NOTA, false);
+        continue;
+      }
+      const fav = favs.has(e.mediaId) && favBonus > 0;
       const ativo = e.status === 'CURRENT' || e.status === 'REPEATING';
       if (!(e.score > 0 || fav || ativo || (e.status === 'COMPLETED' && opcoes.unscored))) continue;
-      incluir(e.mediaId, e.media, (notaFranq(e.mediaId) || media) + (fav ? favBonus : 0), fav);
+      const nf = notaFranq(e.mediaId);
+      incluir(e.mediaId, e.media, (nf || media) + (fav ? favBonus : 0), fav, !nf);
     }
-    if (favBonus > 0) for (const [id, m] of favs) if (!lista.has(id)) incluir(id, m, (notaFranq(id) || media) + favBonus, true);
+    if (favBonus > 0) for (const [id, m] of favs) if (!lista.has(id)) incluir(id, m, (notaFranq(id) || media) + favBonus, true, !notaFranq(id));
     const porFranq = new Map();
     out.forEach((s) => porFranq.set(s.k, (porFranq.get(s.k) || 0) + 1));
     out.forEach((s) => { s.w /= porFranq.get(s.k); });
@@ -221,25 +237,7 @@ export class Animes {
     const lista = new Map(P.lists[t].map((e) => [e.mediaId, e]));
     const formatos = new Set(opcoes.formats || []);
     const topo = [...cands.values()].filter((c) => c.raw > 0).sort((a, b) => b.raw - a.raw).slice(0, TOPO_FRANQ);
-    const msg = 'Juntando temporadas da mesma franquia';
-    await this.carregarRelacoes(topo.map((c) => c.m.id), msg, progresso);
-    let fronteira = topo.map((c) => c.m.id);
-    for (let passo = 0; passo < 4 && fronteira.length; passo++) {
-      const sobe = new Set();
-      for (const id of fronteira) {
-        const d = this.nos.get(id)?.d || 0;
-        for (const n of this.nos.get(id)?.r || []) { this.carregarNos([n]); const v = this.nos.get(n); if (v && !v.r && (!d || !v.d || v.d < d)) sobe.add(n); }
-      }
-      fronteira = [...sobe].slice(0, 200);
-      await this.carregarRelacoes(fronteira, msg, progresso);
-    }
-    const ids = new Set([...lista.keys(), ...topo.map((c) => c.m.id)]);
-    for (const id of [...ids]) (this.nos.get(id)?.r || []).forEach((n) => ids.add(n));
-    this.carregarNos([...ids]);
-    for (let volta = 0, antes = -1; volta < 6 && antes !== ids.size; volta++) {
-      antes = ids.size;
-      for (const [id, v] of this.nos) if (v.r && v.t === t && ids.has(id)) v.r.forEach((n) => ids.add(n));
-    }
+    const ids = await this.juntarFranquias(t, topo.map((c) => c.m.id), 'Juntando temporadas da mesma franquia', progresso, [...lista.keys()]);
     const raiz = uniao(ids, (id) => this.nos.get(id)?.r);
     const grupos = new Map();
     for (const id of ids) { const k = raiz(id); (grupos.get(k) || grupos.set(k, []).get(k)).push(id); }
@@ -278,6 +276,43 @@ export class Animes {
     return out;
   }
 
+  /** Carrega as relações (subindo até 4 passos pelos antecessores) e devolve o conjunto de ids das franquias. */
+  async juntarFranquias(t, base, msg, progresso, extras = []) {
+    await this.carregarRelacoes(base, msg, progresso);
+    let fronteira = [...base];
+    for (let passo = 0; passo < 4 && fronteira.length; passo++) {
+      const sobe = new Set();
+      for (const id of fronteira) {
+        const d = this.nos.get(id)?.d || 0;
+        for (const n of this.nos.get(id)?.r || []) { this.carregarNos([n]); const v = this.nos.get(n); if (v && !v.r && (!d || !v.d || v.d < d)) sobe.add(n); }
+      }
+      fronteira = [...sobe].slice(0, 200);
+      await this.carregarRelacoes(fronteira, msg, progresso);
+    }
+    const ids = new Set([...extras, ...base]);
+    for (const id of [...ids]) (this.nos.get(id)?.r || []).forEach((n) => ids.add(n));
+    this.carregarNos([...ids]);
+    for (let volta = 0, antes = -1; volta < 6 && antes !== ids.size; volta++) {
+      antes = ids.size;
+      for (const [id, v] of this.nos) if (v.r && v.t === t && ids.has(id)) v.r.forEach((n) => ids.add(n));
+    }
+    return ids;
+  }
+
+  /** A primeira obra (por data, preferindo série de TV) da franquia k que você não viu. */
+  primeiraDaFranquia(t, k, raiz, padrao, lista) {
+    const VIST = (id) => VISTO.has(lista.get(id)?.status);
+    const membros = [...this.nos.keys()].filter((id) => raiz(id) === k && (this.nos.get(id)?.t || t) === t && !VIST(id));
+    if (!membros.length) return padrao;
+    const mes = (id) => { const d = this.nos.get(id)?.d || 0; return d ? Math.floor(d / 10000) * 12 + Math.floor(d / 100) % 100 : 1e9; };
+    const rank = (id) => FORMATO_RANK[this.nos.get(id)?.f] ?? 9;
+    const o = membros.sort((a, b) => (mes(a) - mes(b)) || (rank(a) - rank(b)));
+    if (rank(o[0]) <= 2) return o[0];
+    return o.find((id) => rank(id) <= 2 && mes(id) - mes(o[0]) <= 18) || o[0];
+  }
+
+  titulo(m) { return m?.title?.english || m?.title?.romaji || m?.title?.native || ''; }
+
   async carregarObras(ids, progresso) {
     ids = [...new Set(ids)].filter((id) => !this.obras.has(id));
     if (!ids.length) return;
@@ -302,10 +337,19 @@ export class Animes {
     const { seeds, resumo } = this.base(t, P, opcoes);
     const pos = seeds.filter((s) => s.w > 0).length;
     if (!pos) return { cands: [], base: resumo, pos, segundos: 0 };
+    const segundos = () => Math.round((Date.now() - inicio) / 100) / 10;
+    if (opcoes.visao === 'conteudo') {
+      if (t !== 'ANIME') throw Object.assign(new Error('A visão por conteúdo é só dos animes.'), { status: 400 });
+      const cands = await recomendarConteudo(this, P, t, seeds, opcoes, progresso);
+      return { cands, base: resumo, pos, segundos: segundos(), visao: 'conteudo' };
+    }
     const recs = await this.recomendacoesDe(t, seeds.map((s) => s.id), progresso);
     const agregados = this.agregar(t, seeds, recs);
-    const cands = await this.agruparFranquias(t, P, agregados, opcoes, progresso);
-    return { cands: [...cands.values()], base: resumo, pos, segundos: Math.round((Date.now() - inicio) / 100) / 10 };
+    const cands = [...(await this.agruparFranquias(t, P, agregados, opcoes, progresso)).values()];
+    // ajuste de popularidade: tira parte da vantagem que a popularidade dá na soma dos usuários
+    const positivos = cands.filter((c) => c.raw > 0);
+    ajustarPopularidade(positivos, opcoes.popularidade || POPULARIDADE_PADRAO, (c) => c.m.popularity, { campo: 'raw', escala: 'log' });
+    return { cands, base: resumo, pos, segundos: segundos(), visao: 'usuarios' };
   }
 
   /* ---------- dublagem: confere no AniList (cache de 30 dias por idioma e obra) ---------- */

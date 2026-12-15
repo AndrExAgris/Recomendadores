@@ -1,49 +1,100 @@
 # Recomendadores
 
-Recomendações de filmes, mangás e animes, jogos e livros num projeto só, a partir do que você já viu, leu e jogou. Cada mídia entra por um adaptador (Letterboxd e TMDB, AniList, Steam, Skoob com Open Library e Wikidata) e todas passam pelo mesmo motor de recomendação.
+Recomendações de filmes, animes, mangás, jogos e livros a partir do que você já viu, leu e jogou. Tudo roda num container Docker na sua máquina ou no seu servidor de casa, e os seus dados ficam com você.
 
-Roda num container Docker no servidor de casa. O plano completo está em [`docs/plano-unificacao.md`](docs/plano-unificacao.md) e o levantamento dos recomendadores antigos em [`docs/inventario.md`](docs/inventario.md).
+| Mídia | De onde vêm os seus dados | Situação |
+| --- | --- | --- |
+| Filmes | Exportação do Letterboxd (o `.zip`) | Pronto |
+| Animes | Sua lista pública do AniList | Pronto |
+| Mangás | Sua lista pública do AniList | Pronto |
+| Jogos | Seu perfil público da Steam | Em breve |
+| Livros | Sua estante do Skoob | Em breve |
+
+## 1. Chaves de API
+
+Só duas mídias precisam de chave. As chaves são gratuitas.
+
+| Chave | Para quê | Onde conseguir |
+| --- | --- | --- |
+| `TMDB_API_KEY` | Filmes | Crie uma conta em [themoviedb.org](https://www.themoviedb.org/signup) e peça a chave em [Configurações → API](https://www.themoviedb.org/settings/api). Serve a "API Key" (32 caracteres) ou o "API Read Access Token" (o longo, que começa com `eyJ`). |
+| `STEAM_API_KEY` | Jogos | Entre na Steam e registre a chave em [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey). Em "nome de domínio", qualquer nome serve (por exemplo `localhost`). |
+| `OPEN_LIBRARY_CONTATO` | Livros (opcional) | Não é chave: é um email de contato que a Open Library recebe em cada pedido e, com ele, libera mais pedidos por segundo. Pode ficar vazio. |
+
+Animes e mangás (AniList) não precisam de chave. O login do Skoob não vai no arquivo: ele é digitado na página e fica só na memória do container (veja "Seus dados").
+
+## 2. Arquivo `.env`
+
+Copie o exemplo e preencha:
+
+```sh
+cp .env.example .env
+```
+
+O `.env` fica assim (valores de exemplo, use os seus):
+
+```sh
+TMDB_API_KEY=0123456789abcdef0123456789abcdef
+STEAM_API_KEY=ABCDEF0123456789ABCDEF0123456789
+OPEN_LIBRARY_CONTATO=voce@exemplo.com
+```
+
+Chave vazia só desliga a mídia que depende dela; o resto funciona. Depois de mudar o `.env`, reinicie (`make restart`).
+
+## 3. Subir e derrubar
+
+Precisa do Docker com o plugin Compose. Na pasta do projeto:
+
+| O que fazer | Com make | Sem make |
+| --- | --- | --- |
+| Subir (e reconstruir depois de atualizar) | `make up` | `mkdir -p dados && docker compose up -d --build` |
+| Derrubar | `make down` | `docker compose down` |
+| Reiniciar | `make restart` | `docker compose down && docker compose up -d --build` |
+| Ver os logs | `make logs` | `docker compose logs -f` |
+| Ver se está rodando | `make status` | `docker compose ps` |
+| Atualizar para a última versão | `make update` | `git pull && docker compose up -d --build` |
+| Apagar a imagem (o banco fica) | `make clean` | `docker compose down --rmi local` |
+| Rodar os testes | `make testes` | `docker run --rm -v "$PWD":/app:ro -w /app node:24-alpine node --test 'testes/*.test.js'` |
+
+O `make up` cria o `.env` a partir do `.env.example` se ele não existir e roda o container com o seu usuário, para a pasta `dados/` ser sua. Sem o make, o container usa o usuário 1000; se o seu for outro, rode `USUARIO_ID=$(id -u) GRUPO_ID=$(id -g) docker compose up -d --build`.
+
+Sem Docker: Node.js 24 ou mais novo e `npm start` (não há dependências para instalar). Nesse caso o servidor só atende a própria máquina, a não ser que você defina `HOST=0.0.0.0`.
+
+## 4. Endereços
+
+Tudo fica numa porta só, a **8150**. Na própria máquina, abra `http://localhost:8150`; de outro aparelho da rede, `http://<ip-da-máquina>:8150` (por exemplo `http://192.168.0.10:8150`).
+
+| Endereço | O que é |
+| --- | --- |
+| `/` | Início, com as mídias disponíveis |
+| `/filmes/` | Filmes: envie o `.zip` exportado do Letterboxd (Settings → Import & Export → Export your data) |
+| `/animes/` | Animes: digite o seu usuário do AniList. Abas Por usuários, Por conteúdo e Novidades |
+| `/mangas/` | Mangás: digite o seu usuário do AniList. Abas Recomendações e Novidades |
+| `/api/saude` | Responde `{"ok":true}` quando o servidor está de pé |
+
+Para mudar a porta, troque o primeiro número em `ports` no `docker-compose.yml` (por exemplo `"9000:8150"`).
+
+## Seus dados
+
+- As chaves ficam só no `.env`, que está no `.gitignore`. A página só sabe se cada chave existe, nunca o valor, e nenhuma chave aparece nos logs.
+- O login do Skoob fica só na memória do container. Derrubou ou reiniciou o container, é preciso entrar de novo.
+- O banco SQLite fica em `dados/recomendadores.sqlite`: o cache dos catálogos e o que você importou. Ele sobrevive a `make down` e `make clean`; para começar do zero, apague a pasta `dados/`.
+- O navegador fala só com o seu servidor. Quem chama o TMDB, o AniList, a Steam e as outras fontes é o servidor. A exceção são as capas, que vêm direto dos sites de imagem do TMDB e do AniList.
+
+## Como recomenda
+
+Cada mídia tem visões separadas, sem misturar métodos:
+
+- **Por conteúdo** (filmes e animes): o seu gosto por autoria, elenco, estúdios, staff, temas, tags e gêneros, medido pelas suas notas, mais a nota pública calibrada pelas suas.
+- **Por usuários** (animes e mangás): as recomendações que os usuários do AniList fizeram para as obras de que você gostou.
+- **Popularidade**: um controle igual em todas as mídias. "Equilibrado" (padrão) tira metade da vantagem que a fama dá a uma obra; "Menos conhecidos" tira toda; "Mais conhecidos" não tira nada.
+- **Continuações** ficam numa aba própria: as recomendações trazem franquias novas pela primeira obra.
+
+Os detalhes estão em [`docs/analise-motores.md`](docs/analise-motores.md) e [`docs/plano-unificacao.md`](docs/plano-unificacao.md).
 
 ## Quem fez
 
-André idealiza, desenha, decide o conteúdo e testa o app. A programação é feita pelo Claude Code.
-
-## Situação
-
-Fases 1 a 4 do plano feitas: **filmes** e **mangás e animes** já funcionam aqui, com as mesmas recomendações dos antigos (conferido com os mesmos dados, ver `ferramentas/comparar-*.mjs`). Jogos chegam na fase 5 e livros na 6; até lá, os recomendadores antigos continuam funcionando no repositório Projetos.
-
-- **Filmes** (`/filmes/`): envie o `.zip` da exportação do Letterboxd. Dados do TMDB (chave no `.env`), notas do IMDb, Rotten Tomatoes e Metacritic pelo Wikidata.
-- **Mangás e animes** (`/animes/`): digite o usuário do AniList (lista pública, sem chave). Recomendações dos usuários do AniList agrupadas por franquia, aba Novidades com as continuações do que você completou, filtro de dublagem pelo AniList e, em português, pelo banco da Dublapédia (montado pelo servidor em Dublagem e dados; fica no banco e vale para todos).
-
-## Rodar
-
-No servidor, nesta pasta:
-
-```sh
-make up        # sobe na porta 8150 (cria o .env a partir do .env.example se faltar)
-make down | restart | clean | update | logs | status
-make testes    # testes num container com Node 24
-```
-
-Depois abra `http://<ip-do-servidor>:8150`.
-
-Sem Docker: Node 24 ou mais novo (por causa do `node:sqlite`) e `npm start`. Não há dependências para instalar.
-
-## Chaves e logins
-
-- **Chaves de API** (TMDB, Steam) ficam só no `.env` do servidor, lido pelo container. O `.env` está no `.gitignore`; no repositório só existe o `.env.example`, com os nomes das variáveis. A página só fica sabendo se cada chave está configurada, nunca o valor.
-- **Login do Skoob** é digitado na página na hora de importar e fica só na memória do container enquanto ele estiver de pé. Não vai para o banco nem para o disco: depois de um `make restart`, é preciso entrar de novo.
-- O navegador fala só com o servidor do projeto; ele é quem chama o TMDB, o AniList, a Dublapédia, a Steam, o Skoob e as outras fontes. A exceção são as capas, que a página carrega direto dos sites de imagem do TMDB e do AniList.
-
-## Como é feito
-
-- **Backend:** Node.js 24, sem dependências de npm (`node:http`, `node:sqlite`, `node:test`).
-- **Banco:** SQLite em `dados/recomendadores.sqlite` (volume do container): obras canônicas, ids externos, criadores, registros importados e cache dos catálogos.
-- **Modelo comum** (`src/modelo.js`): Obra, Registro e Perfil.
-- **Adaptadores** (`src/adaptadores/`): o contrato fica em `contrato.js` (importar, resolver, metadados, candidatos, gosto e pesos padrão; continuações e por usuários são opcionais).
-- **Motor** (`src/motor/index.js`): as sete etapas do plano, ainda vazias.
-- **Página** (`web/`): Open Design ([AndrExAgris/OpenDesign](https://github.com/AndrExAgris/OpenDesign)), cópia em `web/open-design/` feita pelo instalador de lá, sem edição.
+André idealiza, desenha, decide o conteúdo e testa. A programação é feita pelo Claude Code.
 
 ## Licença
 
-GPL-3.0. Créditos do Open Design, das fontes e dos ícones em `web/open-design/` (`LICENSE` e `fontes/licencas/`); ícones Tabler (MIT).
+GPL-3.0. A interface usa o [Open Design](https://github.com/AndrExAgris/OpenDesign) (cópia em `web/open-design/`, com as licenças das fontes e dos ícones) e ícones Tabler (MIT). Dados de filmes do TMDB (este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB), de animes e mangás do AniList, notas externas pelo Wikidata e dublagem em português pela Dublapédia.

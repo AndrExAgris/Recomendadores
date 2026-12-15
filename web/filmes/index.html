@@ -178,9 +178,8 @@ details.cq-faltando ul { columns: 2; margin-top: var(--e-3); color: var(--texto-
   </header>
   <nav class="abas" aria-label="Principal">
     <a class="aba" data-od-navega href="#perfil" data-v="perfil"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg> Perfil</a>
-    <a class="aba" data-od-navega href="#usuarios" data-v="usuarios"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg> Por usuários</a>
-    <a class="aba" data-od-navega href="#geral" data-v="geral"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8"/><path d="M4 10a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8"/></svg> Geral</a>
-    <a class="aba" data-od-navega href="#conteudo" data-v="conteudo"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8v4.172a2 2 0 0 0 .586 1.414l5.71 5.71a2.41 2.41 0 0 0 3.408 0l3.592 -3.592a2.41 2.41 0 0 0 0 -3.408l-5.71 -5.71a2 2 0 0 0 -1.414 -.586h-4.172a2 2 0 0 0 -2 2"/><path d="M18 19l1.592 -1.592a4.82 4.82 0 0 0 0 -6.816l-4.592 -4.592"/><path d="M7 10h-.01"/></svg> Por conteúdo</a>
+    <a class="aba" data-od-navega href="#conteudo" data-v="conteudo"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8v4.172a2 2 0 0 0 .586 1.414l5.71 5.71a2.41 2.41 0 0 0 3.408 0l3.592 -3.592a2.41 2.41 0 0 0 0 -3.408l-5.71 -5.71a2 2 0 0 0 -1.414 -.586h-4.172a2 2 0 0 0 -2 2"/><path d="M18 19l1.592 -1.592a4.82 4.82 0 0 0 0 -6.816l-4.592 -4.592"/><path d="M7 10h-.01"/></svg> Recomendações</a>
+    <a class="aba" data-od-navega href="#continuacoes" data-v="continuacoes"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14"/><path d="M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14"/><path d="M5 8h4"/><path d="M9 16h4"/><path d="M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041"/><path d="M14 9l4 -1"/><path d="M16 16l3.923 -.98"/></svg> Continuações</a>
   </nav>
   <div class="flutuante menu-configuracoes" id="config" data-od-painel data-od-telas role="dialog" aria-label="Configurações" hidden>
     <div class="config-cabecalho"><button class="botao botao-terciario botao-icone" type="button" data-od-voltar data-od-voltar-auto hidden aria-label="Voltar" title="Voltar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></button><h2 data-od-titulo-tela>Configurações</h2></div>
@@ -284,18 +283,23 @@ details.cq-faltando ul { columns: 2; margin-top: var(--e-3); color: var(--texto-
     </div>
   </section>
 
+  <section class="view" id="v-continuacoes" hidden>
+    <div class="cabecalho-secao"><h1>Continuações</h1><p>Filmes das coleções e franquias do TMDB que você começou e ainda não viu. Cada um diz depois de qual filme seu ele vem.</p></div>
+    <div id="cont-corpo"></div>
+  </section>
+
   <section class="view cq-ajustes" id="v-ajustes" hidden>
-    <div class="cabecalho-secao"><h1>Ajustes do recomendador</h1><p>Ficam salvos neste navegador e valem para as três abas. A Aparência fica na engrenagem.</p></div>
+    <div class="cabecalho-secao"><h1>Ajustes do recomendador</h1><p>Ficam salvos neste navegador. A Aparência fica na engrenagem.</p></div>
     <section class="grupo-config"><h2 class="grupo-config-titulo">Pesos</h2>
         <div class="lista-config">
-          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-alfa">Usuários semelhantes</label><span class="linha-descricao">Quanto o que quem viu os seus filmes também viu pesa na aba Por usuários.</span></span><output class="linha-valor" for="aj-alfa" id="aj-alfa-v"></output><input class="deslizante" type="range" id="aj-alfa" data-aj="alfa" min="0" max="2" step="0.1"></div>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="aj-pop">Popularidade</span><span class="linha-descricao">Filmes famosos tendem a pontuar mais só por serem famosos. Equilibrado tira metade dessa vantagem; Menos conhecidos tira toda.</span></span><div class="segmentado" role="radiogroup" aria-labelledby="aj-pop"><label><input type="radio" name="aj-pop" value="conhecidos" data-aj="popularidade"><span>Mais conhecidos</span></label><label><input type="radio" name="aj-pop" value="equilibrado" data-aj="popularidade"><span>Equilibrado</span></label><label><input type="radio" name="aj-pop" value="menos" data-aj="popularidade"><span>Menos conhecidos</span></label></div></div>
           <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-qualidade">Qualidade pública</label><span class="linha-descricao">Quanto a nota do público puxa a previsão. 1 é o ajuste calculado pelas suas notas.</span></span><output class="linha-valor" for="aj-qualidade" id="aj-qualidade-v"></output><input class="deslizante" type="range" id="aj-qualidade" data-aj="qualidade" min="0.5" max="1.5" step="0.1"></div>
           <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-bonus">Curtidas e favoritos</label><span class="linha-descricao">Bônus para filmes que você curtiu (+1) ou pôs nos favoritos do perfil (+1,5). 1 é o padrão.</span></span><output class="linha-valor" for="aj-bonus" id="aj-bonus-v"></output><input class="deslizante" type="range" id="aj-bonus" data-aj="bonus" min="0" max="2" step="0.1"></div>
         </div></section>
     <section class="grupo-config"><h2 class="grupo-config-titulo">Variedade</h2>
         <div class="lista-config">
           <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-lambda">Diversidade</label><span class="linha-descricao">Mais à esquerda, mais variedade entre diretores, elencos e temas no topo da lista.</span></span><output class="linha-valor" for="aj-lambda" id="aj-lambda-v"></output><input class="deslizante" type="range" id="aj-lambda" data-aj="lambda" min="0.4" max="1" step="0.05"></div>
-          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-exploracao">Descoberta</label><span class="linha-descricao">Quantas das 20 primeiras vêm de fora do que você costuma ver.</span></span><output class="linha-valor" for="aj-exploracao" id="aj-exploracao-v"></output><input class="deslizante" type="range" id="aj-exploracao" data-aj="exploracao" min="0" max="0.5" step="0.05"></div>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-exploracao">Descoberta</label><span class="linha-descricao">Quantas das 20 primeiras vêm de fora dos gêneros e temas que você costuma ver.</span></span><output class="linha-valor" for="aj-exploracao" id="aj-exploracao-v"></output><input class="deslizante" type="range" id="aj-exploracao" data-aj="exploracao" min="0" max="0.5" step="0.05"></div>
           <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-obscuridade">Obscuridade</label><span class="linha-descricao">Corte de popularidade pelo número de votos: percentil dos filmes que você viu. 0 desliga.</span></span><output class="linha-valor" for="aj-obscuridade" id="aj-obscuridade-v"></output><input class="deslizante" type="range" id="aj-obscuridade" data-aj="obscuridade" min="0" max="40" step="5"></div>
           <label class="linha-config"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></svg><span class="linha-texto"><span class="linha-titulo">Mostrar curtas</span><span class="linha-descricao">Filmes com menos de 40 minutos</span></span><input class="interruptor" type="checkbox" role="switch" data-aj="curtas"></label>
           <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="aj-wl">Watchlist</span><span class="linha-descricao">O que fazer com os filmes que já estão na sua watchlist.</span></span><div class="segmentado" role="radiogroup" aria-labelledby="aj-wl"><label><input type="radio" name="aj-wl" value="selo" data-aj="watchlist"><span>Mostrar com selo</span></label><label><input type="radio" name="aj-wl" value="excluir" data-aj="watchlist"><span>Tirar da lista</span></label></div></div>
@@ -515,7 +519,7 @@ async function carregarPerfil(usuario){
   S.ajustes = lerAjustes();
   S.feedback = P.feedback;
   S.hidden = new Set(S.feedback.nao);
-  S.motor = null;
+  S.motor = null; S.cont = null;
   S.hist = {obras:P.obras.filter(f => S.feat.has(f.id)).map(f => ({...f, ft:S.feat.get(f.id)})), media10:P.media10};
   buildProfile();
   unbusy();
@@ -534,9 +538,9 @@ async function garantirMotor(keep){
       for(const [id, ft] of Object.entries(r.feat)) S.feat.set(+id, ft);
       for(const [id, e] of Object.entries(r.ext)) S.ext.set(+id, e);
       const exp = c => { c.exp = (c.exp || []).map(x => ({...x, txt:`${x.rot}: <b>${esc(x.nome)}</b>`})); c.seen = null; return c; };
-      S.motor = {listas:Object.fromEntries(Object.entries(r.listas).map(([k, l]) => [k, l.map(exp)])), franquia:r.franquia.map(exp), resumo:r.resumo, segundos:r.segundos};
+      S.motor = {listas:Object.fromEntries(Object.entries(r.listas).map(([k, l]) => [k, l.map(exp)])), resumo:r.resumo, segundos:r.segundos};
     }catch(e){ fail(e); return; }
-    for(const k of ["user", "content", "geral"]){
+    for(const k of Object.keys(S.motor.listas)){
       const R = S.R[k];
       R.cands = S.motor.listas[k];
       R.cands.forEach((c, i) => c.ord = i);
@@ -780,9 +784,10 @@ function card(c){
   if(c.d > td) flags.push(tag("clock", "Ainda não lançado"));
   else if(!c.d) flags.push(tag("help-circle", "Sem data de lançamento"));
   const linhas = [];
+  if(c.primeiroDe) linhas.push(`<li>${ico("books")}<span>Primeiro filme da franquia de <b>${esc(c.primeiroDe)}</b>, que o recomendador escolheu</span></li>`);
   if(c.apoio){
     const nomes = (c.deQuem || []).slice(0, 3).map(f => `<b>${esc(f.n)}</b>${f.fav ? " (favorito)" : f.l ? " (curtido)" : f.r ? ` (${stars(f.r)})` : ""}`);
-    linhas.push(`<li>${ico("users")}<span>Recomendado a partir de ${c.apoio} dos seus filmes${nomes.length ? `: ${listPt(nomes)}${c.apoio > 3 ? " e outros" : ""}` : ""}${c.apoioNeg ? ` <em>(e de ${c.apoioNeg} de que você não gostou, o que pesa contra)</em>` : ""}</span></li>`);
+    linhas.push(`<li>${ico("movie")}<span>Parecido com ${c.apoio === 1 ? "um" : c.apoio} dos seus filmes${nomes.length ? `: ${listPt(nomes)}${c.apoio > 3 ? " e outros" : ""}` : ""}</span></li>`);
   }
   for(const x of c.exp || []) linhas.push(`<li data-sinal="${x.v > 0 ? "mais" : "menos"}">${ico(x.icone)}<span>${x.txt} <strong>(${x.v > 0 ? "+" : "−"}${fmt1(Math.abs(x.v))})</strong>${x.por ? ` <em>${esc(x.por)}</em>` : ""}</span></li>`);
   linhas.push(`<li>${ico("star")}<span>Qualidade pública <b>${fmt1(c.q)}</b>${c.pen > 0.05 ? ` <strong>(−${fmt1(c.pen)})</strong>` : ""} <em>(${fmtN(c.vc)} votos no TMDB)</em></span></li>`);
@@ -823,14 +828,31 @@ function renderSpot(){
   const R = R0(), c = R.spot ? R.cmap.get(R.spot) : null;
   $("#spot").innerHTML = c ? `<div class="cq-sorteio"><div class="cq-sorteio-topo"><h2>Sorteado entre as melhores sugestões</h2><div class="linha"><button type="button" class="botao" data-act="again">${ico("dice-5")} Sortear outro</button><button type="button" class="botao botao-terciario" data-act="closespot">Fechar sorteio</button></div></div>${card(c)}</div>` : "";
 }
-function renderFranquia(){
-  const F = S.motor?.franquia || [], box = $("#franquia");
-  if(S.mode === "user" || !F.length){ box.innerHTML = ""; return; }
-  const itens = F.filter(c => !S.hidden.has(c.id)).slice(0, 12);
-  box.innerHTML = `<details class="cq-franquia"><summary><h2>Continue a franquia</h2><span class="aba-contagem">${F.length}</span></summary>
-    <p class="pequeno texto-2">Sequências e derivados de coleções que você já começou. A previsão usa as suas notas daquela coleção e a qualidade do próprio filme.</p>
-    <div class="grade-auto grade-midia">${itens.map(c => `<a class="cartao-midia" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener" title="${esc(c.t)}"><div class="cartao-midia-capa">${c.p ? `<img src="${IMG}w342${c.p}" alt="" loading="lazy">` : ""}<span class="cartao-midia-nota">${ico("star")} ${fmt1(clamp(c.predFranquia / 2, 0.5, 5))}</span></div><span class="cartao-midia-titulo">${esc(c.t)}</span><span class="cartao-midia-meta">${c.y || ""}${c.daFranquia?.length ? ` · você viu ${esc(c.daFranquia[0])}` : ""}</span></a>`).join("")}</div></details>`;
+function renderFranquia(){ $("#franquia").innerHTML = ""; }   // virou a aba Continuações
+/* ---------- continuações (coleções do TMDB) ---------- */
+async function renderContinuacoes(){
+  const box = $("#cont-corpo");
+  if(!S.cont){
+    if(S.contBusy) return;
+    S.contBusy = true;
+    box.innerHTML = `<div class="grade-auto grade-midia" aria-busy="true"></div>`;
+    try{
+      const {tarefa} = await postar("continuacoes", {usuario:S.data.user});
+      S.cont = await esperarTarefa(tarefa, busy);
+      for(const [id, e] of Object.entries(S.cont.ext || {})) S.ext.set(+id, e);
+      unbusy();
+    }catch(e){ fail(e); box.innerHTML = ""; return; }
+    finally{ S.contBusy = false; }
+    if(location.hash !== "#continuacoes") return;
+  }
+  const C = S.cont;
+  const cartao = c => { const avg = avgOf(c); return `<a class="cartao-midia" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener" title="${esc(c.t)}"><div class="cartao-midia-capa">${c.p ? `<img src="${IMG}w342${c.p}" alt="" loading="lazy">` : ""}${avg ? `<span class="cartao-midia-nota">${ico("star")} ${fmt1(avg.v)}</span>` : ""}</div><span class="cartao-midia-titulo">${esc(c.t)}</span><span class="cartao-midia-meta">${c.lancado ? (c.y || "") : esc(c.d ? fmtDia(c.d) : "Sem data")}${c.depoisDe ? ` · depois de ${esc(c.depoisDe)}` : c.antesDe ? ` · vem antes de ${esc(c.antesDe)}` : ""}</span><span class="cartao-midia-meta">${esc(c.colecao || "")}</span></a>`; };
+  const bloco = (titulo, L, vazio) => `<div class="secao"><div class="cabecalho-secao"><h2>${titulo} <span class="aba-contagem">${L.length}</span></h2></div>${L.length ? `<div class="grade-auto grade-midia">${L.map(cartao).join("")}</div>` : `<p class="texto-2">${vazio}</p>`}</div>`;
+  box.innerHTML = `<p class="pequeno texto-2">${C.colecoes} ${C.colecoes === 1 ? "coleção" : "coleções"} entre os filmes que você viu.</p>`
+    + bloco("Já lançados", C.lancados, "Nada pendente nas coleções que você começou.")
+    + bloco("Anunciados", C.anunciados, "Nenhum filme anunciado nessas coleções.");
 }
+const fmtDia = d => new Date(d + "T12:00:00").toLocaleDateString("pt-BR", {day:"numeric", month:"short", year:"numeric"});
 function renderResults(){
   const R = R0(), L = R.list, box = $("#r-list");
   box.removeAttribute("aria-busy");
@@ -956,28 +978,30 @@ async function takeFiles(files){ if(!files || !files.length) return; try{ await 
 $("#in-file").onchange = ev => { const f = [...ev.target.files]; ev.target.value = ""; takeFiles(f); };
 
 const TXT = {
-  user:["Por usuários", "Filmes que o TMDB recomenda a partir de vários dos filmes de que você gostou. O que vem dos filmes de que você não gostou perde pontos."],
-  content:["Por conteúdo", "Sua nota prevista: a qualidade pública, calibrada pelas suas notas, mais o que você costuma gostar em autoria, elenco, temas e gêneros. Pessoas com poucos filmes pesam pouco."],
-  geral:["Geral", "Junta as duas: a nota prevista por conteúdo e um pouco do que quem viu os seus filmes também viu."]
+  content:["Recomendações", "Só por conteúdo. Sua nota prevista: a qualidade pública, calibrada pelas suas notas, mais o que você costuma gostar em autoria, elenco, temas e gêneros. Pessoas com poucos filmes pesam pouco. Filmes que você viu sem dar nota contam com a nota pública como estimativa."]
 };
-const MODO = {usuarios:"user", conteudo:"content", geral:"geral"};
+const MODO = {conteudo:"content"};
 function go(v){ if(location.hash === "#" + v) route(); else location.hash = "#" + v; }
 function route(){
   let v = location.hash.slice(1) || "perfil";
-  if(!["perfil","usuarios","conteudo","geral","ajustes"].includes(v)) v = "perfil";
+  if(v === "usuarios" || v === "geral") v = "conteudo";   // abas que saíram (só por conteúdo desde 15/12/2026)
+  if(!["perfil","conteudo","continuacoes","ajustes"].includes(v)) v = "perfil";
+  if(v === "continuacoes" && !S.data) v = "perfil";
   if(MODO[v] && !S.data) v = "perfil";
   delete document.body.dataset.filtrosAbertos;
   $("#v-perfil").hidden = v !== "perfil";
   $("#v-recs").hidden = !MODO[v];
   $("#v-ajustes").hidden = v !== "ajustes";
+  $("#v-continuacoes").hidden = v !== "continuacoes";
   $$(".topo-site .aba").forEach(a => {
     a.dataset.v === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
-    const off = !S.data && !!MODO[a.dataset.v];
+    const off = !S.data && (!!MODO[a.dataset.v] || a.dataset.v === "continuacoes");
     off ? a.setAttribute("aria-disabled", "true") : a.removeAttribute("aria-disabled");
   });
   window.scrollTo(0, 0);
   if(v === "perfil"){ S.data ? renderProfile() : renderUpload(); return; }
   if(v === "ajustes"){ renderAjustes(); return; }
+  if(v === "continuacoes"){ renderContinuacoes(); return; }
   S.mode = MODO[v];
   const R = R0();
   $("#r-title").textContent = TXT[S.mode][0];
@@ -994,11 +1018,11 @@ $("#dlg-confirmar").onclick = () => {
   const u = S.data?.user;
   (u ? api("perfil?usuario=" + encodeURIComponent(u), {method:"DELETE"}) : Promise.resolve()).catch(fail);
   localStorage.removeItem(USUARIO_CHAVE);
-  S.data = null; S.prof = null; S.motor = null; S.R = {user:newR(), content:newR(), geral:newR()};
+  S.data = null; S.prof = null; S.motor = null; S.cont = null; S.R = {user:newR(), content:newR(), geral:newR()};
   go("perfil");
 };
 /* ---------- ajustes do recomendador ---------- */
-const FMT_AJ = {alfa: v => fmt1(v), qualidade: v => fmt1(v) + "×", bonus: v => fmt1(v) + "×", lambda: v => String(Math.round(v * 100)) + "%", exploracao: v => `${Math.round(20 * v * 2 / 3) + Math.round(20 * v / 3)} de 20`, obscuridade: v => v ? `percentil ${v}` : "desligado"};
+const FMT_AJ = {alfa: v => fmt1(v), qualidade: v => fmt1(v) + "×", bonus: v => fmt1(v) + "×", lambda: v => String(Math.round(v * 100)) + "%", exploracao: v => `${Math.round(20 * v / 3)} de 20`, obscuridade: v => v ? `percentil ${v}` : "desligado"};
 function renderAjustes(){
   if(!S.ajustes) S.ajustes = lerAjustes();
   const A = S.ajustes;
@@ -1017,8 +1041,8 @@ function renderAjustes(){
 function renderAvaliacoes(){
   const H = JSON.parse(localStorage.getItem("rc-filmes-avaliacoes") || "[]");
   if(!H.length){ $("#aj-resultados").innerHTML = ""; return; }
-  const abas = [["content", "Conteúdo"], ["user", "Usuários"], ["geral", "Geral"]];
-  const linhas = H.slice(0, 4).map(r => `<tr><td>${new Date(r.quando).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"})}<br><span class="pequeno texto-2">λ ${fmt1(r.ajustes.lambda)}, α ${fmt1(r.ajustes.alfa)}, bônus ${fmt1(r.ajustes.bonus)}</span></td>${abas.map(([k]) => `<td class="numero">${r[k].watchlist}/${r.watchlistTotal}</td><td class="numero">${r[k].holdoutTop50}/${r.holdoutTotal}<br><span class="pequeno texto-2">posição ${r[k].holdoutPosicaoMedia ?? "n/d"}</span></td><td class="numero">${r[k].diretores}</td>`).join("")}</tr>`).join("");
+  const abas = [["content", "Recomendações"]];
+  const linhas = H.slice(0, 4).map(r => `<tr><td>${new Date(r.quando).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"})}<br><span class="pequeno texto-2">λ ${fmt1(r.ajustes.lambda)}, bônus ${fmt1(r.ajustes.bonus)}, popularidade ${esc(r.ajustes.popularidade || "")}</span></td>${abas.map(([k]) => `<td class="numero">${r[k].watchlist}/${r.watchlistTotal}</td><td class="numero">${r[k].holdoutTop50}/${r.holdoutTotal}<br><span class="pequeno texto-2">posição ${r[k].holdoutPosicaoMedia ?? "n/d"}</span></td><td class="numero">${r[k].diretores}</td>`).join("")}</tr>`).join("");
   $("#aj-resultados").innerHTML = `<div class="tabela-envolucro cq-avaliacao"><table class="tabela"><thead><tr><th rowspan="2">Medição</th>${abas.map(([, n]) => `<th colspan="3">${n}</th>`).join("")}</tr><tr>${abas.map(() => `<th class="numero">Watchlist no top 50</th><th class="numero">Escondidos no top 50</th><th class="numero">Diretores no top 20</th>`).join("")}</tr></thead><tbody>${linhas}</tbody></table></div>
     <p class="ajuda">Watchlist: quantos dos filmes que você quer ver aparecem entre os 50 primeiros. Escondidos: 15% dos filmes com nota 4 ou mais (ou curtidos) saem do perfil de propósito, e conta quantos o recomendador reencontra. As 4 medições mais recentes, para comparar ajustes.</p>`;
 }

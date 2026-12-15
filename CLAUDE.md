@@ -31,6 +31,17 @@ Não edite `web/open-design/`: mudança no design system é feita no repositóri
 - Porta **8150** (as outras do servidor: 8100 a 8140).
 - Em aberto, para depois: acesso de outras pessoas (rede de casa, VPN ou proxy com login) e perfil cruzado entre mídias.
 
+## Decisões depois da análise dos motores (15/12/2026, `docs/analise-motores.md`)
+
+- Repositório **público** (AndrExAgris/Recomendadores): o README é para qualquer pessoa rodar em casa (chaves, `.env`, make e docker compose, portas). Nada de dado pessoal, chave ou banco no Git.
+- Escala única de gosto de −1 a 1 (`G(nota10) = (nota − 5)/5`) no motor comum.
+- **Visões separadas por mídia, sem lista "geral"**: por usuários só onde há base boa de usuários (hoje o AniList), por conteúdo nas outras. `rodarMotor` recebe `visoes`; o padrão é só `content`.
+- **Popularidade** (`src/motor/popularidade.js`): mesmo controle em todas as mídias, aplicado no servidor. Regride a pontuação sobre log10(popularidade) entre os candidatos e tira (1 − κ) da inclinação: Mais conhecidos κ = 1, Equilibrado κ = 0,5 (padrão), Menos conhecidos κ = 0. Multiplicativo (sobre o log) na soma dos usuários do AniList.
+- **Filmes**: só por conteúdo. Sementes no `/movie/{id}/similar` (não no `/recommendations`), sem sementes negativas nem cf. Assistido sem nota usa a nota pública + a diferença média entre as suas notas e as públicas (`estimada`: pesa nos atributos, não na regressão nem nas sementes). Fora os filmes que batem por título e ano (±1) com um visto que não casou no TMDB. Franquia não começada entra pelo primeiro filme da coleção (`primeiroDaColecao`). Aba Continuações (`POST /api/filmes/continuacoes`) com as coleções do TMDB.
+- **Animes**: por usuários (o de antes, com o ajuste de popularidade) e por conteúdo (`src/adaptadores/animes/conteudo.js`: estúdio, staff, tags com rank ≥ 60 sem spoiler, gêneros; qualidade bayesiana pela média e popularidade do AniList; candidatos pelas tags, gêneros, staff e estúdios de maior peso; uma por franquia, a primeira). Em andamento: só a nota (a da franquia, se houver); sem nota, neutro. Abandonado: sem nota vale média − 1,5; com nota, min(nota, média − 1); pela própria nota.
+- **Mangás**: perfil e página próprios (`/mangas/`, mesmo HTML de `web/animes/index.html`, servido pelo alias `MESMA_PAGINA` do servidor; o tipo vem do endereço). Só por usuários.
+- **Livros** (fase 6): tirar os pesos ajustáveis; "quero ler" positivo (proposta 0,3). **Continuações em todas as mídias**: filmes pelas coleções do TMDB; jogos e livros pelo Wikidata (P179 série, P155/P156 anterior/seguinte; jogos casam pelo P1733, app da Steam).
+
 ## Estrutura
 
 ```
@@ -40,14 +51,15 @@ src/banco.js               SQLite: obras, ids_externos, criadores, registros, ca
 src/modelo.js              Obra, Registro, Perfil (JSDoc) e novaObra/novoRegistro com validação
 src/sessoes.js             logins temporários em memória
 src/adaptadores/contrato.js  funções do adaptador e validarAdaptador
-src/adaptadores/index.js     MIDIAS_PAGINA (os 4 cartões) e o registro dos adaptadores prontos
-src/motor/index.js         motor comum (pesos por resíduo, base de qualidade, MMR, faixas, explicações), porte do motor dos filmes
-src/motor/rodar.js         rodarMotor: as etapas em ordem para uma fonte de candidatos
+src/adaptadores/index.js     MIDIAS_PAGINA (os 5 cartões; Mangás usa o adaptador dos animes) e o registro dos adaptadores prontos
+src/motor/index.js         motor comum (escala −1 a 1, pesos por resíduo, base de qualidade, MMR, faixas, explicações)
+src/motor/rodar.js         rodarMotor: as etapas em ordem para uma fonte de candidatos, uma lista por visão
+src/motor/popularidade.js  ajuste de popularidade (Mais conhecidos, Equilibrado, Menos conhecidos)
 src/motor/franquias.js     união de conjuntos para franquias e séries
 src/util/                  zip, csv, emParalelo, buscarComPrazo, tarefas em segundo plano (a página consulta /api/tarefa)
 src/adaptadores/filmes/    Letterboxd + TMDB (tmdb.js: catálogo com cache, notas externas pelo Wikidata)
-src/adaptadores/animes/    AniList (anilist.js: fila única com 2,2 s entre consultas e 429), gosto por franquias, Novidades,
-                           dublagem e Dublapédia (dublapedia.js)
+src/adaptadores/animes/    AniList (anilist.js: fila única com 2,2 s × custo entre consultas e 429), gosto por franquias, Novidades,
+                           dublagem e Dublapédia (dublapedia.js), visão por conteúdo (conteudo.js)
 src/rotas/<mídia>.js       rotas /api/<mídia>/… e o registro do adaptador
 web/<mídia>/index.html     página de cada mídia, gerada a partir da antiga trocando só a camada de dados (ver abaixo)
 ferramentas/comparar-*.mjs paridade: roda o código antigo sem mudanças e o novo com os mesmos dados
@@ -59,7 +71,7 @@ testes/                    node:test (make testes roda no Node 24 do Docker; o N
 
 - A página antiga é copiada por um script de porte (fora do repositório) que troca os caminhos do Open Design para `../open-design/`, põe o botão Voltar, o rodapé de créditos e `data-od-chave="recomendadores"`, e substitui as chamadas às fontes por `api()`/`tarefa()` para o servidor. O resto da interface fica igual à antiga.
 - Tarefas longas (importar, recomendar) rodam como tarefa: a rota devolve `{tarefa}` e a página consulta `/api/tarefa?id=` a cada 500 ms, mostrando a mensagem e o progresso.
-- Paridade antes do commit: `ferramentas/comparar-filmes.mjs` e `comparar-animes.mjs` rodam o código antigo (vm) e o novo com o mesmo perfil e o mesmo cache. Filmes: listas 30/30 iguais; animes e mangás: mesmos candidatos e mesmas pontuações.
+- Paridade antes do commit: `ferramentas/comparar-filmes.mjs` e `comparar-animes.mjs` rodam o código antigo (vm) e o novo com o mesmo perfil e o mesmo cache. Até 14/12/2026: filmes 30/30 iguais; animes e mangás, mesmos candidatos e pontuações. Desde as decisões de 15/12/2026 o novo difere de propósito, e o `comparar-filmes` mostra as duas listas lado a lado (em comum no top 30: 16). Rodar: `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app:ro -v "$PWD/dados":/dados -v <motor.js antigo>:/antigo/motor.js:ro --env-file .env -e DADOS=/dados -w /app node:24-alpine node ferramentas/comparar-filmes.mjs <usuário> /antigo/motor.js`.
 - Animes: o gosto e os candidatos são próprios do adaptador (faixas pela média, uma obra por franquia, recomendações dos usuários do AniList), como no antigo; a pontuação final (popularidade e criadores favoritos) e os filtros ficam na página.
 - AniList (dez/2026): `Media.characters.edges.voiceActors` volta nulo; a dublagem consulta pelo personagem (`DUB_PERS_Q` e `DUB_Q`). O antigo usa a consulta velha e não acha mais dublagem.
 

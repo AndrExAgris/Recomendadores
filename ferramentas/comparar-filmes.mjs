@@ -2,6 +2,9 @@
  * Compara o motor novo com o motor.js do recomendador de filmes antigo (repositório Projetos), com a mesma entrada.
  * Uso (Node 24, no container): node ferramentas/comparar-filmes.mjs <usuario> <caminho do motor.js antigo>
  * O motor antigo roda sem mudanças num contexto que imita a página (S, tmdb, cache), usando o mesmo cache do banco.
+ * Até 14/12/2026 a lista por conteúdo era idêntica (30/30). Desde 15/12/2026 o novo difere de propósito (só por
+ * conteúdo, candidatos do /similar, estimativa pela nota pública para os assistidos sem nota, exclusão por título):
+ * a ferramenta mostra as duas listas lado a lado e quanto têm em comum, para julgar se o novo ficou igual ou melhor.
  */
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -39,14 +42,10 @@ const tNovo = (Date.now() - t) / 1000;
 
 const titulo = (id) => filmes.ftDe(id)?.t || id;
 console.log(`tempo (cache quente): antigo ${tAntigo}s, novo ${tNovo}s`);
-let tudoIgual = true;
-for (const aba of ['content', 'user', 'geral']) {
+{
+  const aba = 'content';
   const a = antigo.listas[aba].slice(0, 30).map((c) => c.id), n = novo.listas[aba].slice(0, 30).map((c) => c.id);
-  const iguais = a.filter((id, i) => n[i] === id).length, comuns = a.filter((id) => n.includes(id)).length, alvo = Math.max(a.length, n.length);
-  const pa = new Map(antigo.listas[aba].map((c) => [c.id, c.pred])), dif = Math.max(...novo.listas[aba].map((c) => Math.abs((pa.get(c.id) ?? c.pred) - c.pred)));
-  console.log(`${aba}: ${antigo.listas[aba].length} x ${novo.listas[aba].length} itens; top ${alvo} na mesma posição: ${iguais}/${alvo}, em comum: ${comuns}/${alvo}; maior diferença de nota prevista: ${dif.toExponential(1)}`);
-  if (iguais < alvo) { tudoIgual = false; console.log('  antigo:', a.slice(0, 10).map(titulo).join(' | ')); console.log('  novo:  ', n.slice(0, 10).map(titulo).join(' | ')); }
+  const comuns = a.filter((id) => n.includes(id)).length;
+  console.log(`por conteúdo: ${antigo.listas[aba].length} x ${novo.listas[aba].length} itens; em comum no top 30: ${comuns}/30`);
+  for (let i = 0; i < 30; i++) console.log(String(i + 1).padStart(2), (titulo(a[i]) + '').slice(0, 38).padEnd(40), (titulo(n[i]) + '').slice(0, 38));
 }
-const fa = antigo.franquia.map((c) => c.id).join(), fn = novo.franquia.map((c) => c.id).join();
-console.log('franquias iguais:', fa === fn, `(${antigo.franquia.length})`);
-process.exit(tudoIgual && fa === fn ? 0 : 1);

@@ -6,7 +6,8 @@ import { validarAdaptador } from './contrato.js';
 
 export const MIDIAS_PAGINA = Object.freeze([
   { id: 'filmes', nome: 'Filmes', descricao: 'A partir da exportação do Letterboxd, com dados do TMDB.', icone: 'movie', cor: 'wine', fase: 3, chaves: ['tmdb'] },
-  { id: 'animes', nome: 'Mangás e animes', descricao: 'A partir das listas públicas do AniList, com continuações e dublagem.', icone: 'device-tv', cor: 'violet', fase: 4, chaves: [] },
+  { id: 'animes', nome: 'Animes', descricao: 'A partir da sua lista pública do AniList: por usuários e por conteúdo, com continuações e dublagem.', icone: 'device-tv', cor: 'violet', fase: 4, chaves: [] },
+  { id: 'mangas', nome: 'Mangás', descricao: 'A partir da sua lista pública do AniList, pelas recomendações dos usuários, com continuações.', icone: 'book', cor: 'plum', fase: 4, chaves: [], adaptador: 'animes' },
   { id: 'jogos', nome: 'Jogos', descricao: 'A partir do perfil público da Steam, com horas e conquistas.', icone: 'device-gamepad-2', cor: 'teal', fase: 5, chaves: ['steam'] },
   { id: 'livros', nome: 'Livros', descricao: 'A partir da estante do Skoob, com Open Library e Wikidata.', icone: 'book-2', cor: 'copper', fase: 6, chaves: [] },
 ]);
