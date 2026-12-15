@@ -1,0 +1,56 @@
+/** API dos mangás e animes. O AniList e a Dublapédia são chamados daqui, nunca pela página. */
+import { Animes, MIDIA } from '../adaptadores/animes/index.js';
+import { lerBanco, validarBanco, gravarBanco, atualizarBanco } from '../adaptadores/animes/dublapedia.js';
+import { registrarAdaptador } from '../adaptadores/index.js';
+import { iniciarTarefa } from '../util/tarefas.js';
+
+const json = (corpo) => JSON.parse(corpo?.toString() || '{}');
+
+export function rotasAnimes(db) {
+  const animes = new Animes(db);
+  let atualizando = null;
+  registrarAdaptador(MIDIA, {
+    id: 'anilist', midias: ['animes', 'mangas'],
+    importar: (nome, p) => animes.importar(nome, p),
+    resolver: async (ids) => ids,                       // o AniList já dá o id canônico de cada obra
+    metadados: async (id) => { await animes.carregarObras([id]); return animes.obras.get(id) || null; },
+    candidatos: (nome, t, op, p) => animes.recomendar(nome, t, op, p),
+    gosto: (e) => e.score > 0 ? e.score / 10 : null,
+    pesosPadrao: () => ({ favBonus: 1.5, mediaFixa: 6.5, minNotas: 30 }),
+    porUsuarios: (t, ids, p) => animes.recomendacoesDe(t, ids, p),
+    continuacoes: (nome, p) => animes.novidades(nome, p),
+    filtrosExtras: [{ id: 'dub', nome: 'Dublagem', tipo: 'idioma' }],
+  });
+
+  return {
+    /** Corpo: { nome }. Lê o perfil, as listas e os favoritos do AniList. */
+    'POST /api/animes/carregar': (req, url, corpo) => {
+      const { nome } = json(corpo);
+      return { tarefa: iniciarTarefa((p) => animes.importar(nome, p)) };
+    },
+    'GET /api/animes/perfil': (req, url) => animes.perfil(url.searchParams.get('nome') || '') || { _status: 404, erro: 'Perfil não carregado.' },
+    'GET /api/animes/usuarios': () => db.prepare('SELECT usuario, importado FROM perfis WHERE midia = ? ORDER BY importado DESC').all(MIDIA),
+    /** Corpo: { nome, tipo: ANIME|MANGA, unscored, formats, verVistos, favBonus }. */
+    'POST /api/animes/recomendar': (req, url, corpo) => {
+      const { nome, tipo, ...opcoes } = json(corpo);
+      if (!['ANIME', 'MANGA'].includes(tipo)) throw Object.assign(new Error('Tipo deve ser ANIME ou MANGA.'), { status: 400 });
+      return { tarefa: iniciarTarefa((p) => animes.recomendar(nome, tipo, opcoes, p)) };
+    },
+    /** Corpo: { idioma, ids }. Devolve { id: true|false }. */
+    'POST /api/animes/dublagem': (req, url, corpo) => { const { idioma, ids = [] } = json(corpo); return animes.dublagem(idioma, ids); },
+    'POST /api/animes/novidades': (req, url, corpo) => { const { nome } = json(corpo); return { tarefa: iniciarTarefa((p) => animes.novidades(nome, p)) }; },
+    'GET /api/animes/dublapedia': () => ({ banco: lerBanco(db), atualizando }),
+    'POST /api/animes/dublapedia/atualizar': () => {
+      if (atualizando) return { tarefa: atualizando };
+      atualizando = iniciarTarefa((p) => atualizarBanco(db, p).finally(() => { atualizando = null; }));
+      return { tarefa: atualizando };
+    },
+    /** Corpo: o JSON exportado antes. */
+    'POST /api/animes/dublapedia/importar': (req, url, corpo) => {
+      const raw = json(corpo);
+      if (!validarBanco(raw)) throw Object.assign(new Error('Esse arquivo não parece ser um banco de dublagem exportado por aqui.'), { status: 400 });
+      gravarBanco(db, raw);
+      return { ok: true };
+    },
+  };
+}

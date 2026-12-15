@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { config, chavesConfiguradas } from './config.js';
 import { banco } from './banco.js';
 import { rotasFilmes } from './rotas/filmes.js';
+import { rotasAnimes } from './rotas/animes.js';
 import { lerTarefa } from './util/tarefas.js';
 import { ADAPTADORES, MIDIAS_PAGINA } from './adaptadores/index.js';
 import { contarSessoes } from './sessoes.js';
@@ -51,7 +52,7 @@ const ROTAS = {
 };
 
 export function montarRotas(db) {
-  Object.assign(ROTAS, rotasFilmes(db));
+  Object.assign(ROTAS, rotasFilmes(db), rotasAnimes(db));
 }
 
 async function servirArquivo(res, caminhoUrl) {

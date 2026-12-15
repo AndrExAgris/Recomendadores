@@ -34,17 +34,34 @@ Não edite `web/open-design/`: mudança no design system é feita no repositóri
 ## Estrutura
 
 ```
-src/servidor.js            node:http: serve web/ e a API (/api/saude, /api/midias, /api/estado)
+src/servidor.js            node:http: serve web/ e a API (/api/saude, /api/midias, /api/estado, /api/tarefa e as rotas de cada mídia)
 src/config.js              variáveis de ambiente (HOST, PORTA, DADOS e as chaves)
 src/banco.js               SQLite: obras, ids_externos, criadores, registros, cache (com validade)
 src/modelo.js              Obra, Registro, Perfil (JSDoc) e novaObra/novoRegistro com validação
 src/sessoes.js             logins temporários em memória
 src/adaptadores/contrato.js  funções do adaptador e validarAdaptador
 src/adaptadores/index.js     MIDIAS_PAGINA (os 4 cartões) e o registro dos adaptadores prontos
-src/motor/index.js         as 7 etapas do motor comum (vazias na fase 2)
+src/motor/index.js         motor comum (pesos por resíduo, base de qualidade, MMR, faixas, explicações), porte do motor dos filmes
+src/motor/rodar.js         rodarMotor: as etapas em ordem para uma fonte de candidatos
+src/motor/franquias.js     união de conjuntos para franquias e séries
+src/util/                  zip, csv, emParalelo, buscarComPrazo, tarefas em segundo plano (a página consulta /api/tarefa)
+src/adaptadores/filmes/    Letterboxd + TMDB (tmdb.js: catálogo com cache, notas externas pelo Wikidata)
+src/adaptadores/animes/    AniList (anilist.js: fila única com 2,2 s entre consultas e 429), gosto por franquias, Novidades,
+                           dublagem e Dublapédia (dublapedia.js)
+src/rotas/<mídia>.js       rotas /api/<mídia>/… e o registro do adaptador
+web/<mídia>/index.html     página de cada mídia, gerada a partir da antiga trocando só a camada de dados (ver abaixo)
+ferramentas/comparar-*.mjs paridade: roda o código antigo sem mudanças e o novo com os mesmos dados
 web/                       página (Open Design em web/open-design/)
 testes/                    node:test (make testes roda no Node 24 do Docker; o Node local pode ser mais velho)
 ```
+
+## Como foi feito cada mídia (para as próximas fases)
+
+- A página antiga é copiada por um script de porte (fora do repositório) que troca os caminhos do Open Design para `../open-design/`, põe o botão Voltar, o rodapé de créditos e `data-od-chave="recomendadores"`, e substitui as chamadas às fontes por `api()`/`tarefa()` para o servidor. O resto da interface fica igual à antiga.
+- Tarefas longas (importar, recomendar) rodam como tarefa: a rota devolve `{tarefa}` e a página consulta `/api/tarefa?id=` a cada 500 ms, mostrando a mensagem e o progresso.
+- Paridade antes do commit: `ferramentas/comparar-filmes.mjs` e `comparar-animes.mjs` rodam o código antigo (vm) e o novo com o mesmo perfil e o mesmo cache. Filmes: listas 30/30 iguais; animes e mangás: mesmos candidatos e mesmas pontuações.
+- Animes: o gosto e os candidatos são próprios do adaptador (faixas pela média, uma obra por franquia, recomendações dos usuários do AniList), como no antigo; a pontuação final (popularidade e criadores favoritos) e os filtros ficam na página.
+- AniList (dez/2026): `Media.characters.edges.voiceActors` volta nulo; a dublagem consulta pelo personagem (`DUB_PERS_Q` e `DUB_Q`). O antigo usa a consulta velha e não acha mais dublagem.
 
 ## Código e escrita
 

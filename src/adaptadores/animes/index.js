@@ -1,0 +1,374 @@
+/**
+ * Adaptador de mangás e animes: listas públicas e favoritos do AniList (sem chave), recomendações dos usuários
+ * do AniList, franquias pelas relações, dublagem (AniList e Dublapédia) e continuações (Novidades).
+ *
+ * Regras (recomendador antigo, commit aa57dd2 do repositório Projetos):
+ * - gosto: a nota de cada obra é a média das suas notas na franquia inteira; comparada com a sua média
+ *   (fixa em 6,5 com menos de 30 notas): boa = média + 1 ou mais, ruim = média − 1 ou menos, neutra no meio.
+ *   Boa pesa 2 + 0,75 × (nota − média − 1), neutra 1, ruim −(1 + 0,5 × (média − 1 − nota)); favorito soma o bônus
+ *   à nota; o peso é dividido entre as obras da mesma franquia (cada franquia conta uma vez).
+ * - porUsuarios: soma de peso × log2(2 + votos) das recomendações do AniList de cada obra da base.
+ * - candidatos: uma obra por franquia (a primeira que você não viu, no formato escolhido); franquias que você já
+ *   começou ficam de fora (vão para Novidades).
+ * - Na página: popularidade (× 0,75 + 0,5 × nota média) e criadores favoritos (+15% cada, até +30%), e os filtros.
+ */
+import { gql, emLotes, aoPausar, wiki, USER_Q, FAV_Q, LIST_Q, RECS_Q, OBRAS_Q, FRANQ_Q, REL_Q, DUB_Q, DUB_PERS_Q } from './anilist.js';
+import { lerCacheVarios, gravarCache, gravarObra, emTransacao } from '../../banco.js';
+import { uniao } from '../../motor/franquias.js';
+
+export const MIDIA = 'animes';
+const DIAS = (n) => n * 86400;
+const RECS_PER = 15;
+const NOS_TTL = 14 * 864e5;
+const FRANQ_REL = new Set(['PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY']);
+const MIN_NOTAS = 30, MEDIA_FIXA = 6.5;
+const TOPO_FRANQ = 400;
+const FORMATO_RANK = { TV: 0, ONA: 1, TV_SHORT: 2, MOVIE: 3, OVA: 5, SPECIAL: 5, MUSIC: 9, MANGA: 0, NOVEL: 3, ONE_SHOT: 5 };
+const VISTO = new Set(['COMPLETED', 'CURRENT', 'REPEATING', 'PAUSED', 'DROPPED']);
+const STATUS_MODELO = { COMPLETED: 'completo', REPEATING: 'completo', CURRENT: 'em_andamento', PAUSED: 'em_andamento', PLANNING: 'em_andamento', DROPPED: 'abandonado' };
+export const DUB_RE = { PORTUGUESE: /^portugu/i, ENGLISH: /^english/i, SPANISH: /^spanish/i, ITALIAN: /^italian/i, FRENCH: /^french/i, GERMAN: /^german/i };
+
+export const dnum = (d) => d && d.year ? d.year * 10000 + (d.month || 0) * 100 + (d.day || 0) : 0;
+export const pesoClasse = (classe, nota, media) => classe === 'boa' ? 2 + (nota - media - 1) * 0.75 : classe === 'ruim' ? -(1 + (media - 1 - nota) * 0.5) : 1;
+
+/** Nome do usuário a partir do que a pessoa digitou (nome, @nome ou endereço do perfil). */
+export function nomeDe(raw) {
+  const t = String(raw || '').trim();
+  const m = t.match(/anilist\.co\/user\/([^/?#\s]+)/i);
+  return m ? decodeURIComponent(m[1]) : t.replace(/^@/, '');
+}
+
+export class Animes {
+  constructor(db) { this.db = db; this.nos = new Map(); this.obras = new Map(); }
+
+  /* ---------- nós de franquia: id → {t, f, d, r:[ids], at}, guardados no banco ---------- */
+  carregarNos(ids) {
+    const faltam = ids.filter((id) => !this.nos.has(id));
+    if (!faltam.length) return;
+    const doCache = lerCacheVarios(this.db, faltam.map((id) => 'al:no:' + id));
+    for (const id of faltam) { const v = doCache.get('al:no:' + id); if (v) this.nos.set(id, v); }
+  }
+  guardarNo(n, r, mudados) {
+    const v = this.nos.get(n.id) || {};
+    v.t = n.type; v.f = n.format; v.d = dnum(n.startDate);
+    if (r) { v.r = r; v.at = Date.now(); }
+    this.nos.set(n.id, v); mudados.add(n.id);
+  }
+  async carregarRelacoes(ids, msg, progresso) {
+    ids = [...new Set(ids)];
+    this.carregarNos(ids);
+    const falta = ids.filter((id) => { const v = this.nos.get(id); return !v?.r || Date.now() - (v.at || 0) > NOS_TTL; });
+    if (!falta.length) return;
+    const mudados = new Set();
+    await emLotes(falta, 50, 5, async (lote) => {
+      const d = await gql(FRANQ_Q, { ids: lote, p: lote.length });
+      const achados = new Set();
+      for (const m of d.Page.media) {
+        const r = [];
+        for (const ed of m.relations?.edges || []) {
+          const n = ed.node;
+          if (!n || !FRANQ_REL.has(ed.relationType) || n.type !== m.type) continue;
+          this.carregarNos([n.id]);
+          if (!this.nos.get(n.id)) this.guardarNo(n, null, mudados);
+          r.push(n.id);
+        }
+        this.guardarNo(m, r, mudados); achados.add(m.id);
+      }
+      lote.forEach((id) => { if (!achados.has(id)) { const v = this.nos.get(id) || {}; v.r = []; v.at = Date.now(); this.nos.set(id, v); mudados.add(id); } });
+    }, (i, t) => progresso?.(`${msg} (${i} de ${t})…`, i / t));
+    emTransacao(this.db, () => { for (const id of mudados) gravarCache(this.db, 'al:no:' + id, this.nos.get(id), DIAS(365)); });
+  }
+
+  /* ---------- importar: perfil, listas e favoritos (sempre frescos, como no antigo) ---------- */
+  async importar(raw, progresso) {
+    const nome = nomeDe(raw);
+    if (!nome) throw Object.assign(new Error('Digite o nome de usuário do AniList.'), { status: 400 });
+    aoPausar((m) => progresso(m));
+    progresso(`Carregando o perfil de ${nome}…`, 0.1);
+    let u;
+    try { u = (await gql(USER_Q, { n: nome })).User; } catch (e) { if (e.naoAchou) throw new Error(`Não achei o usuário "${nome}" no AniList.`); throw e; }
+    const lists = {};
+    for (const [i, t] of ['ANIME', 'MANGA'].entries()) {
+      progresso(`Lendo a lista de ${t === 'ANIME' ? 'animes' : 'mangás'}…`, 0.4 + i * 0.3);
+      const d = await gql(LIST_Q, { n: u.name, t });
+      const mapa = new Map();
+      for (const l of d.MediaListCollection?.lists || []) {
+        if (l.isCustomList) continue;
+        for (const e of l.entries) if (e.media) mapa.set(e.mediaId, e);
+      }
+      lists[t] = [...mapa.values()];
+    }
+    progresso('Lendo os seus favoritos…', 0.9);
+    const favs = { ANIME: [], MANGA: [], STAFF: [], STUDIO: [] };
+    try {
+      const fav = { ANIME: new Map(), MANGA: new Map(), STAFF: new Map(), STUDIO: new Map() };
+      for (let p = 1, mais = { anime: true, manga: true, staff: true, studios: true }; p <= 20 && Object.values(mais).some(Boolean); p++) {
+        const f = (await gql(FAV_Q, { n: u.name, p })).User?.favourites || {};
+        for (const [k, t] of [['anime', 'ANIME'], ['manga', 'MANGA'], ['staff', 'STAFF'], ['studios', 'STUDIO']]) {
+          if (!mais[k]) continue;
+          (f[k]?.nodes || []).forEach((m) => fav[t].set(m.id, m));
+          mais[k] = !!f[k]?.pageInfo?.hasNextPage;
+        }
+      }
+      for (const t of Object.keys(fav)) favs[t] = [...fav[t].values()];
+    } catch (e) { console.warn('favoritos', e.message); }
+    this.gravar(u, lists, favs);
+    return { user: u, lists, favs };
+  }
+
+  /** Guarda o perfil (para recomendar sem buscar de novo) e os registros no modelo comum. */
+  gravar(u, lists, favs) {
+    emTransacao(this.db, () => {
+      this.db.prepare('DELETE FROM registros WHERE midia = ? AND usuario = ?').run(MIDIA, u.name);
+      const ins = this.db.prepare('INSERT OR REPLACE INTO registros (midia, usuario, obra, nota, favorito, curtido, status, data, extras) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+      for (const t of ['ANIME', 'MANGA']) {
+        const favIds = new Set(favs[t].map((m) => m.id));
+        for (const e of lists[t]) {
+          const m = e.media;
+          const obra = gravarObra(this.db, MIDIA, 'anilist', m.id, m.title?.romaji || m.title?.english || '', null, {
+            midia: MIDIA, idsExternos: { anilist: String(m.id) }, tituloOriginal: m.title?.native || m.title?.romaji || '', tituloPt: m.title?.english || m.title?.romaji || '',
+            generos: m.genres || [], tipo: m.type, formato: m.format,
+          });
+          ins.run(MIDIA, u.name, obra, e.score > 0 ? e.score / 10 : null, favIds.has(m.id) ? 1 : 0, 0, STATUS_MODELO[e.status] || 'em_andamento', null, JSON.stringify({ status: e.status, tipo: t }));
+        }
+      }
+      this.db.prepare('INSERT OR REPLACE INTO perfis (midia, usuario, dados, importado) VALUES (?, ?, ?, ?)').run(MIDIA, u.name, JSON.stringify({ user: u, lists, favs }), Date.now());
+    });
+  }
+
+  perfil(nome) {
+    const p = this.db.prepare('SELECT dados, importado FROM perfis WHERE midia = ? AND lower(usuario) = lower(?)').get(MIDIA, nomeDe(nome));
+    return p ? { ...JSON.parse(p.dados), importado: p.importado } : null;
+  }
+
+  /* =====================================================================
+     gosto: base de partida (seeds) pelas franquias, com faixas em torno da sua média
+     ===================================================================== */
+  base(t, P, opcoes) {
+    const lista = new Map(P.lists[t].map((e) => [e.mediaId, e]));
+    const favs = new Map(P.favs[t].map((m) => [m.id, m]));
+    const favBonus = opcoes.favBonus ?? 1.5;
+    const notas = [...lista.values()].filter((e) => e.score > 0).map((e) => e.score);
+    const propria = notas.length >= MIN_NOTAS;
+    const media = propria ? notas.reduce((a, b) => a + b, 0) / notas.length : MEDIA_FIXA;
+    const raiz = uniao([...lista.keys(), ...favs.keys()], (id) => this.nos.get(id)?.r);
+    const soma = new Map();
+    for (const e of lista.values()) if (e.score > 0) {
+      const k = raiz(e.mediaId), x = soma.get(k) || { s: 0, n: 0 };
+      x.s += e.score; x.n++; soma.set(k, x);
+    }
+    const notaFranq = (id) => { const x = soma.get(raiz(id)); return x ? x.s / x.n : 0; };
+    const out = [];
+    const incluir = (id, m, nota, fav) => {
+      const classe = nota >= media + 1 ? 'boa' : nota <= media - 1 ? 'ruim' : 'neutra';
+      out.push({ id, m, fav, nota, classe, k: raiz(id), w: pesoClasse(classe, nota, media) });
+    };
+    for (const e of lista.values()) {
+      const fav = favs.has(e.mediaId) && favBonus > 0 && e.status !== 'DROPPED';
+      const ativo = e.status === 'CURRENT' || e.status === 'REPEATING';
+      if (!(e.score > 0 || fav || ativo || (e.status === 'COMPLETED' && opcoes.unscored))) continue;
+      incluir(e.mediaId, e.media, (notaFranq(e.mediaId) || media) + (fav ? favBonus : 0), fav);
+    }
+    if (favBonus > 0) for (const [id, m] of favs) if (!lista.has(id)) incluir(id, m, (notaFranq(id) || media) + favBonus, true);
+    const porFranq = new Map();
+    out.forEach((s) => porFranq.set(s.k, (porFranq.get(s.k) || 0) + 1));
+    out.forEach((s) => { s.w /= porFranq.get(s.k); });
+    const conta = (c) => new Set(out.filter((s) => s.classe === c).map((s) => s.k)).size;
+    return { seeds: out, resumo: { media, n: notas.length, propria, boas: conta('boa'), neutras: conta('neutra'), ruins: conta('ruim') } };
+  }
+
+  /* ---------- porUsuarios: recomendações dos usuários do AniList para cada obra da base ---------- */
+  async recomendacoesDe(t, ids, progresso) {
+    const out = new Map();
+    const doCache = lerCacheVarios(this.db, ids.map((id) => 'al:recs:' + id));
+    const faltam = [];
+    for (const id of ids) { const v = doCache.get('al:recs:' + id); if (v) out.set(id, v); else faltam.push(id); }
+    if (faltam.length) {
+      const segs = Math.max(3, Math.round(Math.ceil(faltam.length / 20) * 2.2));
+      await emLotes(faltam, 20, 4, async (lote) => {
+        const d = await gql(RECS_Q, { ids: lote, p: lote.length, r: RECS_PER });
+        const achados = new Set();
+        emTransacao(this.db, () => {
+          for (const m of d.Page.media) {
+            const nodes = (m.recommendations?.nodes || []).filter((n) => n.mediaRecommendation);
+            out.set(m.id, nodes); achados.add(m.id); gravarCache(this.db, 'al:recs:' + m.id, nodes, DIAS(3));
+          }
+          lote.forEach((id) => { if (!achados.has(id)) { out.set(id, []); gravarCache(this.db, 'al:recs:' + id, [], DIAS(3)); } });
+        });
+      }, (i, n) => progresso?.(`Buscando recomendações a partir de ${ids.length} ${t === 'ANIME' ? 'animes' : 'mangás'} da sua lista (cerca de ${segs} s)…`, i / n));
+    }
+    return out;
+  }
+
+  agregar(t, seeds, recs) {
+    const cands = new Map();
+    for (const s of seeds) {
+      for (const n of recs.get(s.id) || []) {
+        const m = n.mediaRecommendation;
+        if (m.type !== t || n.rating < 0) continue;
+        const v = s.w * Math.log2(2 + n.rating);
+        let c = cands.get(m.id);
+        if (!c) { c = { m, raw: 0, from: [] }; cands.set(m.id, c); }
+        c.raw += v;
+        if (v > 0) c.from.push({ m: s.m, v, fav: !!s.fav, boa: s.classe === 'boa' });
+      }
+    }
+    return cands;
+  }
+
+  /* ---------- candidatos: uma obra por franquia, sem as franquias que você já começou ---------- */
+  async agruparFranquias(t, P, cands, opcoes, progresso) {
+    const lista = new Map(P.lists[t].map((e) => [e.mediaId, e]));
+    const formatos = new Set(opcoes.formats || []);
+    const topo = [...cands.values()].filter((c) => c.raw > 0).sort((a, b) => b.raw - a.raw).slice(0, TOPO_FRANQ);
+    const msg = 'Juntando temporadas da mesma franquia';
+    await this.carregarRelacoes(topo.map((c) => c.m.id), msg, progresso);
+    let fronteira = topo.map((c) => c.m.id);
+    for (let passo = 0; passo < 4 && fronteira.length; passo++) {
+      const sobe = new Set();
+      for (const id of fronteira) {
+        const d = this.nos.get(id)?.d || 0;
+        for (const n of this.nos.get(id)?.r || []) { this.carregarNos([n]); const v = this.nos.get(n); if (v && !v.r && (!d || !v.d || v.d < d)) sobe.add(n); }
+      }
+      fronteira = [...sobe].slice(0, 200);
+      await this.carregarRelacoes(fronteira, msg, progresso);
+    }
+    const ids = new Set([...lista.keys(), ...topo.map((c) => c.m.id)]);
+    for (const id of [...ids]) (this.nos.get(id)?.r || []).forEach((n) => ids.add(n));
+    this.carregarNos([...ids]);
+    for (let volta = 0, antes = -1; volta < 6 && antes !== ids.size; volta++) {
+      antes = ids.size;
+      for (const [id, v] of this.nos) if (v.r && v.t === t && ids.has(id)) v.r.forEach((n) => ids.add(n));
+    }
+    const raiz = uniao(ids, (id) => this.nos.get(id)?.r);
+    const grupos = new Map();
+    for (const id of ids) { const k = raiz(id); (grupos.get(k) || grupos.set(k, []).get(k)).push(id); }
+    const porId = new Map(topo.map((c) => [c.m.id, c]));
+    const verVistos = !!opcoes.verVistos;
+    const escolhas = [], faltam = [];
+    for (const membros of grupos.values()) {
+      const cs = membros.map((id) => porId.get(id)).filter(Boolean);
+      if (!cs.length) continue;
+      const visto = membros.some((id) => VISTO.has(lista.get(id)?.status));
+      if (visto && !verVistos) continue;
+      const naoVistos = membros.filter((id) => !VISTO.has(lista.get(id)?.status) && (this.nos.get(id)?.t || t) === t);
+      const mes = (id) => { const d = this.nos.get(id)?.d || (porId.get(id) && dnum(porId.get(id).m.startDate)) || 0; return d ? Math.floor(d / 10000) * 12 + Math.floor(d / 100) % 100 : 1e9; };
+      const fmt = (id) => this.nos.get(id)?.f || porId.get(id)?.m.format;
+      const rank = (id) => FORMATO_RANK[fmt(id)] ?? 9;
+      const primeira = (pool) => {
+        const o = pool.slice().sort((a, b) => (mes(a) - mes(b)) || (rank(a) - rank(b)));
+        if (!o.length || rank(o[0]) <= 2) return o[0];
+        return o.find((id) => rank(id) <= 2 && mes(id) - mes(o[0]) <= 18) || o[0];
+      };
+      const noFormato = naoVistos.filter((id) => formatos.has(fmt(id)));
+      const rep = (visto ? cs.slice().sort((a, b) => b.raw - a.raw)[0].m.id : null) || primeira(noFormato) || primeira(naoVistos) || cs[0].m.id;
+      const from = new Map();
+      for (const c of cs) for (const f of c.from) { const x = from.get(f.m.id); if (!x || x.v < f.v) from.set(f.m.id, f); }
+      const raw = Math.max(...cs.map((c) => c.raw));
+      escolhas.push({ rep, raw, from: [...from.values()], juntas: cs.length });
+      if (!porId.has(rep)) faltam.push(rep);
+    }
+    await this.carregarObras(faltam, progresso);
+    const out = new Map();
+    for (const e of escolhas) {
+      const m = porId.get(e.rep)?.m || this.obras.get(e.rep);
+      if (!m || out.has(m.id)) continue;
+      out.set(m.id, { m, raw: e.raw, from: e.from, juntas: e.juntas });
+    }
+    return out;
+  }
+
+  async carregarObras(ids, progresso) {
+    ids = [...new Set(ids)].filter((id) => !this.obras.has(id));
+    if (!ids.length) return;
+    const doCache = lerCacheVarios(this.db, ids.map((id) => 'al:obra:' + id));
+    const faltam = [];
+    for (const id of ids) { const v = doCache.get('al:obra:' + id); if (v) this.obras.set(id, v); else faltam.push(id); }
+    for (let i = 0; i < faltam.length; i += 50) {
+      progresso?.('Buscando a primeira obra de cada franquia…', i / faltam.length);
+      const d = await gql(OBRAS_Q, { ids: faltam.slice(i, i + 50), p: Math.min(50, faltam.length - i) });
+      emTransacao(this.db, () => { for (const m of d.Page.media) { this.obras.set(m.id, m); gravarCache(this.db, 'al:obra:' + m.id, m, DIAS(7)); } });
+    }
+  }
+
+  /** Motor dos animes: base → recomendações dos usuários → uma obra por franquia. */
+  async recomendar(nome, t, opcoes, progresso) {
+    const P = this.perfil(nome);
+    if (!P) throw new Error('Perfil não encontrado. Carregue o usuário do AniList de novo.');
+    aoPausar((m) => progresso(m));
+    const inicio = Date.now();
+    await this.carregarRelacoes([...P.lists[t].filter((e) => e.status !== 'PLANNING').map((e) => e.mediaId), ...P.favs[t].map((m) => m.id)],
+      `Agrupando as franquias da sua lista de ${t === 'ANIME' ? 'animes' : 'mangás'}`, progresso);
+    const { seeds, resumo } = this.base(t, P, opcoes);
+    const pos = seeds.filter((s) => s.w > 0).length;
+    if (!pos) return { cands: [], base: resumo, pos, segundos: 0 };
+    const recs = await this.recomendacoesDe(t, seeds.map((s) => s.id), progresso);
+    const agregados = this.agregar(t, seeds, recs);
+    const cands = await this.agruparFranquias(t, P, agregados, opcoes, progresso);
+    return { cands: [...cands.values()], base: resumo, pos, segundos: Math.round((Date.now() - inicio) / 100) / 10 };
+  }
+
+  /* ---------- dublagem: confere no AniList (cache de 30 dias por idioma e obra) ---------- */
+  async dublagem(L, ids) {
+    if (!DUB_RE[L]) throw Object.assign(new Error('Idioma de dublagem desconhecido.'), { status: 400 });
+    ids = [...new Set(ids.map(Number).filter(Boolean))].slice(0, 100);
+    const out = {};
+    const doCache = lerCacheVarios(this.db, ids.map((id) => `al:dub:${L}:${id}`));
+    const faltam = [];
+    for (const id of ids) { const v = doCache.get(`al:dub:${L}:${id}`); if (v !== undefined) out[id] = v; else faltam.push(id); }
+    for (let i = 0; i < faltam.length; i += 25) {
+      const lote = faltam.slice(i, i + 25);
+      const pers = new Map();                       // personagem → obras do lote em que aparece
+      const d = await gql(DUB_PERS_Q, { ids: lote, p: lote.length });
+      for (const m of d.Page.media) for (const c of m.characters?.nodes || []) (pers.get(c.id) || pers.set(c.id, new Set()).get(c.id)).add(m.id);
+      lote.forEach((id) => { out[id] = false; });
+      const ids = [...pers.keys()];
+      for (let k = 0; k < ids.length; k += 50) {
+        const r = await gql(DUB_Q, { c: ids.slice(k, k + 50), l: L });
+        for (const c of r.Page.characters) for (const e of c.media?.edges || []) {
+          if (!pers.get(c.id)?.has(e.node?.id)) continue;
+          if ((e.a || []).length > 0 || (e.b || []).some((x) => DUB_RE[L].test(x.voiceActor?.languageV2 || ''))) out[e.node.id] = true;
+        }
+      }
+      emTransacao(this.db, () => { for (const id of lote) gravarCache(this.db, `al:dub:${L}:${id}`, out[id], DIAS(30)); });
+    }
+    return out;
+  }
+
+  /* ---------- continuacoes: o que saiu das obras que você completou (aba Novidades) ---------- */
+  async novidades(nome, progresso) {
+    const P = this.perfil(nome);
+    if (!P) throw new Error('Perfil não encontrado.');
+    aoPausar((m) => progresso(m));
+    const listas = { ANIME: new Map(P.lists.ANIME.map((e) => [e.mediaId, e])), MANGA: new Map(P.lists.MANGA.map((e) => [e.mediaId, e])) };
+    const seeds = [...P.lists.ANIME, ...P.lists.MANGA].filter((e) => e.status === 'COMPLETED' || e.status === 'REPEATING');
+    const porId = new Map(seeds.map((e) => [e.mediaId, e]));
+    const ids = [...porId.keys()], achados = new Map();
+    const rels = new Map();
+    const doCache = lerCacheVarios(this.db, ids.map((id) => 'al:rel:' + id));
+    const faltam = [];
+    for (const id of ids) { const v = doCache.get('al:rel:' + id); if (v) rels.set(id, v); else faltam.push(id); }
+    await emLotes(faltam, 25, 5, async (lote) => {
+      const d = await gql(REL_Q, { ids: lote, p: lote.length });
+      const vistos = new Set();
+      emTransacao(this.db, () => {
+        for (const m of d.Page.media) { const e = m.relations?.edges || []; rels.set(m.id, e); vistos.add(m.id); gravarCache(this.db, 'al:rel:' + m.id, e, DIAS(1)); }
+        lote.forEach((id) => { if (!vistos.has(id)) { rels.set(id, []); gravarCache(this.db, 'al:rel:' + id, [], DIAS(1)); } });
+      });
+    }, (i, n) => progresso(`Procurando continuações de ${ids.length} obras que você completou…`, i / n));
+    for (const id of ids) {
+      const src = porId.get(id);
+      for (const ed of rels.get(id) || []) {
+        const rel = ed.relationType, n = ed.node;
+        if (!['SEQUEL', 'PREQUEL', 'SIDE_STORY', 'SPIN_OFF'].includes(rel) || !n) continue;
+        if (n.format === 'MUSIC' || n.status === 'CANCELLED') continue;
+        const mine = listas[n.type]?.get(n.id);
+        if (mine && mine.status !== 'PLANNING') continue;
+        let f = achados.get(n.id);
+        if (!f) { f = { n, edges: [], mine: mine || null }; achados.set(n.id, f); }
+        f.edges.push({ rel, src: src.media });
+      }
+    }
+    return [...achados.values()];
+  }
+}

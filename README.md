@@ -10,7 +10,10 @@ André idealiza, desenha, decide o conteúdo e testa o app. A programação é f
 
 ## Situação
 
-Fase 2 do plano: o esqueleto. A página inicial mostra as quatro mídias, e cada uma chega na sua fase (filmes na 3, mangás e animes na 4, jogos na 5, livros na 6). Até lá, os recomendadores antigos continuam funcionando no repositório Projetos.
+Fases 1 a 4 do plano feitas: **filmes** e **mangás e animes** já funcionam aqui, com as mesmas recomendações dos antigos (conferido com os mesmos dados, ver `ferramentas/comparar-*.mjs`). Jogos chegam na fase 5 e livros na 6; até lá, os recomendadores antigos continuam funcionando no repositório Projetos.
+
+- **Filmes** (`/filmes/`): envie o `.zip` da exportação do Letterboxd. Dados do TMDB (chave no `.env`), notas do IMDb, Rotten Tomatoes e Metacritic pelo Wikidata.
+- **Mangás e animes** (`/animes/`): digite o usuário do AniList (lista pública, sem chave). Recomendações dos usuários do AniList agrupadas por franquia, aba Novidades com as continuações do que você completou, filtro de dublagem pelo AniList e, em português, pelo banco da Dublapédia (montado pelo servidor em Dublagem e dados; fica no banco e vale para todos).
 
 ## Rodar
 
@@ -30,7 +33,7 @@ Sem Docker: Node 24 ou mais novo (por causa do `node:sqlite`) e `npm start`. Nã
 
 - **Chaves de API** (TMDB, Steam) ficam só no `.env` do servidor, lido pelo container. O `.env` está no `.gitignore`; no repositório só existe o `.env.example`, com os nomes das variáveis. A página só fica sabendo se cada chave está configurada, nunca o valor.
 - **Login do Skoob** é digitado na página na hora de importar e fica só na memória do container enquanto ele estiver de pé. Não vai para o banco nem para o disco: depois de um `make restart`, é preciso entrar de novo.
-- O navegador fala só com o servidor do projeto; ele é quem chama a Steam, o Skoob e as outras fontes.
+- O navegador fala só com o servidor do projeto; ele é quem chama o TMDB, o AniList, a Dublapédia, a Steam, o Skoob e as outras fontes. A exceção são as capas, que a página carrega direto dos sites de imagem do TMDB e do AniList.
 
 ## Como é feito
 
