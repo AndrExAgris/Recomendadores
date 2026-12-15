@@ -12,7 +12,7 @@ Levantado em 15/12/2026, no repositório `AndrExAgris/Projetos` (pasta `~/code/P
 | Linguagem | JavaScript | JavaScript | Python 3.9+ (só biblioteca padrão) e JS na página | Python 3.8+ (só biblioteca padrão) e JS na página |
 | Dependências | JSZip 3.10.1 por CDN (só para ler o .zip) | nenhuma | nenhuma | nenhuma |
 | Fonte do histórico | exportação do Letterboxd (.zip ou .csv) enviada pela pessoa | perfil público do AniList (nome de usuário) | estante do Skoob (login com email e senha, não guardados) | perfil público da Steam (SteamID ou URL) |
-| Fontes de dados públicos | TMDB (chave) | AniList GraphQL; Dublapédia (wiki do Fandom) para dublagem | Open Library, Wikidata (API e SPARQL), páginas públicas do Skoob | API da Steam (chave), loja da Steam, SteamSpy, Wikidata |
+| Fontes de dados públicos | TMDB (chave); Wikidata (Rotten Tomatoes, Metacritic, id do IMDb) e agregarr (nota do IMDb) | AniList GraphQL; Dublapédia (wiki do Fandom) para dublagem | Open Library, Wikidata (API e SPARQL), páginas públicas do Skoob | API da Steam (chave), loja da Steam, SteamSpy, Wikidata |
 | Segredos | `segredos.js` com `TMDB_KEY` | nenhum | `OPEN_LIBRARY_CONTATO` (email, opcional) | `STEAM_API_KEY` |
 | Onde guarda dados | sessionStorage (perfil da sessão), localStorage (ajustes e feedback), IndexedDB `proxima-sessao` (cache do TMDB) | localStorage (relações das franquias por 14 dias, banco de dublagem, filtros, bônus de favorito) | SQLite `dados/cache.sqlite` (cache), JSON em `dados/` (estante, correções), localStorage (pesos) | arquivos JSON em `dados/cache` (7 dias), `dados/chave_steam.txt`, localStorage (configuração) |
 | Linhas (sem brancas) | cerca de 1.330 de JS | cerca de 1.170 de JS | 1.310 de Python e 540 de JS | 750 de Python e 790 de JS |
@@ -48,6 +48,7 @@ Somando os quatro: cerca de 3.700 linhas de JavaScript e 2.060 de Python. Três 
 - **Faixas de descoberta:** parte do top 20 vem de "descoberta" (sinal colaborativo forte, pouca semelhança, qualidade ≥ 7) e de "fora da bolha" (gêneros e temas pouco vistos, qualidade ≥ 7,5), intercaladas uma a cada três.
 - **Franquias:** filmes de coleções que você já viu saem das listas e vão para "Continue a franquia", com previsão pela média dos resíduos da coleção.
 - **Explicação:** até 3 motivos ("Assinatura: diretor X, porque você curtiu Y").
+- **Notas de outros sites:** TMDB, IMDb (via agregarr, pelo id do IMDb do Wikidata), Rotten Tomatoes e Metacritic (Wikidata), com a média delas no cartão e no filtro "nota média mínima". Buscadas só para os 120 primeiros e para o que aparece na tela.
 - **Avaliação offline:** quantos da watchlist aparecem no top 50 e hold-out de 15% dos filmes bons.
 
 ---

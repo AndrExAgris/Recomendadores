@@ -3,11 +3,13 @@
  * (TMDB, AniList, Skoob, Steam...) são chamadas daqui, pelos adaptadores.
  */
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, chavesConfiguradas } from './config.js';
-import { abrirBanco } from './banco.js';
+import { banco } from './banco.js';
+import { rotasFilmes } from './rotas/filmes.js';
+import { lerTarefa } from './util/tarefas.js';
 import { ADAPTADORES, MIDIAS_PAGINA } from './adaptadores/index.js';
 import { contarSessoes } from './sessoes.js';
 
@@ -23,6 +25,17 @@ function json(res, status, corpo) {
   res.end(JSON.stringify(corpo));
 }
 
+const LIMITE_CORPO = 80 * 1024 * 1024;
+
+function lerCorpo(req) {
+  return new Promise((ok, falha) => {
+    const partes = []; let total = 0;
+    req.on('data', (p) => { total += p.length; if (total > LIMITE_CORPO) { falha(Object.assign(new Error('Arquivo grande demais.'), { status: 413 })); req.destroy(); } else partes.push(p); });
+    req.on('end', () => ok(Buffer.concat(partes)));
+    req.on('error', falha);
+  });
+}
+
 const ROTAS = {
   'GET /api/saude': () => ({ ok: true, versao: VERSAO }),
   'GET /api/midias': () => {
@@ -34,10 +47,20 @@ const ROTAS = {
     }));
   },
   'GET /api/estado': () => ({ versao: VERSAO, chaves: chavesConfiguradas(), sessoesAbertas: contarSessoes() }),
+  'GET /api/tarefa': (req, url) => lerTarefa(url.searchParams.get('id')) || { _status: 404, erro: 'Tarefa não encontrada (o servidor pode ter reiniciado).' },
 };
 
+export function montarRotas(db) {
+  Object.assign(ROTAS, rotasFilmes(db));
+}
+
 async function servirArquivo(res, caminhoUrl) {
-  const relativo = decodeURIComponent(caminhoUrl === '/' ? '/index.html' : caminhoUrl);
+  let relativo = decodeURIComponent(caminhoUrl);
+  if (relativo.endsWith('/')) relativo += 'index.html';
+  else if (!extname(relativo)) {
+    const pasta = await stat(normalize(join(WEB, relativo))).catch(() => null);
+    if (pasta?.isDirectory()) { res.writeHead(301, { Location: caminhoUrl + '/' }).end(); return; }
+  }
   const caminho = normalize(join(WEB, relativo));
   if (!caminho.startsWith(WEB.endsWith(sep) ? WEB : WEB + sep)) { res.writeHead(403).end(); return; }
   try {
@@ -56,19 +79,25 @@ export function criarServidor() {
     const url = new URL(req.url, 'http://localhost');
     const rota = ROTAS[`${req.method} ${url.pathname}`];
     try {
-      if (rota) return json(res, 200, await rota(req, url));
+      if (rota) {
+        const corpo = req.method === 'POST' ? await lerCorpo(req) : null;
+        const r = await rota(req, url, corpo);
+        const status = r?._status || 200;
+        if (r && r._status) delete r._status;
+        return json(res, status, r);
+      }
       if (url.pathname.startsWith('/api/')) return json(res, 404, { erro: 'Rota não encontrada' });
       if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
       await servirArquivo(res, url.pathname);
     } catch (e) {
-      console.error(`${req.method} ${url.pathname}:`, e.message);
-      json(res, 500, { erro: 'Erro interno' });
+      if (!e.status) console.error(`${req.method} ${url.pathname}:`, e);
+      json(res, e.status || 500, { erro: e.status || e.fatal ? e.message : 'Erro interno: ' + e.message });
     }
   });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  abrirBanco(config.dados).close();
+  montarRotas(banco(config.dados));
   criarServidor().listen(config.porta, config.host, () => {
     console.log(`Recomendadores ${VERSAO} em http://${config.host}:${config.porta}`);
   });

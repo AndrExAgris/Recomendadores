@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-familia="orange" data-superficie="padrao" data-od-toque="afunda" data-densidade="equilibrada" data-od-chave="recomendadores">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Filmes · Recomendadores</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<!-- Open Design 2.0 (github.com/AndrExAgris/OpenDesign), cópia compartilhada em /open-design/ (projetos-html/paginas/open-design/), nesta ordem -->
+<link rel="stylesheet" href="../open-design/tokens/tokens.css">
+<link rel="stylesheet" href="../open-design/componentes/open-design.css">
+<script src="../open-design/componentes/open-design.js"></script>
+<style>
+/* Recomendador de filmes: classes próprias (prefixo cq-), escritas só com as variáveis do Open Design */
+[hidden] { display: none !important; }
+:root { --cq-topo: calc(var(--altura-barra-superior) + var(--altura-controle) + var(--borda-fina)); }
+.cq-principal { padding-block: var(--e-6) var(--e-8); }
+.cq-estado { margin-bottom: var(--e-5); }
+.cq-estado .painel { padding: var(--e-4); display: grid; gap: var(--e-3); }
+.cq-estado .aviso { align-items: start; }
+.cq-estado .aviso > div { flex: 1; }
+
+/* envio do .zip */
+.cq-envio { cursor: pointer; }
+.cq-envio:hover, .cq-envio[data-solto] { border-color: var(--primaria); background: var(--primaria-fundo); }
+.cq-envio .pequeno { max-width: var(--largura-leitura); }
+.cq-arquivo { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* perfil */
+.cq-metricas { --minimo: 9rem; margin-bottom: var(--e-5); }
+.cq-grade-perfil { display: grid; gap: var(--e-4); grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: "notas generos" "decadas generos"; margin-bottom: var(--e-4); }
+.cq-notas-painel { grid-area: notas; }
+.cq-decadas-painel { grid-area: decadas; }
+/* Gêneros: a lista não empurra a altura da grade; cabe o que couber na altura de notas + décadas */
+.cq-generos-painel { grid-area: generos; display: flex; flex-direction: column; min-height: 0; }
+.cq-generos-lista { flex: 1 1 auto; min-height: 0; contain: size; overflow: hidden; }
+.cq-generos-lista .cq-barra[hidden] { display: none; }
+.cq-grade-2 { display: grid; gap: var(--e-4); grid-template-columns: 1fr 1fr; margin-bottom: var(--e-4); }
+.painel h2 { font-size: var(--tamanho-ui-titulo); margin-bottom: var(--e-3); }
+.cq-histograma { display: flex; align-items: flex-end; gap: var(--e-1); height: 14rem; padding-top: var(--e-5); }
+.cq-coluna { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: stretch; }
+/* A barra mede a altura só da área dela (sem os rótulos), então fica proporcional ao valor. */
+.cq-area { position: relative; flex: 1; min-height: 0; }
+.cq-coluna i { position: absolute; left: 0; right: 0; bottom: 0; min-height: 2px; background: var(--primaria); border-radius: var(--raio-indicador) var(--raio-indicador) 0 0; }
+.cq-coluna .cq-qtd { position: absolute; left: 0; right: 0; text-align: center; font-size: var(--tamanho-ui-pequeno); line-height: 16px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.cq-coluna .cq-rot { font-size: var(--tamanho-ui-pequeno); color: var(--texto-2); margin-top: var(--e-1); white-space: nowrap; text-align: center; }
+.cq-eixo { display: flex; justify-content: space-between; font-size: var(--tamanho-ui-pequeno); color: var(--texto-2); border-top: var(--borda-fina) solid var(--borda); padding-top: var(--e-1); }
+.cq-decadas { height: 8rem; }
+.cq-barras { display: grid; gap: var(--e-2); }
+.cq-barra { display: grid; grid-template-columns: minmax(0, 9rem) 1fr 2.5rem 3.25rem; align-items: center; gap: var(--e-3); }
+.cq-barra > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cq-barra .cq-trilho { height: 0.5rem; background: var(--superficie-elevada); border-radius: var(--raio-indicador); overflow: hidden; }
+.cq-barra .cq-trilho i { display: block; height: 100%; background: var(--primaria); }
+.cq-barra .cq-n { text-align: right; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.cq-barra .cq-media { text-align: right; font-variant-numeric: tabular-nums; }
+.cq-barra .cq-media[data-tipo="acima"] { color: var(--secundaria-texto); font-weight: 600; }
+.cq-barra .cq-media[data-tipo="abaixo"] { color: var(--texto-2); }
+.cq-nota-capa { gap: var(--e-1); }
+details.cq-faltando summary { cursor: pointer; color: var(--texto-2); }
+details.cq-faltando ul { columns: 2; margin-top: var(--e-3); color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); padding-left: var(--e-5); }
+
+/* recomendações */
+.cq-layout { display: grid; grid-template-columns: 18rem minmax(0, 1fr); gap: var(--e-6); align-items: start; }
+.cq-filtros { position: sticky; top: calc(var(--cq-topo) + var(--e-4)); max-height: calc(100dvh - var(--cq-topo) - var(--e-6)); overflow: auto; overscroll-behavior: contain; padding: var(--e-2) var(--e-4) var(--e-4); }
+.cq-filtros-topo { display: flex; justify-content: space-between; align-items: center; padding-block: var(--e-2); }
+.cq-filtros-topo h2 { font-size: var(--tamanho-ui-subtitulo); margin: 0; }
+.cq-grupo { border-top: var(--borda-fina) solid var(--borda); padding-block: var(--e-3); }
+.cq-grupo[hidden] { display: none; }
+.cq-grupo summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); }
+.cq-grupo summary::-webkit-details-marker { display: none; }
+.cq-grupo summary .icone { color: var(--texto-2); transition: transform var(--duracao) var(--curva); }
+.cq-grupo[open] summary .icone { transform: rotate(180deg); }
+.cq-grupo .pilha { --espaco: var(--e-3); padding-top: var(--e-3); }
+.cq-grupo .escolha { align-items: flex-start; }
+.cq-grupo .escolha input { margin-top: var(--e-1); }
+.cq-grupo .escolha .ajuda { display: block; }
+.cq-anos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
+.cq-chips { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.cq-chip { min-height: 0; height: auto; padding: var(--e-1) var(--e-3); font-size: var(--tamanho-ui-pequeno); }
+.cq-chip .icone { font-size: 1rem; }
+.cq-chip[data-estado="incluir"] { background: var(--primaria-fundo); border-color: var(--primaria); color: var(--primaria-texto); }
+.cq-chip[data-estado="incluir"] .icone { color: var(--primaria); }
+.cq-chip[data-estado="excluir"] { background: color-mix(in oklab, var(--erro) 14%, var(--superficie-sutil)); border-color: var(--erro); color: var(--erro-texto); }
+.cq-fechar-filtros { display: none; width: 100%; justify-content: center; margin-top: var(--e-3); }
+.cq-barra-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); margin-bottom: var(--e-2); }
+.cq-barra-acoes h1 { margin-right: auto; }
+.cq-so-celular { display: none; }
+.cq-resumo { color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); margin: var(--e-2) 0 var(--e-5); }
+.cq-resumo span { display: block; }
+.cq-lista { display: grid; gap: var(--e-4); }
+.cq-filme { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--e-5); padding: var(--e-4); }
+.cq-filme[data-oculto] { opacity: 0.6; }
+.cq-capa { display: block; aspect-ratio: 2 / 3; overflow: hidden; border-radius: var(--raio-controle); border: var(--borda-fina) solid var(--borda); background: var(--superficie-sutil); align-self: start; }
+.cq-capa:hover { border-color: var(--primaria); }
+.cq-capa img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cq-capa span { display: flex; height: 100%; align-items: center; justify-content: center; text-align: center; padding: var(--e-2); font-size: var(--tamanho-ui-pequeno); color: var(--texto-2); }
+.cq-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e-3); }
+.cq-filme h3 { font-size: var(--tamanho-ui-titulo); }
+.cq-ano { font-family: var(--font-interface); font-size: var(--tamanho-ui); font-weight: 400; color: var(--texto-2); margin-left: var(--e-2); }
+.cq-original { font-family: var(--font-editorial); font-style: italic; color: var(--texto-2); margin-top: var(--e-1); }
+.cq-compat { flex: none; text-align: right; display: grid; gap: var(--e-1); font-size: var(--tamanho-ui-pequeno); color: var(--texto-2); line-height: 1.2; }
+.cq-compat b[data-acima] { color: var(--secundaria-texto); }
+.cq-compat b { display: block; font-size: var(--tamanho-ui-titulo); color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cq-compat strong { display: block; font-size: var(--tamanho-ui-subtitulo); color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cq-meta { margin-top: var(--e-2); color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
+.cq-notas { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-3); }
+.cq-nota { display: inline-flex; align-items: baseline; gap: var(--e-1); padding: 0 var(--e-2); min-height: 1.6rem; align-items: center; border: var(--borda-fina) solid var(--borda); border-radius: var(--raio-indicador); background: var(--superficie-sutil); font-variant-numeric: tabular-nums; font-weight: 500; }
+.cq-nota small { color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); font-weight: 400; }
+.cq-nota[data-esperando] { border-style: dashed; background: transparent; color: var(--texto-2); font-weight: 400; }
+.cq-etiquetas { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-top: var(--e-3); }
+.cq-motivo { margin-top: var(--e-3); color: var(--texto); }
+.cq-motivo em { color: var(--texto-2); font-style: normal; }
+.cq-motivos { margin-top: var(--e-3); display: grid; gap: var(--e-1); list-style: none; padding: 0; }
+.cq-motivos li { display: flex; gap: var(--e-2); align-items: baseline; }
+.cq-motivos li .icone { color: var(--secundaria-texto); font-size: 1rem; align-self: center; }
+.cq-motivos em { color: var(--texto-2); font-style: normal; }
+.cq-sinopse summary { cursor: pointer; color: var(--primaria-texto); margin-top: var(--e-3); width: fit-content; }
+.cq-sinopse p { margin-top: var(--e-2); font-family: var(--font-editorial); color: var(--texto-2); max-width: var(--largura-leitura); }
+.cq-acoes { margin-top: var(--e-4); }
+.cq-sorteio { margin-bottom: var(--e-5); }
+.cq-sorteio-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--e-3); margin-bottom: var(--e-3); }
+.cq-sorteio-topo h2 { font-size: var(--tamanho-ui-subtitulo); color: var(--primaria-texto); }
+.cq-sorteio .cq-filme { border-color: var(--primaria); box-shadow: 0 0 0 1px var(--primaria); }
+.cq-mais { display: flex; justify-content: center; margin-top: var(--e-5); }
+.cq-esqueleto { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--e-5); }
+.cq-esqueleto .pilha { --espaco: var(--e-2); }
+.cq-veu { display: none; }
+.cq-motivos li[data-sinal="menos"] .icone, .cq-motivos li[data-sinal="menos"] strong { color: var(--erro-texto); }
+.cq-motivos strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cq-acoes .botao[aria-pressed="true"] { color: var(--primaria-texto); }
+.cq-franquia { margin-bottom: var(--e-5); padding: calc(var(--e-4) * var(--fator)); background: var(--superficie); border: var(--borda-fina) solid var(--borda); border-radius: var(--raio-painel); }
+.cq-franquia summary { display: flex; align-items: center; gap: var(--e-2); cursor: pointer; }
+.cq-franquia summary h2 { font-size: var(--tamanho-ui-subtitulo); }
+.cq-franquia p { margin-block: var(--e-2) var(--e-3); }
+.cq-franquia .grade-midia { --minimo: 7.5rem; }
+.cq-barra-nota { grid-template-columns: minmax(0, 9rem) 1fr 2rem 5.5rem 3rem; }
+.cq-barra .cq-media small { color: var(--texto-2); font-weight: 400; }
+.cq-marcas { display: inline-flex; gap: var(--e-1); justify-content: flex-end; color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
+.cq-marcas .icone { width: 14px; height: 14px; }
+.cq-marca-fav { color: var(--secundaria-texto); }
+.cq-marca-curtida { display: inline-flex; align-items: center; gap: 2px; }
+.cq-ajustes { max-width: 46rem; }
+.cq-ajustes .grupo-config { margin-bottom: var(--e-5); }
+.cq-ajustes .linha-config-empilhada > .deslizante { flex: 1 1 100%; }
+.cq-ajustes-acoes { margin-top: var(--e-4); }
+.cq-avaliacao { margin-top: var(--e-3); }
+.cq-avaliacao + .ajuda { margin-top: var(--e-2); }
+
+
+@media (max-width: 56rem) {
+  .cq-grade-perfil, .cq-grade-2 { grid-template-columns: 1fr; }
+  .cq-grade-perfil { grid-template-areas: "notas" "decadas" "generos"; }
+  .cq-generos-lista { contain: none; }
+  .cq-layout { grid-template-columns: 1fr; }
+  .cq-filtros { position: fixed; inset: 0 auto 0 0; z-index: 40; width: min(22rem, 88vw); max-height: none; border-radius: 0; transform: translateX(-105%); transition: transform var(--duracao-lenta) var(--curva);
+    padding-top: calc(var(--e-2) + env(safe-area-inset-top, 0px)); padding-bottom: calc(var(--e-4) + env(safe-area-inset-bottom, 0px)); box-shadow: var(--sombra-menu); }
+  body[data-filtros-abertos] .cq-filtros { transform: none; }
+  body[data-filtros-abertos] .cq-veu { display: block; position: fixed; inset: 0; z-index: 39; background: var(--sobreposicao-modal); }
+  .cq-fechar-filtros, .cq-so-celular { display: inline-flex; }
+}
+@media (max-width: 36rem) {
+  .cq-filme, .cq-esqueleto { grid-template-columns: 5.25rem minmax(0, 1fr); gap: var(--e-3); padding: var(--e-3); }
+  .cq-histograma { height: 10rem; gap: var(--e-1); }
+  .cq-barra { grid-template-columns: minmax(0, 7rem) 1fr 2rem 2.9rem; gap: var(--e-2); font-size: var(--tamanho-ui-pequeno); }
+  .cq-barra-nota { grid-template-columns: minmax(0, 6rem) 1fr 1.5rem 4.6rem 2.4rem; }
+  details.cq-faltando ul { columns: 1; }
+}
+.cq-voltar { margin-inline-start: calc(-1 * var(--e-2)); }
+.cq-rodape { padding-block: var(--e-5) var(--e-6); text-align: center; color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
+.cq-rodape p { margin: 0; }
+</style>
+</head>
+<body>
+<a class="pular-conteudo botao" href="#principal">Ir para o conteúdo</a>
+<div class="topo-site">
+  <header class="barra-superior">
+    <a class="botao botao-terciario botao-icone cq-voltar" href="../" aria-label="Voltar aos Recomendadores" title="Voltar aos Recomendadores"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></a><div class="contexto"><a class="marca" href="#perfil" data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12"/><path d="M8 4l0 16"/><path d="M16 4l0 16"/><path d="M4 8l4 0"/><path d="M4 16l4 0"/><path d="M4 12l16 0"/><path d="M16 8l4 0"/><path d="M16 16l4 0"/></svg> Filmes</a></div>
+    <button class="botao botao-terciario botao-icone" type="button" data-od-alternar="config" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg></button>
+  </header>
+  <nav class="abas" aria-label="Principal">
+    <a class="aba" data-od-navega href="#perfil" data-v="perfil"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg> Perfil</a>
+    <a class="aba" data-od-navega href="#usuarios" data-v="usuarios"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg> Por usuários</a>
+    <a class="aba" data-od-navega href="#geral" data-v="geral"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8"/><path d="M4 10a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2l0 -8"/></svg> Geral</a>
+    <a class="aba" data-od-navega href="#conteudo" data-v="conteudo"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8v4.172a2 2 0 0 0 .586 1.414l5.71 5.71a2.41 2.41 0 0 0 3.408 0l3.592 -3.592a2.41 2.41 0 0 0 0 -3.408l-5.71 -5.71a2 2 0 0 0 -1.414 -.586h-4.172a2 2 0 0 0 -2 2"/><path d="M18 19l1.592 -1.592a4.82 4.82 0 0 0 0 -6.816l-4.592 -4.592"/><path d="M7 10h-.01"/></svg> Por conteúdo</a>
+  </nav>
+  <div class="flutuante menu-configuracoes" id="config" data-od-painel data-od-telas role="dialog" aria-label="Configurações" hidden>
+    <div class="config-cabecalho"><button class="botao botao-terciario botao-icone" type="button" data-od-voltar data-od-voltar-auto hidden aria-label="Voltar" title="Voltar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></button><h2 data-od-titulo-tela>Configurações</h2></div>
+    <div data-od-tela="cfg-inicio" data-od-titulo="Configurações">
+      <div class="lista-config" data-od-linha-aparencia="cfg-aparencia"></div>
+      <div class="config-grupo"><span class="rotulo">Recomendações</span>
+        <div class="lista-config">
+          <a class="linha-config" href="#ajustes" data-fecha-config data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l8 0"/><path d="M16 6l4 0"/><path d="M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg><span class="linha-texto"><span class="linha-titulo">Ajustes do recomendador</span><span class="linha-descricao">Pesos, diversidade, descoberta, curtas e avaliação</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></a>
+        </div>
+      </div>
+      <div class="config-grupo"><span class="rotulo">Perfil do Letterboxd</span>
+        <div class="lista-config">
+          <button class="linha-config" type="button" id="cfg-import"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2"/><path d="M12 11v6"/><path d="M9.5 13.5l2.5 -2.5l2.5 2.5"/></svg><span class="linha-texto"><span class="linha-titulo">Importar outra exportação</span><span class="linha-descricao">Troca o perfil atual pelo .zip que você escolher</span></span></button>
+          <button class="linha-config linha-config-perigo" type="button" id="cfg-limpar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg><span class="linha-texto"><span class="linha-titulo">Apagar este perfil do servidor</span><span class="linha-descricao">Os filmes também somem ao fechar o navegador</span></span></button>
+        </div>
+      </div>
+    </div>
+    <div data-od-tela="cfg-aparencia" data-od-titulo="Aparência" data-od-aparencia hidden></div>
+  </div>
+</div>
+<input type="file" id="in-file" class="cq-arquivo" accept=".zip" tabindex="-1" aria-hidden="true">
+
+<main class="conteudo cq-principal" id="principal">
+  <div class="cq-estado" id="estado" hidden>
+    <div class="painel" id="estado-prog">
+      <div class="linha"><svg class="icone girando" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/></svg><span id="status" role="status" aria-live="polite"></span></div>
+      <progress class="progresso" id="prog" max="100"></progress>
+    </div>
+    <div class="aviso" data-tipo="erro" role="alert" id="estado-erro" hidden>
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M10 10l4 4m0 -4l-4 4"/></svg>
+      <div><p class="aviso-titulo">Não deu para continuar</p><p id="erro-texto"></p></div>
+      <button type="button" class="botao botao-terciario" id="closeBusy">Fechar aviso</button>
+    </div>
+  </div>
+
+  <section class="view" id="v-perfil" hidden></section>
+
+  <section class="view" id="v-recs" hidden>
+    <div class="cq-layout">
+      <aside class="painel cq-filtros" id="side" aria-label="Filtros">
+        <div class="cq-filtros-topo"><h2>Filtros</h2><button type="button" class="botao botao-terciario" id="resetF"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h12v2.172a2 2 0 0 1 -.586 1.414l-3.914 3.914m-.5 3.5v4l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227"/><path d="M3 3l18 18"/></svg> Limpar filtros</button></div>
+
+        <details class="cq-grupo" open><summary>Busca e ordem <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="pilha">
+          <label class="busca"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg><input class="entrada" type="search" data-f="q" placeholder="Buscar título" aria-label="Buscar título"></label>
+          <div class="campo"><label class="rotulo" for="f-sort">Ordenar por</label>
+            <select class="selecao" id="f-sort" data-f="sort">
+              <option value="match">Compatibilidade</option>
+              <option value="avg">Nota média</option>
+              <option value="new">Mais recentes</option>
+              <option value="old">Mais antigos</option>
+            </select></div>
+          <div class="campo"><label class="rotulo" for="f-avg">Nota média mínima</label>
+            <select class="selecao" id="f-avg" data-f="minAvg"><option value="0">Qualquer</option><option value="6">6 ou mais</option><option value="6.5">6,5 ou mais</option><option value="7">7 ou mais</option><option value="7.5">7,5 ou mais</option><option value="8">8 ou mais</option></select>
+            <span class="ajuda">Média de TMDB, IMDb, Metacritic e da crítica no Rotten Tomatoes, de 0 a 10.</span></div>
+        </div></details>
+
+        <details class="cq-grupo" open><summary>Gêneros <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="pilha">
+          <span class="ajuda">Toque uma vez para exigir e outra para excluir.</span>
+          <div class="cq-chips" id="f-genres"></div>
+        </div></details>
+
+        <details class="cq-grupo" open><summary>Época e idioma <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="pilha">
+          <div class="cq-anos">
+            <div class="campo"><label class="rotulo" for="f-de">De</label><input class="entrada" id="f-de" type="number" inputmode="numeric" data-f="yFrom" placeholder="1970" min="1890" max="2035"></div>
+            <div class="campo"><label class="rotulo" for="f-ate">Até</label><input class="entrada" id="f-ate" type="number" inputmode="numeric" data-f="yTo" placeholder="2026" min="1890" max="2035"></div>
+          </div>
+          <div class="cq-chips" id="f-decades"></div>
+          <div class="campo"><label class="rotulo" for="f-lang">Idioma original</label><select class="selecao" data-f="lang" id="f-lang"><option value="">Qualquer</option></select></div>
+        </div></details>
+
+        <details class="cq-grupo"><summary>Mostrar também <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="pilha">
+          <label class="escolha"><input type="checkbox" data-f="showWl"><span>O que está na sua watchlist</span></label>
+          <label class="escolha"><input type="checkbox" data-f="showSeen"><span>O que você já viu</span></label>
+          <label class="escolha"><input type="checkbox" data-f="showHidden"><span>O que você marcou como "não me interessa"</span></label>
+          <label class="escolha" id="opt-unrel"><input type="checkbox" data-f="unreleased"><span>Filmes ainda não lançados</span></label>
+        </div></details>
+
+        <details class="cq-grupo" id="sec-content" open><summary>O que conta no cálculo <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="pilha">
+          <label class="escolha"><input type="checkbox" data-crit="autor"><span>Autoria<span class="ajuda">Direção, roteiro, produção, trilha e fotografia contam juntas, como uma assinatura.</span></span></label>
+          <label class="escolha"><input type="checkbox" data-crit="elenco"><span>Elenco</span></label>
+          <label class="escolha"><input type="checkbox" data-crit="kw"><span>Temas</span></label>
+          <label class="escolha"><input type="checkbox" data-crit="genero"><span>Gêneros</span></label>
+        </div></details>
+
+        <button type="button" class="botao botao-primario cq-fechar-filtros" id="closeSide"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg> Ver resultados</button>
+      </aside>
+
+      <div>
+        <div class="cq-barra-acoes">
+          <h1 id="r-title"></h1>
+          <button type="button" class="botao cq-so-celular" id="openSide"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l8 0"/><path d="M16 6l4 0"/><path d="M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg> Filtros</button>
+          <button type="button" class="botao" id="surprise"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14"/><path d="M8 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0" fill="currentColor"/><path d="M15 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0" fill="currentColor"/><path d="M15 15.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0" fill="currentColor"/><path d="M8 15.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0" fill="currentColor"/><path d="M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0" fill="currentColor"/></svg> Surpreenda-me</button>
+        </div>
+        <p class="texto-2" id="r-lead"></p>
+        <p class="cq-resumo" id="rsub"></p>
+        <div id="spot"></div>
+        <div id="franquia"></div>
+        <div class="cq-lista" id="r-list"></div>
+        <div class="cq-mais"><button type="button" class="botao" id="more" hidden><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg> Mostrar mais 30</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view cq-ajustes" id="v-ajustes" hidden>
+    <div class="cabecalho-secao"><h1>Ajustes do recomendador</h1><p>Ficam salvos neste navegador e valem para as três abas. A Aparência fica na engrenagem.</p></div>
+    <section class="grupo-config"><h2 class="grupo-config-titulo">Pesos</h2>
+        <div class="lista-config">
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-alfa">Usuários semelhantes</label><span class="linha-descricao">Quanto o que quem viu os seus filmes também viu pesa na aba Por usuários.</span></span><output class="linha-valor" for="aj-alfa" id="aj-alfa-v"></output><input class="deslizante" type="range" id="aj-alfa" data-aj="alfa" min="0" max="2" step="0.1"></div>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-qualidade">Qualidade pública</label><span class="linha-descricao">Quanto a nota do público puxa a previsão. 1 é o ajuste calculado pelas suas notas.</span></span><output class="linha-valor" for="aj-qualidade" id="aj-qualidade-v"></output><input class="deslizante" type="range" id="aj-qualidade" data-aj="qualidade" min="0.5" max="1.5" step="0.1"></div>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-bonus">Curtidas e favoritos</label><span class="linha-descricao">Bônus para filmes que você curtiu (+1) ou pôs nos favoritos do perfil (+1,5). 1 é o padrão.</span></span><output class="linha-valor" for="aj-bonus" id="aj-bonus-v"></output><input class="deslizante" type="range" id="aj-bonus" data-aj="bonus" min="0" max="2" step="0.1"></div>
+        </div></section>
+    <section class="grupo-config"><h2 class="grupo-config-titulo">Variedade</h2>
+        <div class="lista-config">
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-lambda">Diversidade</label><span class="linha-descricao">Mais à esquerda, mais variedade entre diretores, elencos e temas no topo da lista.</span></span><output class="linha-valor" for="aj-lambda" id="aj-lambda-v"></output><input class="deslizante" type="range" id="aj-lambda" data-aj="lambda" min="0.4" max="1" step="0.05"></div>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-exploracao">Descoberta</label><span class="linha-descricao">Quantas das 20 primeiras vêm de fora do que você costuma ver.</span></span><output class="linha-valor" for="aj-exploracao" id="aj-exploracao-v"></output><input class="deslizante" type="range" id="aj-exploracao" data-aj="exploracao" min="0" max="0.5" step="0.05"></div>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-obscuridade">Obscuridade</label><span class="linha-descricao">Corte de popularidade pelo número de votos: percentil dos filmes que você viu. 0 desliga.</span></span><output class="linha-valor" for="aj-obscuridade" id="aj-obscuridade-v"></output><input class="deslizante" type="range" id="aj-obscuridade" data-aj="obscuridade" min="0" max="40" step="5"></div>
+          <label class="linha-config"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></svg><span class="linha-texto"><span class="linha-titulo">Mostrar curtas</span><span class="linha-descricao">Filmes com menos de 40 minutos</span></span><input class="interruptor" type="checkbox" role="switch" data-aj="curtas"></label>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="aj-wl">Watchlist</span><span class="linha-descricao">O que fazer com os filmes que já estão na sua watchlist.</span></span><div class="segmentado" role="radiogroup" aria-labelledby="aj-wl"><label><input type="radio" name="aj-wl" value="selo" data-aj="watchlist"><span>Mostrar com selo</span></label><label><input type="radio" name="aj-wl" value="excluir" data-aj="watchlist"><span>Tirar da lista</span></label></div></div>
+        </div></section>
+    <section class="grupo-config"><h2 class="grupo-config-titulo">Seu feedback</h2>
+        <div class="lista-config">
+          <div class="linha-config"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v8a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1h3a4 4 0 0 0 4 -4v-1a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1 -2 2h-7a3 3 0 0 1 -3 -3"/></svg><span class="linha-texto"><span class="linha-titulo">Respostas salvas</span><span class="linha-descricao" id="aj-fb-resumo"></span></span></div>
+          <button class="linha-config linha-config-perigo" type="button" id="aj-fb-limpar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg><span class="linha-texto"><span class="linha-titulo">Limpar o feedback salvo</span><span class="linha-descricao">Apaga "já vi", "mais assim" e "não me interessa" deste perfil</span></span></button>
+        </div></section>
+    <section class="grupo-config"><h2 class="grupo-config-titulo">Avaliação</h2>
+        <div class="lista-config">
+          <button class="linha-config" type="button" id="aj-avaliar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6"/><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10"/><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14"/><path d="M4 20h14"/></svg><span class="linha-texto"><span class="linha-titulo">Medir a qualidade das recomendações</span><span class="linha-descricao">Acertos na watchlist, filmes bons escondidos de propósito e variedade de diretores. Leva alguns segundos.</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></button>
+        </div>
+      <div id="aj-resultados"></div></section>
+    <div class="cq-ajustes-acoes"><button class="botao" type="button" id="aj-padrao"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.06 13a9 9 0 1 0 .49 -4.087"/><path d="M3 4.001v5h5"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg> Voltar aos valores padrão</button></div>
+  </section>
+
+</main>
+<div class="cq-veu" id="scrim"></div>
+<footer class="cq-rodape"><p>Idealização e design: André</p></footer>
+
+<dialog class="dialogo" id="dlg-limpar" aria-labelledby="dlg-limpar-titulo">
+  <h2 id="dlg-limpar-titulo">Apagar este perfil do servidor?</h2>
+  <p>Os filmes importados e o feedback deste perfil saem do servidor. Para voltar, é só enviar o .zip de novo.</p>
+  <div class="grupo-acoes">
+    <button class="botao botao-terciario" type="button" data-od-fechar>Cancelar</button>
+    <button class="botao botao-destrutivo botao-forte" type="button" id="dlg-confirmar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg> Limpar perfil</button>
+  </div>
+</dialog>
+
+<dialog class="dialogo" id="dlg-visto" aria-labelledby="dlg-visto-titulo">
+  <h2 id="dlg-visto-titulo">Já viu este filme?</h2>
+  <p>A nota entra no seu perfil e muda as recomendações. Sem nota, o filme só sai da lista.</p>
+  <div class="campo"><label for="dlg-visto-nota">Sua nota</label>
+    <select class="selecao" id="dlg-visto-nota"><option value="">Sem nota</option><option value="5">★★★★★ 5</option><option value="4.5">★★★★½ 4,5</option><option value="4">★★★★ 4</option><option value="3.5">★★★½ 3,5</option><option value="3">★★★ 3</option><option value="2.5">★★½ 2,5</option><option value="2">★★ 2</option><option value="1.5">★½ 1,5</option><option value="1">★ 1</option><option value="0.5">½ 0,5</option></select></div>
+  <div class="grupo-acoes">
+    <button class="botao botao-terciario" type="button" data-od-fechar>Cancelar</button>
+    <button class="botao botao-primario" type="button" id="dlg-visto-ok"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg> Marcar como visto</button>
+  </div>
+</dialog>
+
+<script>
+
+/* ---------- utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nk = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "");
+const fmt1 = n => Number(n).toFixed(1).replace(".", ",");
+const fmtN = n => Number(n || 0).toLocaleString("pt-BR");
+const stars = r => r ? "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "") : "";
+const listPt = a => a.length > 1 ? a.slice(0, -1).join(", ") + " e " + a[a.length - 1] : (a[0] || "");
+const today = () => new Date().toISOString().slice(0, 10);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const yearOf = d => +(String(d || "").slice(0, 4)) || null;
+const DAY = 864e5;
+
+/* Ícones Tabler 3.50.0 (MIT), traço, embutidos: só os que a página usa */
+const ICO = {"wand":"<path d=\"M6 21l15 -15l-3 -3l-15 15l3 3\"/><path d=\"M15 6l3 3\"/><path d=\"M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2\"/><path d=\"M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2\"/>",
+  "compass":"<path d=\"M8 16l2 -6l6 -2l-2 6l-6 2\"/><path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M12 3l0 2\"/><path d=\"M12 19l0 2\"/><path d=\"M3 12l2 0\"/><path d=\"M19 12l2 0\"/>",
+  "restore":"<path d=\"M3.06 13a9 9 0 1 0 .49 -4.087\"/><path d=\"M3 4.001v5h5\"/><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>",
+  "chevron-right":"<path d=\"M9 6l6 6l-6 6\"/>",
+  "world-search":"<path d=\"M21 12a9 9 0 1 0 -9 9\"/><path d=\"M3.6 9h16.8\"/><path d=\"M3.6 15h7.9\"/><path d=\"M11.5 3a17 17 0 0 0 0 18\"/><path d=\"M12.5 3a16.984 16.984 0 0 1 2.574 8.62\"/><path d=\"M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0\"/><path d=\"M20.2 20.2l1.8 1.8\"/>",
+  "thumb-down":"<path d=\"M7 13v-8a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v7a1 1 0 0 0 1 1h3a4 4 0 0 1 4 4v1a2 2 0 0 0 4 0v-5h3a2 2 0 0 0 2 -2l-1 -5a2 3 0 0 0 -2 -2h-7a3 3 0 0 0 -3 3\"/>",
+  "thumb-up":"<path d=\"M7 11v8a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1h3a4 4 0 0 0 4 -4v-1a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1 -2 2h-7a3 3 0 0 1 -3 -3\"/>",
+  "chevron-down":"<path d=\"M6 9l6 6l6 -6\"/>",
+  "filter-off":"<path d=\"M8 4h12v2.172a2 2 0 0 1 -.586 1.414l-3.914 3.914m-.5 3.5v4l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227\"/><path d=\"M3 3l18 18\"/>",
+  "check":"<path d=\"M5 12l5 5l10 -10\"/>",
+  "file-upload":"<path d=\"M14 3v4a1 1 0 0 0 1 1h4\"/><path d=\"M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2\"/><path d=\"M12 11v6\"/><path d=\"M9.5 13.5l2.5 -2.5l2.5 2.5\"/>",
+  "adjustments-horizontal":"<path d=\"M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M4 6l8 0\"/><path d=\"M16 6l4 0\"/><path d=\"M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M4 12l2 0\"/><path d=\"M10 12l10 0\"/><path d=\"M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M4 18l11 0\"/><path d=\"M19 18l1 0\"/>",
+  "trash":"<path d=\"M4 7l16 0\"/><path d=\"M10 11l0 6\"/><path d=\"M14 11l0 6\"/><path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\"/><path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\"/>",
+  "dice-5":"<path d=\"M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14\"/><path d=\"M8 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\"/><path d=\"M15 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\"/><path d=\"M15 15.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\"/><path d=\"M8 15.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\"/><path d=\"M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\"/>",
+  "alert-triangle":"<path d=\"M12 9v4\"/><path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0\"/><path d=\"M12 16h.01\"/>",
+  "upload":"<path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"/><path d=\"M7 9l5 -5l5 5\"/><path d=\"M12 4l0 12\"/>",
+  "arrows-exchange":"<path d=\"M7 10h14l-4 -4\"/><path d=\"M17 14h-14l4 4\"/>",
+  "star":"<path d=\"M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245\"/>",
+  "search":"<path d=\"M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\"/><path d=\"M21 21l-6 -6\"/>",
+  "loader-2":"<path d=\"M12 3a9 9 0 1 0 9 9\"/>",
+  "user":"<path d=\"M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0\"/><path d=\"M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2\"/>",
+  "external-link":"<path d=\"M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6\"/><path d=\"M11 13l9 -9\"/><path d=\"M15 4h5v5\"/>",
+  "tags":"<path d=\"M3 8v4.172a2 2 0 0 0 .586 1.414l5.71 5.71a2.41 2.41 0 0 0 3.408 0l3.592 -3.592a2.41 2.41 0 0 0 0 -3.408l-5.71 -5.71a2 2 0 0 0 -1.414 -.586h-4.172a2 2 0 0 0 -2 2\"/><path d=\"M18 19l1.592 -1.592a4.82 4.82 0 0 0 0 -6.816l-4.592 -4.592\"/><path d=\"M7 10h-.01\"/>",
+  "movie":"<path d=\"M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12\"/><path d=\"M8 4l0 16\"/><path d=\"M16 4l0 16\"/><path d=\"M4 8l4 0\"/><path d=\"M4 16l4 0\"/><path d=\"M4 12l16 0\"/><path d=\"M16 8l4 0\"/><path d=\"M16 16l4 0\"/>",
+  "users":"<path d=\"M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\"/><path d=\"M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/><path d=\"M21 21v-2a4 4 0 0 0 -3 -3.85\"/>",
+  "circle-x":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M10 10l4 4m0 -4l-4 4\"/>",
+  "ban":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M5.7 5.7l12.6 12.6\"/>",
+  "bookmark":"<path d=\"M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4\"/>",
+  "eye":"<path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\"/><path d=\"M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6\"/>",
+  "eye-off":"<path d=\"M10.585 10.587a2 2 0 0 0 2.829 2.828\"/><path d=\"M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87\"/><path d=\"M3 3l18 18\"/>",
+  "clock":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\"/><path d=\"M12 7v5l3 3\"/>",
+  "help-circle":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\"/><path d=\"M12 16v.01\"/><path d=\"M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483\"/>",
+  "pencil":"<path d=\"M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4\"/><path d=\"M13.5 6.5l4 4\"/>",
+  "masks-theater":"<path d=\"M13.192 9h6.616a2 2 0 0 1 1.992 2.183l-.567 6.182a4 4 0 0 1 -3.983 3.635h-1.5a4 4 0 0 1 -3.983 -3.635l-.567 -6.182a2 2 0 0 1 1.992 -2.183\"/><path d=\"M15 13h.01\"/><path d=\"M18 13h.01\"/><path d=\"M15 16.5c1 .667 2 .667 3 0\"/><path d=\"M8.632 15.982a4.037 4.037 0 0 1 -.382 .018h-1.5a4 4 0 0 1 -3.983 -3.635l-.567 -6.182a2 2 0 0 1 1.992 -2.183h6.616a2 2 0 0 1 2 2\"/><path d=\"M6 8h.01\"/><path d=\"M9 8h.01\"/><path d=\"M6 12c.764 -.51 1.528 -.63 2.291 -.36\"/>",
+  "music":"<path d=\"M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\"/><path d=\"M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\"/><path d=\"M9 17v-13h10v13\"/><path d=\"M9 8h10\"/>",
+  "camera":"<path d=\"M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2\"/><path d=\"M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\"/>",
+  "briefcase":"<path d=\"M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9\"/><path d=\"M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2\"/><path d=\"M12 12l0 .01\"/><path d=\"M3 13a20 20 0 0 0 18 0\"/>",
+  "tag":"<path d=\"M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3\"/>",
+  "category":"<path d=\"M4 4h6v6h-6l0 -6\"/><path d=\"M14 4h6v6h-6l0 -6\"/><path d=\"M4 14h6v6h-6l0 -6\"/><path d=\"M14 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0\"/>",
+  "books":"<path d=\"M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14\"/><path d=\"M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14\"/><path d=\"M5 8h4\"/><path d=\"M9 16h4\"/><path d=\"M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041\"/><path d=\"M14 9l4 -1\"/><path d=\"M16 16l3.923 -.98\"/>",
+  "chart-bar":"<path d=\"M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6\"/><path d=\"M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10\"/><path d=\"M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14\"/><path d=\"M4 20h14\"/>",
+  "heart":"<path d=\"M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572\"/>",
+  "settings":"<path d=\"M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065\"/><path d=\"M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\"/>",
+  "palette":"<path d=\"M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25\"/><path d=\"M7.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M11.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M15.5 10.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/>",
+  "arrow-left":"<path d=\"M5 12l14 0\"/><path d=\"M5 12l6 6\"/><path d=\"M5 12l6 -6\"/>"};
+const ico = n => `<svg class="icone" viewBox="0 0 24 24" aria-hidden="true">${ICO[n] || ICO.check}</svg>`;
+function fatal(m){ const e = new Error(m); e.fatal = true; return e; }
+async function fetchT(url, ms = 15000, opt = {}){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try{ return await fetch(url, {...opt, signal:c.signal}); } finally{ clearTimeout(t); }
+}
+async function pool(items, n, fn, onProg){
+  let i = 0, done = 0, fe = null;
+  const run = async () => {
+    while(i < items.length && !fe){
+      const k = i++;
+      try{ await fn(items[k], k); }catch(e){ if(e.fatal) fe = e; else console.warn(e); }
+      done++; if(onProg) onProg(done / items.length, done, items.length);
+    }
+  };
+  await Promise.all(Array.from({length:Math.min(n, items.length)}, run));
+  if(fe) throw fe;
+}
+const ls = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const ss = {
+  get(k, d){ try{ const v = sessionStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ sessionStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ sessionStorage.removeItem(k); }catch(e){} }
+};
+
+/* Cache de dados públicos dos filmes (IndexedDB). Só acelera; se falhar, tudo funciona sem ele. */
+/* ---------- constantes e estado ---------- */
+const GEN = [[28,"Ação"],[12,"Aventura"],[16,"Animação"],[35,"Comédia"],[80,"Crime"],[99,"Documentário"],[18,"Drama"],[10751,"Família"],[14,"Fantasia"],[36,"História"],[27,"Terror"],[10402,"Música"],[9648,"Mistério"],[10749,"Romance"],[878,"Ficção científica"],[10770,"Filme para TV"],[53,"Suspense"],[10752,"Guerra"],[37,"Faroeste"]];
+const GN = Object.fromEntries(GEN);
+const DECADES = [[0,1959,"Até 1959"],[1960,1969,"Anos 60"],[1970,1979,"Anos 70"],[1980,1989,"Anos 80"],[1990,1999,"Anos 90"],[2000,2009,"Anos 2000"],[2010,2019,"Anos 2010"],[2020,2039,"Anos 2020"]];
+const IMG = "https://image.tmdb.org/t/p/";
+const RT_SCORE = "Q108403393", RT_AVG = "Q108403540";
+const NUMF = new Set(["yFrom","yTo","minAvg"]);
+
+function defF(){
+  return {crit:{autor:true, elenco:true, kw:true, genero:true},
+    sort:"match", q:"", minAvg:0, genres:{}, yFrom:"", yTo:"", lang:"",
+    showWl:true, showSeen:false, showHidden:false, unreleased:true};
+}
+const newR = () => ({cands:null, cmap:new Map(), list:[], shown:30, spot:null});
+const S = {
+  data:null, prof:null, feat:new Map(), featTried:new Set(), map:new Map(), ext:new Map(), extBusy:new Set(), extN:0,
+  rc:new Map(), hidden:new Set(), seenMap:new Map(), wlSet:new Set(), byId:new Map(),
+  F:defF(), mode:"user", R:{user:newR(), content:newR(), geral:newR()}, etok:0, motor:null, ajustes:null, feedback:null, hist:null
+};
+
+/* ---------- status ---------- */
+function busy(msg, p){
+  const st = $("#estado"); st.hidden = false;
+  $("#estado-erro").hidden = true; $("#estado-prog").hidden = false;
+  $("#status").textContent = msg;
+  const pr = $("#prog");
+  if(p == null) pr.removeAttribute("value"); else pr.value = Math.round(p * 100);
+}
+function unbusy(){ if($("#estado-erro").hidden) $("#estado").hidden = true; }
+function fail(e){
+  console.error(e);
+  $("#estado").hidden = false; $("#estado-prog").hidden = true; $("#estado-erro").hidden = false;
+  $("#erro-texto").textContent = e.message || String(e);
+}
+$("#closeBusy").onclick = () => { $("#estado").hidden = true; $("#estado-erro").hidden = true; };
+
+
+/* ---------- servidor: o navegador fala só com o backend (TMDB, Wikidata e IMDb são chamados de lá) ---------- */
+async function api(caminho, opcoes = {}){
+  let r;
+  try{ r = await fetch("../api/filmes/" + caminho, opcoes); }catch(e){ throw new Error("O servidor não respondeu. Confira se o container está de pé."); }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.erro || "O servidor respondeu com erro " + r.status + ".");
+  return j;
+}
+const postar = (caminho, corpo) => api(caminho, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(corpo)});
+/* Tarefa longa no servidor (importar, recomendar, avaliar): acompanha o progresso até terminar. */
+async function esperarTarefa(id, aoProgredir){
+  for(;;){
+    await sleep(500);
+    const r = await fetch("../api/tarefa?id=" + encodeURIComponent(id)).then(x => x.json());
+    if(r.estado === "pronta") return r.resultado;
+    if(r.estado === "erro" || r.erro) throw new Error(r.erro || "A tarefa falhou.");
+    if(aoProgredir) aoProgredir(r.mensagem, r.progresso);
+  }
+}
+let CONFIG = {temChave:true, ajustesPadrao:{}, grupos:{}};
+let AJUSTES_PADRAO = {};
+const USUARIO_CHAVE = "rc-filmes-usuario";
+function lerAjustes(){ try{ return {...AJUSTES_PADRAO, ...JSON.parse(localStorage.getItem("rc-filmes-ajustes") || "{}")}; }catch(e){ return {...AJUSTES_PADRAO}; } }
+function gravarAjustes(a){ try{ localStorage.setItem("rc-filmes-ajustes", JSON.stringify(a)); }catch(e){} }
+
+/* ---------- importação: o .zip vai inteiro para o servidor ---------- */
+async function importFiles(files){
+  if(!CONFIG.temChave) throw new Error("Falta a chave do TMDB no .env do servidor (TMDB_API_KEY).");
+  const f = files.find(x => /\.zip$/i.test(x.name)) || files[0];
+  busy("Enviando a exportação…");
+  const {tarefa} = await api("importar?nome=" + encodeURIComponent(f.name), {method:"POST", body:f});
+  const {usuario} = await esperarTarefa(tarefa, busy);
+  localStorage.setItem(USUARIO_CHAVE, usuario);
+  await carregarPerfil(usuario);
+  go("perfil");
+}
+/* Perfil guardado no servidor: histórico, feedback, detalhes dos filmes e as obras já sem duplicatas. */
+async function carregarPerfil(usuario){
+  busy("Carregando o perfil…");
+  const P = await api("perfil?usuario=" + encodeURIComponent(usuario));
+  for(const [id, ft] of Object.entries(P.feat)) S.feat.set(+id, ft);
+  const D = P.D;
+  S.data = D;
+  S.seenMap = new Map(D.films.filter(f => f.id).map(f => [f.id, f]));
+  S.wlSet = new Set(D.wl.filter(f => f.id).map(f => f.id));
+  S.R = {user:newR(), content:newR(), geral:newR()};
+  S.ajustes = lerAjustes();
+  S.feedback = P.feedback;
+  S.hidden = new Set(S.feedback.nao);
+  S.motor = null;
+  S.hist = {obras:P.obras.filter(f => S.feat.has(f.id)).map(f => ({...f, ft:S.feat.get(f.id)})), media10:P.media10};
+  buildProfile();
+  unbusy();
+}
+async function recarregarPerfil(){ const ab = S.R; await carregarPerfil(S.data.user); S.R = ab; }
+
+/* ---------- motor: roda no servidor ---------- */
+async function garantirMotor(keep){
+  if(!S.motor){
+    const tok = S.motorTok = (S.motorTok || 0) + 1;
+    try{
+      busy("Começando…");
+      const {tarefa} = await postar("recomendar", {usuario:S.data.user, ajustes:S.ajustes, grupos:S.F.crit});
+      const r = await esperarTarefa(tarefa, busy);
+      if(tok !== S.motorTok) return;
+      for(const [id, ft] of Object.entries(r.feat)) S.feat.set(+id, ft);
+      for(const [id, e] of Object.entries(r.ext)) S.ext.set(+id, e);
+      const exp = c => { c.exp = (c.exp || []).map(x => ({...x, txt:`${x.rot}: <b>${esc(x.nome)}</b>`})); c.seen = null; return c; };
+      S.motor = {listas:Object.fromEntries(Object.entries(r.listas).map(([k, l]) => [k, l.map(exp)])), franquia:r.franquia.map(exp), resumo:r.resumo, segundos:r.segundos};
+    }catch(e){ fail(e); return; }
+    for(const k of ["user", "content", "geral"]){
+      const R = S.R[k];
+      R.cands = S.motor.listas[k];
+      R.cands.forEach((c, i) => c.ord = i);
+      R.cmap = new Map(R.cands.map(c => [c.id, c]));
+    }
+    unbusy();
+  }
+  renderLangs(); applyFilters(keep);
+}
+function refazerMotor(){ S.motor = null; skeleton(); garantirMotor(); }
+/* Notas de outros sites (TMDB, IMDb, Rotten Tomatoes, Metacritic): as do topo vêm com as recomendações; o resto, sob demanda. */
+async function loadExt(ids){
+  ids = [...new Set(ids)].filter(id => !S.ext.has(id) && !S.extBusy.has(id));
+  if(!ids.length) return;
+  ids.forEach(id => S.extBusy.add(id)); S.extN++; renderRsub();
+  try{
+    const r = await api("notas?ids=" + ids.join(","));
+    for(const [id, e] of Object.entries(r)) S.ext.set(+id, e);
+  }catch(e){ console.warn(e); }
+  ids.forEach(id => S.extBusy.delete(id)); S.extN--;
+}
+async function enrichVisible(){
+  const R = R0(), tok = ++S.etok;
+  const ids = R.list.slice(0, R.shown).map(c => c.id);
+  if(R.spot && !ids.includes(R.spot)) ids.unshift(R.spot);
+  const miss = ids.filter(id => !S.ext.has(id));
+  if(miss.length){ await loadExt(miss); if(tok === S.etok){ ids.forEach(refreshCard); renderRsub(); } }
+}
+async function feedback(tipo, id, ligado, valor = null){
+  const r = await postar("feedback", {usuario:S.data.user, tipo, id, ligado, valor});
+  S.feedback = r.feedback;
+  return r;
+}
+
+/* ---------- perfil de gosto (usado pelo perfil e pelos dois recomendadores) ---------- */
+function buildProfile(){
+  /* Estatísticas do perfil, sem duplicatas (Henry Sugar e a coletânea contam como uma obra). */
+  const obras = S.hist.obras;
+  const rated = obras.concat(S.data.films.filter(f => !f.id || !S.feat.has(f.id))).filter(f => f.r);   // média com todas as notas
+  const mean = rated.length ? rated.reduce((a, f) => a + f.r, 0) / rated.length : 3.5;
+  const P = {mean, g:new Map(), dec:new Map(), dir:new Map(), cast:new Map()};
+  const add = (t, key, name, f) => {
+    let e = P[t].get(key);
+    if(!e){ e = {key, name, w:0, n:0, rs:0, l:0, fav:0}; P[t].set(key, e); }
+    e.w++; if(f.l) e.l++; if(f.fav) e.fav++;
+    if(f.r){ e.n++; e.rs += f.r; }
+  };
+  for(const f of obras){
+    const ft = f.ft;
+    (ft.dir || []).slice(0, 2).forEach(([id, name]) => add("dir", id, name, f));
+    (ft.cast || []).slice(0, 8).forEach(([id, name]) => add("cast", id, name, f));
+    ft.g.forEach(g => { if(GN[g]) add("g", g, GN[g], f); });
+    if(ft.y) add("dec", Math.floor(ft.y / 10) * 10, "", f);
+  }
+  /* média bayesiana para "mais bem avaliados": (soma + 3 × sua média) / (n + 3) */
+  for(const t of ["g", "dec", "dir", "cast"]) for(const e of P[t].values()){ e.avg = e.n ? e.rs / e.n : 0; e.bay = (e.rs + 3 * mean) / (e.n + 3); }
+  S.prof = P;
+}
+let DN = {};
+try{ DN = {lang:new Intl.DisplayNames(["pt-BR"], {type:"language"})}; }catch(e){}
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const langName = l => { try{ return cap(DN.lang?.of(l)) || l; }catch(e){ return l; } };
+
+/* ---------- perfil ---------- */
+function renderUpload(){
+  $("#v-perfil").innerHTML = `
+    <div class="cabecalho-secao"><h1>Recomendador de filmes</h1>
+      <p>Recomendações de filmes a partir do que você viu e avaliou no Letterboxd: pelo que outras pessoas com gosto parecido viram, e pelo que você costuma gostar em diretores, elenco, temas e gêneros.</p></div>
+    <div class="vazio cq-envio" id="drop">
+      ${ico("file-upload")}
+      <strong>Nenhum perfil importado</strong>
+      <span class="pequeno">No Letterboxd, abra <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Settings, Data</a>, clique em Export your data e envie aqui o .zip que ele baixa. Também dá para arrastar o arquivo para cá.</span>
+      <button type="button" class="botao botao-primario" id="pick">${ico("upload")} Escolher o .zip da exportação</button>
+    </div>
+    <p class="pequeno texto-2" style="margin-top: var(--e-3)">O histórico fica guardado no servidor de casa, para não precisar enviar de novo. Para apagar: engrenagem, Apagar este perfil do servidor.</p>
+    ${CONFIG.temChave ? "" : `<div class="aviso" data-tipo="aviso" style="margin-top: var(--e-4)">${ico("alert-triangle")}<div><p class="aviso-titulo">Falta a chave do TMDB</p><p>Coloque a chave em TMDB_API_KEY, no .env do servidor, e rode make restart.</p></div></div>`}`;
+  const d = $("#drop");
+  $("#pick").onclick = ev => { ev.stopPropagation(); $("#in-file").click(); };
+  d.onclick = ev => { if(!ev.target.closest("a")) $("#in-file").click(); };
+  ["dragenter","dragover"].forEach(t => d.addEventListener(t, ev => { ev.preventDefault(); d.dataset.solto = ""; }));
+  ["dragleave","drop"].forEach(t => d.addEventListener(t, ev => { ev.preventDefault(); delete d.dataset.solto; }));
+  d.addEventListener("drop", ev => takeFiles(ev.dataTransfer.files));
+}
+function rowsOf(list, label){
+  if(!list.length) return `<p class="pequeno texto-2">Ainda não há ${label} suficientes.</p>`;
+  const top = Math.max(...list.map(e => e.w));
+  return `<div class="cq-barras">${list.map(e => {
+    const dif = e.avg - S.prof.mean, tipo = e.n >= 2 && dif >= 0.15 ? "acima" : e.n >= 2 && dif <= -0.15 ? "abaixo" : "";
+    return `<div class="cq-barra"><span title="${esc(e.name)}">${esc(e.name)}</span><span class="cq-trilho"><i style="width:${e.w / top * 100}%"></i></span><span class="cq-n" title="Filmes vistos">${e.w}</span><span class="cq-media" data-tipo="${tipo}" title="Sua nota média">${e.n ? "★ " + fmt1(e.avg) : ""}</span></div>`;
+  }).join("")}</div>`;
+}
+function rowsBest(list, label){
+  if(!list.length) return `<p class="pequeno texto-2">Ainda não há ${label} suficientes.</p>`;
+  const lo = Math.min(...list.map(e => e.bay)), hi = Math.max(...list.map(e => e.bay));
+  return `<div class="cq-barras">${list.map(e => {
+    const marcas = (e.fav ? `<span class="cq-marca-fav" title="${e.fav} entre os seus favoritos">${ico("heart")}</span>` : "") + (e.l ? `<span class="cq-marca-curtida" title="${e.l} ${e.l === 1 ? "curtido" : "curtidos"}">${ico("thumb-up")}${e.l}</span>` : "");
+    return `<div class="cq-barra cq-barra-nota"><span title="${esc(e.name)}">${esc(e.name)}</span><span class="cq-trilho"><i style="width:${hi > lo ? 15 + 85 * (e.bay - lo) / (hi - lo) : 100}%"></i></span><span class="cq-n" title="Filmes com nota">${e.n}</span><span class="cq-media" data-tipo="${e.bay > S.prof.mean + 0.05 ? "acima" : ""}" title="Média ajustada (bayesiana); entre parênteses, a média simples">★ ${fmt1(e.bay)}<small> (${fmt1(e.avg)})</small></span><span class="cq-marcas">${marcas}</span></div>`;
+  }).join("")}</div>`;
+}
+/* Mostra só os gêneros que cabem inteiros na altura de "Suas notas" + "Décadas" (no celular, os 10 primeiros). */
+function ajustarGeneros(){
+  const caixa = $(".cq-generos-lista"); if(!caixa) return;
+  const linhas = $$(".cq-barra", caixa);
+  linhas.forEach(l => l.hidden = false);
+  if(getComputedStyle(caixa).contain === "none"){ linhas.forEach((l, i) => l.hidden = i >= 10); return; }
+  const fim = caixa.getBoundingClientRect().bottom;
+  linhas.forEach(l => { if(l.getBoundingClientRect().bottom > fim + 1) l.hidden = true; });
+}
+window.addEventListener("resize", () => { clearTimeout(window._tg); window._tg = setTimeout(ajustarGeneros, 150); });
+/* Coluna de histograma: a altura da barra é proporcional ao valor dentro da área da barra. */
+function coluna(v, max, rotuloValor, rotulo){
+  const h = max ? v / max * 100 : 0;
+  return `<div class="cq-coluna"><span class="cq-area"><span class="cq-qtd" style="bottom:calc(${h}% + 4px)">${rotuloValor}</span><i style="height:${h}%"></i></span><span class="cq-rot">${rotulo}</span></div>`;
+}
+function renderProfile(){
+  /* contagens e histograma com todos os filmes (inclusive os não achados no TMDB), sem duplicatas */
+  const D = S.data, P = S.prof, films = S.hist.obras.concat(D.films.filter(f => !f.id || !S.feat.has(f.id))), rated = films.filter(f => f.r), n = films.length, nFav = S.hist.obras.filter(f => f.fav).length;
+  const H = []; for(let v = 0.5; v <= 5; v += 0.5) H.push([v, rated.filter(f => f.r === v).length]);
+  const hmax = Math.max(1, ...H.map(h => h[1]));
+  const gl = [...P.g.values()].sort((a, b) => b.w - a.w);
+  const decs = [...P.dec.values()].sort((a, b) => a.key - b.key), dmax = Math.max(1, ...decs.map(d => d.w));
+  const favs = t => [...P[t].values()].filter(e => e.w >= 2).sort((a, b) => b.w - a.w || b.avg - a.avg).slice(0, 10);
+  const best = t => [...P[t].values()].filter(e => e.n >= 1).sort((a, b) => b.bay - a.bay || b.n - a.n).slice(0, 10);
+  const dirs = favs("dir"), acts = favs("cast"), bdirs = best("dir"), bacts = best("cast");
+  const tops = rated.filter(f => S.feat.get(f.id)?.p).sort((a, b) => b.r - a.r || (b.fav - a.fav) || (b.l - a.l) || (b.d || "").localeCompare(a.d || "")).slice(0, 16);
+  const unres = films.filter(f => !f.id);
+  const hl = v => (Math.floor(v) || "") + (v % 1 ? "½" : "");
+  const met = (ic, rot, val) => `<div class="metrica"><span class="metrica-rotulo">${ico(ic)} ${rot}</span><span class="metrica-valor">${val}</span></div>`;
+  $("#v-perfil").innerHTML = `
+    <div class="cabecalho-secao" style="max-width:none"><div class="linha" style="justify-content: space-between; align-items: end">
+      <div><h1>${esc(D.display)}</h1><p>${fmtN(n)} filmes importados do Letterboxd.${D.user ? ` <a href="https://letterboxd.com/${esc(D.user)}/" target="_blank" rel="noopener">Abrir o perfil</a>` : ""}</p></div>
+      <div class="linha"><button type="button" class="botao" id="swap">${ico("arrows-exchange")} Trocar perfil</button><a class="botao botao-primario" href="#conteudo">${ico("wand")} Ver recomendações</a></div>
+    </div></div>
+    <div class="grade-auto cq-metricas">
+      ${met("movie", "Filmes vistos", fmtN(n))}
+      ${met("star", "Com nota", fmtN(rated.length))}
+      ${met("chart-bar", "Nota média", rated.length ? fmt1(P.mean) + "<small>de 5</small>" : "n/d")}
+      ${met("heart", "Curtidos", fmtN(films.filter(f => f.l).length))}
+      ${met("star", "Favoritos do perfil", fmtN(nFav))}
+    </div>
+    <div class="cq-grade-perfil">
+      <section class="painel cq-notas-painel"><h2>Suas notas</h2>
+        <div class="cq-histograma" role="img" aria-label="Distribuição das suas notas, de meia a cinco estrelas">
+          ${H.map(([v, c]) => coluna(c, hmax, c || "", hl(v))).join("")}
+        </div>
+        <div class="cq-eixo"><span>meia estrela</span><span>cinco estrelas</span></div>
+      </section>
+      <section class="painel cq-generos-painel"><h2>Gêneros</h2><div class="cq-generos-lista">${rowsOf(gl, "gêneros")}</div>
+        <p class="ajuda" style="margin-top: var(--e-3)">Quantos filmes você viu e sua nota média. Na cor secundária, o que você avalia acima da sua média.</p></section>
+      <section class="painel cq-decadas-painel"><h2>Décadas</h2>
+        <div class="cq-histograma cq-decadas">${decs.map(d => coluna(d.w, dmax, d.w, String(d.key).slice(2))).join("")}</div>
+      </section>
+    </div>
+    <div class="cq-grade-2">
+      <section class="painel"><h2>Diretores mais vistos</h2>${rowsOf(dirs, "diretores com dois filmes vistos")}</section>
+      <section class="painel"><h2>Atores e atrizes mais vistos</h2>${rowsOf(acts, "atores com dois filmes vistos")}</section>
+    </div>
+    <p class="ajuda" style="margin-bottom: var(--e-5)">Ordenados por quantos filmes você viu de cada pessoa; em empate, vale a maior nota média. Na cor secundária, quem você avalia acima da sua média.</p>
+    <div class="cq-grade-2">
+      <section class="painel"><h2>Diretores mais bem avaliados</h2>${rowsBest(bdirs, "diretores com nota")}</section>
+      <section class="painel"><h2>Atores e atrizes mais bem avaliados</h2>${rowsBest(bacts, "atores com nota")}</section>
+    </div>
+    <p class="ajuda" style="margin-bottom: var(--e-6)">Média ajustada: (soma das notas + 3 × sua média) ÷ (filmes + 3). Quem tem poucos filmes fica perto da sua média, então dois filmes nota 5 não passam na frente de oito filmes nota 4. Entre parênteses, a média simples; o número é de filmes com nota. ${ico("heart")} favoritos do perfil, ${ico("thumb-up")} curtidos.</p>
+    ${tops.length ? `<section style="margin-bottom: var(--e-6)"><h2 style="margin-bottom: var(--e-4)">Suas maiores notas</h2><div class="grade-auto grade-midia">
+      ${tops.map(f => { const ft = S.feat.get(f.id); return `<a class="cartao-midia" href="https://letterboxd.com/tmdb/${f.id}/" target="_blank" rel="noopener" title="${esc(ft.t || f.n)}"><div class="cartao-midia-capa"><img src="${IMG}w342${ft.p}" alt="" loading="lazy"><span class="cartao-midia-nota cq-nota-capa">${ico("star")} ${fmt1(f.r)}</span></div><span class="cartao-midia-titulo">${esc(ft.t || f.n)}</span><span class="cartao-midia-meta">${ft.y || ""}${f.fav ? " · favorito" : f.l ? " · curtido" : ""}${f.juntos ? " · com a coletânea" : ""}</span></a>`; }).join("")}
+    </div></section>` : ""}
+    ${unres.length ? `<details class="cq-faltando"><summary>${unres.length} ${unres.length > 1 ? "filmes não foram encontrados no TMDB e ficaram de fora" : "filme não foi encontrado no TMDB e ficou de fora"}</summary><ul>${unres.slice(0, 200).map(f => `<li>${esc(f.n)}${f.y ? ` (${f.y})` : ""}</li>`).join("")}</ul></details>` : ""}`;
+  $("#swap").onclick = () => $("#in-file").click();
+  ajustarGeneros();
+}
+
+function avgOf(c){
+  const e = S.ext.get(c.id) || {}, v = [];
+  if(c.vc >= 30) v.push(c.va);
+  if(e.im && e.iv >= 50) v.push(e.im);
+  if(e.mc) v.push(e.mc / 10);
+  if(e.rta) v.push(e.rta);
+  return v.length ? {v:v.reduce((a, b) => a + b, 0) / v.length, n:v.length} : null;
+}
+
+/* ---------- lista e filtros ---------- */
+const R0 = () => S.R[S.mode];
+function applyFilters(keep){
+  const R = R0(); if(!R.cands) return;
+  const F = S.F, q = nk(F.q), td = today();
+  let L = R.cands.filter(c => {
+    if(S.hidden.has(c.id) && !F.showHidden) return false;
+    if(S.feedback.visto[c.id] !== undefined && !F.showSeen) return false;
+    if(c.wl && !F.showWl) return false;
+    if((S.mode === "user" || !F.unreleased) && (!c.d || c.d > td)) return false;
+    for(const [g, v] of Object.entries(F.genres)){ const has = c.g.includes(+g); if(v === 1 && !has) return false; if(v === -1 && has) return false; }
+    if(F.yFrom && (!c.y || c.y < F.yFrom)) return false;
+    if(F.yTo && (!c.y || c.y > F.yTo)) return false;
+    if(F.lang && c.l !== F.lang) return false;
+    if(q && !nk(c.t).includes(q) && !nk(c.o).includes(q)) return false;
+    return true;
+  });
+  L.forEach(c => c.avg = avgOf(c));
+  if(F.minAvg) L = L.filter(c => c.avg && c.avg.v >= F.minAvg);
+  const by = {match:(a, b) => a.ord - b.ord, avg:(a, b) => (b.avg?.v ?? -1) - (a.avg?.v ?? -1) || a.ord - b.ord,
+    new:(a, b) => (b.d || "").localeCompare(a.d || ""), old:(a, b) => (a.d || "9").localeCompare(b.d || "9")};
+  L.sort(by[F.sort] || by.match);
+  R.list = L;
+  if(!keep) R.shown = 30;
+  renderResults();
+}
+function renderRsub(){
+  const R = R0(), parts = [];
+  if(R.cands && S.motor){
+    const n = R.list.length, G = S.motor.resumo;
+    const base = S.mode === "user" ? `a partir de ${fmtN(G.pos)} filmes de que você gostou e ${fmtN(G.neg)} de que não gostou; cada um precisa vir de pelo menos dois deles`
+      : `a partir de ${fmtN(G.pos)} filmes de que você gostou, ${fmtN(G.pessoas)} pessoas e ${fmtN(G.temas)} temas de maior peso`;
+    parts.push(`<span>${fmtN(n)} ${n === 1 ? "filme" : "filmes"}, ${base}.</span>`);
+    parts.push(`<span>Sua nota prevista parte da qualidade pública (${fmt1(G.beta)} × nota do público, calibrado pelas suas ${fmtN(G.usados)} notas) e sobe ou desce pelo que você costuma gostar. Corte de popularidade: ${fmtN(G.corte)} votos. Calculado no servidor em ${fmt1(S.motor.segundos)} s.</span>`);
+  }
+  if(S.extN > 0) parts.push(`<span>Buscando notas do IMDb, Rotten Tomatoes e Metacritic…</span>`);
+  $("#rsub").innerHTML = parts.join("");
+}
+function rate(src, val, t){ return `<span class="cq-nota" title="${esc(t || src)}"><small>${src}</small> ${val}</span>`; }
+function ratesHTML(c){
+  const e = S.ext.get(c.id), out = [];
+  if(c.vc) out.push(rate("TMDB", fmt1(c.va), `Média no TMDB, ${fmtN(c.vc)} votos`));
+  if(e?.im) out.push(rate("IMDb", fmt1(e.im), `Média no IMDb, ${fmtN(e.iv)} votos`));
+  if(e?.rt != null) out.push(rate("Rotten Tomatoes", e.rt + "%", "Críticas positivas no Rotten Tomatoes" + (e.rta ? `, nota média ${fmt1(e.rta)}` : "")));
+  else if(e?.rta) out.push(rate("Rotten Tomatoes", fmt1(e.rta), "Nota média da crítica no Rotten Tomatoes"));
+  if(e?.mc) out.push(rate("Metacritic", e.mc, "Metascore, de 0 a 100"));
+  if(!e && S.extBusy.has(c.id)) out.push(`<span class="cq-nota" data-esperando>carregando notas</span>`);
+  return out.join("");
+}
+function card(c){
+  const ft = S.feat.get(c.id), hid = S.hidden.has(c.id), td = today();
+  const avg = c.avg || avgOf(c);
+  const gen = c.g.map(g => GN[g]).filter(Boolean).slice(0, 3);
+  const dur = ft?.rt ? `${Math.floor(ft.rt / 60)}h${String(ft.rt % 60).padStart(2, "0")}` : "";
+  const meta = [gen.join(", "), dur, ft?.dir?.length ? "de " + listPt(ft.dir.map(d => d[1])) : ""].filter(Boolean).join("; ");
+  const flags = [];
+  const tag = (ic, txt) => `<span class="etiqueta" data-cor="secundaria">${ico(ic)} ${esc(txt)}</span>`;
+  if(c.wl) flags.push(tag("bookmark", "Na sua watchlist"));
+  if(c.seen) flags.push(tag("eye", "Você já viu" + (c.seen.r ? " (" + stars(c.seen.r) + ")" : "")));
+  if(hid) flags.push(tag("eye-off", "Ocultado"));
+  if(c.d > td) flags.push(tag("clock", "Ainda não lançado"));
+  else if(!c.d) flags.push(tag("help-circle", "Sem data de lançamento"));
+  const linhas = [];
+  if(c.apoio){
+    const nomes = (c.deQuem || []).slice(0, 3).map(f => `<b>${esc(f.n)}</b>${f.fav ? " (favorito)" : f.l ? " (curtido)" : f.r ? ` (${stars(f.r)})` : ""}`);
+    linhas.push(`<li>${ico("users")}<span>Recomendado a partir de ${c.apoio} dos seus filmes${nomes.length ? `: ${listPt(nomes)}${c.apoio > 3 ? " e outros" : ""}` : ""}${c.apoioNeg ? ` <em>(e de ${c.apoioNeg} de que você não gostou, o que pesa contra)</em>` : ""}</span></li>`);
+  }
+  for(const x of c.exp || []) linhas.push(`<li data-sinal="${x.v > 0 ? "mais" : "menos"}">${ico(x.icone)}<span>${x.txt} <strong>(${x.v > 0 ? "+" : "−"}${fmt1(Math.abs(x.v))})</strong>${x.por ? ` <em>${esc(x.por)}</em>` : ""}</span></li>`);
+  linhas.push(`<li>${ico("star")}<span>Qualidade pública <b>${fmt1(c.q)}</b>${c.pen > 0.05 ? ` <strong>(−${fmt1(c.pen)})</strong>` : ""} <em>(${fmtN(c.vc)} votos no TMDB)</em></span></li>`);
+  const why = `<ul class="cq-motivos">${linhas.join("")}</ul>`;
+  if(c.faixa === "descoberta") flags.unshift(tag("compass", "Descoberta"));
+  if(c.faixa === "bolha") flags.unshift(tag("world-search", "Fora da sua bolha"));
+  return `<article class="painel cq-filme"${hid ? " data-oculto" : ""} data-id="${c.id}">
+    <a class="cq-capa" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${c.p ? `<img src="${IMG}w185${c.p}" alt="" loading="lazy">` : `<span>${esc(c.t)}</span>`}</a>
+    <div>
+      <div class="cq-topo">
+        <div><h3>${esc(c.t)}${c.y ? `<span class="cq-ano">${c.y}</span>` : ""}</h3>
+          ${c.o && nk(c.o) !== nk(c.t) ? `<p class="cq-original">${esc(c.o)}</p>` : ""}</div>
+        <div class="cq-compat"><span title="Nota que o recomendador prevê para você, de 0 a 5">${(() => { const p = clamp((S.mode === "user" ? c.b - c.pen + S.ajustes.alfa * c.cfz * 0.5 : c.pred) / 2, 0.5, 5); return `<b${p > S.prof.mean ? " data-acima" : ""}>★ ${fmt1(p)}</b>`; })()}prevista</span>${avg ? `<span title="Média de ${avg.n} ${avg.n === 1 ? "fonte" : "fontes"}, de 0 a 10"><strong>${fmt1(avg.v)}</strong>nota média</span>` : ""}</div>
+      </div>
+      ${meta ? `<p class="cq-meta">${esc(meta)}</p>` : ""}
+      <div class="cq-notas">${ratesHTML(c)}</div>
+      ${flags.length ? `<div class="cq-etiquetas">${flags.join("")}</div>` : ""}
+      ${why}
+      ${ft?.ov ? `<details class="cq-sinopse"><summary>Sinopse${ft.cast.length ? " e elenco" : ""}</summary><p>${esc(ft.ov)}</p>${ft.cast.length ? `<p class="pequeno">Com ${esc(listPt(ft.cast.slice(0, 4).map(p => p[1])))}.</p>` : ""}</details>` : ""}
+      <div class="linha cq-acoes">
+        <a class="botao" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener">${ico("external-link")} Abrir no Letterboxd</a>
+        <button type="button" class="botao botao-terciario" data-fb="visto" data-id="${c.id}">${ico("eye")} Já vi</button>
+        <button type="button" class="botao botao-terciario" data-fb="mais" data-id="${c.id}" aria-pressed="${S.feedback.mais.includes(c.id)}">${ico("thumb-up")} Mais assim</button>
+        <button type="button" class="botao botao-terciario" data-fb="nao" data-id="${c.id}">${ico(hid ? "eye" : "thumb-down")} ${hid ? "Mostrar de novo" : "Não me interessa"}</button>
+      </div>
+    </div></article>`;
+}
+function refreshCard(id){
+  const c = R0().cmap.get(id); if(!c) return;
+  c.avg = avgOf(c);
+  $$(`.cq-filme[data-id="${id}"]`).forEach(el => {
+    const open = el.querySelector("details")?.open;
+    el.outerHTML = card(c);
+    if(open) $$(`.cq-filme[data-id="${id}"] details`).forEach(x => x.open = true);
+  });
+}
+function renderSpot(){
+  const R = R0(), c = R.spot ? R.cmap.get(R.spot) : null;
+  $("#spot").innerHTML = c ? `<div class="cq-sorteio"><div class="cq-sorteio-topo"><h2>Sorteado entre as melhores sugestões</h2><div class="linha"><button type="button" class="botao" data-act="again">${ico("dice-5")} Sortear outro</button><button type="button" class="botao botao-terciario" data-act="closespot">Fechar sorteio</button></div></div>${card(c)}</div>` : "";
+}
+function renderFranquia(){
+  const F = S.motor?.franquia || [], box = $("#franquia");
+  if(S.mode === "user" || !F.length){ box.innerHTML = ""; return; }
+  const itens = F.filter(c => !S.hidden.has(c.id)).slice(0, 12);
+  box.innerHTML = `<details class="cq-franquia"><summary><h2>Continue a franquia</h2><span class="aba-contagem">${F.length}</span></summary>
+    <p class="pequeno texto-2">Sequências e derivados de coleções que você já começou. A previsão usa as suas notas daquela coleção e a qualidade do próprio filme.</p>
+    <div class="grade-auto grade-midia">${itens.map(c => `<a class="cartao-midia" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener" title="${esc(c.t)}"><div class="cartao-midia-capa">${c.p ? `<img src="${IMG}w342${c.p}" alt="" loading="lazy">` : ""}<span class="cartao-midia-nota">${ico("star")} ${fmt1(clamp(c.predFranquia / 2, 0.5, 5))}</span></div><span class="cartao-midia-titulo">${esc(c.t)}</span><span class="cartao-midia-meta">${c.y || ""}${c.daFranquia?.length ? ` · você viu ${esc(c.daFranquia[0])}` : ""}</span></a>`).join("")}</div></details>`;
+}
+function renderResults(){
+  const R = R0(), L = R.list, box = $("#r-list");
+  box.removeAttribute("aria-busy");
+  renderRsub(); renderSpot(); renderFranquia();
+  const vazio = (ic, a, b) => `<div class="vazio">${ico(ic)}<strong>${a}</strong><span class="pequeno">${b}</span></div>`;
+  if(!R.cands.length) box.innerHTML = vazio("star", "Nenhuma recomendação ainda", "As recomendações saem das suas notas, curtidas e favoritos. Confira se a exportação tem o ratings.csv e envie de novo.");
+  else if(!L.length) box.innerHTML = `<div class="vazio">${ico("filter-off")}<strong>Nada passou pelos filtros</strong><span class="pequeno">Afrouxe os gêneros, a época ou a nota média mínima.</span><button type="button" class="botao botao-primario" data-act="reset">${ico("filter-off")} Limpar filtros</button></div>`;
+  else box.innerHTML = L.slice(0, R.shown).map(c => card(c)).join("");
+  $("#more").hidden = L.length <= R.shown;
+  enrichVisible();
+}
+function skeleton(){
+  const one = `<div class="painel cq-esqueleto" aria-hidden="true"><span class="esqueleto esqueleto-capa"></span><div class="pilha"><span class="esqueleto esqueleto-texto" style="width:55%"></span><span class="esqueleto esqueleto-texto" style="width:35%"></span><span class="esqueleto esqueleto-texto" style="width:80%"></span><span class="esqueleto esqueleto-texto" style="width:65%"></span></div></div>`;
+  const box = $("#r-list"); box.setAttribute("aria-busy", "true"); box.innerHTML = one.repeat(3);
+}
+/* ---------- barra lateral ---------- */
+function renderGenres(){
+  $("#f-genres").innerHTML = GEN.filter(([id]) => id !== 10770).map(([id, n]) => {
+    const v = S.F.genres[id] || 0, est = v === 1 ? "incluir" : v === -1 ? "excluir" : "";
+    const ic = v === 1 ? `${ico("check")}` : v === -1 ? `${ico("ban")}` : "";
+    return `<button type="button" class="botao cq-chip" data-g="${id}" data-estado="${est}" aria-label="${n}${v === 1 ? ", exigido" : v === -1 ? ", excluído" : ""}">${ic}${n}</button>`;
+  }).join("");
+}
+function renderDecades(){
+  $("#f-decades").innerHTML = DECADES.map(([a, b, l]) => {
+    const on = (a ? +S.F.yFrom === a : !S.F.yFrom) && +S.F.yTo === b;
+    return `<button type="button" class="botao cq-chip" data-dec="${a}-${b}" data-estado="${on ? "incluir" : ""}" aria-pressed="${on}">${on ? `${ico("check")}` : ""}${l}</button>`;
+  }).join("");
+}
+function renderLangs(){
+  const cnt = {};
+  (R0().cands || []).forEach(c => { if(c.l) cnt[c.l] = (cnt[c.l] || 0) + 1; });
+  const langs = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+  if(S.F.lang && !cnt[S.F.lang]) langs.push([S.F.lang, 0]);
+  $("#f-lang").innerHTML = `<option value="">Qualquer</option>` + langs.map(([l, n]) => `<option value="${esc(l)}">${esc(langName(l))} (${n})</option>`).join("");
+  $("#f-lang").value = S.F.lang;
+}
+function syncFilters(){
+  $$("#side [data-f]").forEach(el => { const v = S.F[el.dataset.f]; if(el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; });
+  $$("#side [data-crit]").forEach(el => el.checked = S.F.crit[el.dataset.crit] !== false);
+  $("#sec-content").hidden = S.mode === "user";
+  $("#opt-unrel").hidden = S.mode === "user";
+  renderGenres(); renderDecades();
+}
+let bt = null, ft = null;
+$("#side").addEventListener("input", ev => {
+  const el = ev.target;
+  if(el.dataset.crit){
+    S.F.crit[el.dataset.crit] = el.checked;
+    clearTimeout(bt); bt = setTimeout(refazerMotor, 300);
+    return;
+  }
+  if(!el.dataset.f) return;
+  const k = el.dataset.f;
+  let v = el.type === "checkbox" ? el.checked : el.value;
+  if(NUMF.has(k)) v = v === "" ? "" : +v;
+  S.F[k] = v;
+  if(k === "yFrom" || k === "yTo") renderDecades();
+  clearTimeout(ft); ft = setTimeout(() => applyFilters(), ["q","yFrom","yTo"].includes(k) ? 250 : 0);
+});
+$("#side").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if(!b) return;
+  const F = S.F;
+  if(b.dataset.g){
+    const id = b.dataset.g, cur = F.genres[id] || 0, v = cur === 0 ? 1 : cur === 1 ? -1 : 0;
+    if(v) F.genres[id] = v; else delete F.genres[id];
+    renderGenres(); applyFilters();
+  }else if(b.dataset.dec){
+    const [a, z] = b.dataset.dec.split("-").map(Number);
+    const on = b.classList.contains("on");
+    F.yFrom = on || !a ? "" : a; F.yTo = on ? "" : z;
+    $('[data-f="yFrom"]').value = F.yFrom; $('[data-f="yTo"]').value = F.yTo;
+    renderDecades(); applyFilters();
+  }
+});
+$("#resetF").onclick = () => {
+  const d = defF(), keepK = ["crit"];
+  keepK.forEach(k => d[k] = S.F[k]);
+  S.F = d; syncFilters(); applyFilters();
+};
+$("#openSide").onclick = () => { document.body.dataset.filtrosAbertos = ""; };
+$("#closeSide").onclick = $("#scrim").onclick = () => { delete document.body.dataset.filtrosAbertos; };
+document.addEventListener("keydown", ev => { if(ev.key === "Escape") delete document.body.dataset.filtrosAbertos; });
+$("#more").onclick = () => { R0().shown += 30; renderResults(); };
+
+function surprise(){
+  const R = R0(), top = R.list.slice(0, 25).filter(c => c.id !== R.spot);
+  if(!top.length) return;
+  R.spot = top[Math.floor(Math.random() * top.length)].id;
+  renderSpot(); enrichVisible();
+  $("#spot").scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
+}
+$("#surprise").onclick = surprise;
+$("#v-recs").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if(!b) return;
+  const R = R0();
+  if(b.dataset.fb){
+    const id = +b.dataset.id, fb = S.feedback;
+    if(b.dataset.fb === "visto"){ S.vistoId = id; $("#dlg-visto-nota").value = ""; OpenDesign.abrirDialogo("dlg-visto"); return; }
+    if(b.dataset.fb === "mais"){
+      const i = fb.mais.indexOf(id);
+      feedback("mais", id, i < 0).catch(fail);
+      OpenDesign.toast({texto: i >= 0 ? "Tirado das referências." : "Vai servir de referência nas próximas recomendações.", acao: {rotulo: "Recalcular agora", ao: refazerMotor}});
+      b.setAttribute("aria-pressed", String(i < 0));
+      return;
+    }
+    if(b.dataset.fb === "nao"){
+      const i = fb.nao.indexOf(id);
+      if(i >= 0){ fb.nao.splice(i, 1); S.hidden.delete(id); } else { fb.nao.push(id); S.hidden.add(id); }
+      feedback("nao", id, i < 0).catch(fail);
+      if(b.closest("#spot")) R.spot = null;
+      applyFilters(true);
+      if(i < 0) OpenDesign.toast({texto: "Não vai mais aparecer. Os temas e pessoas dele pesam um pouco menos.", acao: {rotulo: "Desfazer", ao: () => { S.hidden.delete(id); feedback("nao", id, false).then(() => applyFilters(true)).catch(fail); }}});
+      return;
+    }
+  }else if(b.dataset.act === "again") surprise();
+  else if(b.dataset.act === "closespot"){ R.spot = null; renderSpot(); }
+  else if(b.dataset.act === "reset") $("#resetF").click();
+});
+
+/* ---------- arquivos, tema, rotas ---------- */
+async function takeFiles(files){ if(!files || !files.length) return; try{ await importFiles([...files]); }catch(e){ fail(e); } }
+$("#in-file").onchange = ev => { const f = [...ev.target.files]; ev.target.value = ""; takeFiles(f); };
+
+const TXT = {
+  user:["Por usuários", "Filmes que o TMDB recomenda a partir de vários dos filmes de que você gostou. O que vem dos filmes de que você não gostou perde pontos."],
+  content:["Por conteúdo", "Sua nota prevista: a qualidade pública, calibrada pelas suas notas, mais o que você costuma gostar em autoria, elenco, temas e gêneros. Pessoas com poucos filmes pesam pouco."],
+  geral:["Geral", "Junta as duas: a nota prevista por conteúdo e um pouco do que quem viu os seus filmes também viu."]
+};
+const MODO = {usuarios:"user", conteudo:"content", geral:"geral"};
+function go(v){ if(location.hash === "#" + v) route(); else location.hash = "#" + v; }
+function route(){
+  let v = location.hash.slice(1) || "perfil";
+  if(!["perfil","usuarios","conteudo","geral","ajustes"].includes(v)) v = "perfil";
+  if(MODO[v] && !S.data) v = "perfil";
+  delete document.body.dataset.filtrosAbertos;
+  $("#v-perfil").hidden = v !== "perfil";
+  $("#v-recs").hidden = !MODO[v];
+  $("#v-ajustes").hidden = v !== "ajustes";
+  $$(".topo-site .aba").forEach(a => {
+    a.dataset.v === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    const off = !S.data && !!MODO[a.dataset.v];
+    off ? a.setAttribute("aria-disabled", "true") : a.removeAttribute("aria-disabled");
+  });
+  window.scrollTo(0, 0);
+  if(v === "perfil"){ S.data ? renderProfile() : renderUpload(); return; }
+  if(v === "ajustes"){ renderAjustes(); return; }
+  S.mode = MODO[v];
+  const R = R0();
+  $("#r-title").textContent = TXT[S.mode][0];
+  $("#r-lead").textContent = TXT[S.mode][1];
+  syncFilters();
+  if(R.cands){ renderLangs(); applyFilters(true); }
+  else{ skeleton(); $("#rsub").textContent = ""; $("#spot").innerHTML = ""; $("#franquia").innerHTML = ""; $("#more").hidden = true; garantirMotor(); }
+}
+const fecharConfig = () => { $("#config").hidden = true; $('[data-od-alternar="config"]').setAttribute("aria-expanded", "false"); };
+$("#cfg-import").onclick = () => { fecharConfig(); $("#in-file").click(); };
+$("#cfg-limpar").onclick = () => { fecharConfig(); OpenDesign.abrirDialogo("dlg-limpar"); };
+$("#dlg-confirmar").onclick = () => {
+  OpenDesign.fecharDialogo("dlg-limpar");
+  const u = S.data?.user;
+  (u ? api("perfil?usuario=" + encodeURIComponent(u), {method:"DELETE"}) : Promise.resolve()).catch(fail);
+  localStorage.removeItem(USUARIO_CHAVE);
+  S.data = null; S.prof = null; S.motor = null; S.R = {user:newR(), content:newR(), geral:newR()};
+  go("perfil");
+};
+/* ---------- ajustes do recomendador ---------- */
+const FMT_AJ = {alfa: v => fmt1(v), qualidade: v => fmt1(v) + "×", bonus: v => fmt1(v) + "×", lambda: v => String(Math.round(v * 100)) + "%", exploracao: v => `${Math.round(20 * v * 2 / 3) + Math.round(20 * v / 3)} de 20`, obscuridade: v => v ? `percentil ${v}` : "desligado"};
+function renderAjustes(){
+  if(!S.ajustes) S.ajustes = lerAjustes();
+  const A = S.ajustes;
+  $$("#v-ajustes [data-aj]").forEach(el => {
+    const k = el.dataset.aj;
+    if(el.type === "checkbox") el.checked = !!A[k];
+    else if(el.type === "radio") el.checked = el.value === A[k];
+    else { el.value = A[k]; const o = $(`#aj-${k}-v`); if(o) o.textContent = FMT_AJ[k](A[k]); }
+  });
+  const fb = S.data ? (S.feedback || lerFeedback()) : null;
+  $("#aj-fb-resumo").textContent = fb ? `${Object.keys(fb.visto).length} marcados como vistos, ${fb.mais.length} "mais assim", ${fb.nao.length} "não me interessa".` : "Importe um perfil para usar.";
+  $("#aj-avaliar").disabled = !S.data;
+  OpenDesign.atualizarDeslizantes($("#v-ajustes"));
+  renderAvaliacoes();
+}
+function renderAvaliacoes(){
+  const H = JSON.parse(localStorage.getItem("rc-filmes-avaliacoes") || "[]");
+  if(!H.length){ $("#aj-resultados").innerHTML = ""; return; }
+  const abas = [["content", "Conteúdo"], ["user", "Usuários"], ["geral", "Geral"]];
+  const linhas = H.slice(0, 4).map(r => `<tr><td>${new Date(r.quando).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"})}<br><span class="pequeno texto-2">λ ${fmt1(r.ajustes.lambda)}, α ${fmt1(r.ajustes.alfa)}, bônus ${fmt1(r.ajustes.bonus)}</span></td>${abas.map(([k]) => `<td class="numero">${r[k].watchlist}/${r.watchlistTotal}</td><td class="numero">${r[k].holdoutTop50}/${r.holdoutTotal}<br><span class="pequeno texto-2">posição ${r[k].holdoutPosicaoMedia ?? "n/d"}</span></td><td class="numero">${r[k].diretores}</td>`).join("")}</tr>`).join("");
+  $("#aj-resultados").innerHTML = `<div class="tabela-envolucro cq-avaliacao"><table class="tabela"><thead><tr><th rowspan="2">Medição</th>${abas.map(([, n]) => `<th colspan="3">${n}</th>`).join("")}</tr><tr>${abas.map(() => `<th class="numero">Watchlist no top 50</th><th class="numero">Escondidos no top 50</th><th class="numero">Diretores no top 20</th>`).join("")}</tr></thead><tbody>${linhas}</tbody></table></div>
+    <p class="ajuda">Watchlist: quantos dos filmes que você quer ver aparecem entre os 50 primeiros. Escondidos: 15% dos filmes com nota 4 ou mais (ou curtidos) saem do perfil de propósito, e conta quantos o recomendador reencontra. As 4 medições mais recentes, para comparar ajustes.</p>`;
+}
+$("#v-ajustes").addEventListener("input", ev => {
+  const el = ev.target, k = el.dataset.aj; if(!k) return;
+  const A = S.ajustes;
+  A[k] = el.type === "checkbox" ? el.checked : el.type === "radio" ? el.value : +el.value;
+  const o = $(`#aj-${k}-v`); if(o) o.textContent = FMT_AJ[k](A[k]);
+  gravarAjustes(A);
+  if(S.data){ S.motor = null; S.R = {user:newR(), content:newR(), geral:newR()}; }
+});
+$("#aj-padrao").onclick = () => { S.ajustes = {...AJUSTES_PADRAO}; gravarAjustes(S.ajustes); if(S.data){ S.motor = null; S.R = {user:newR(), content:newR(), geral:newR()}; } renderAjustes(); OpenDesign.toast({texto: "Ajustes de volta ao padrão."}); };
+$("#aj-fb-limpar").onclick = async () => {
+  if(!S.data) return;
+  try{ await api("feedback?usuario=" + encodeURIComponent(S.data.user), {method:"DELETE"}); }catch(e){ fail(e); return; }
+  S.feedback = {visto:{}, mais:[], nao:[]}; S.hidden = new Set();
+  await recarregarPerfil(); S.motor = null; S.R = {user:newR(), content:newR(), geral:newR()}; renderAjustes();
+  OpenDesign.toast({texto: "Feedback apagado."});
+};
+$("#aj-avaliar").onclick = async () => {
+  const b = $("#aj-avaliar"); b.disabled = true; b.setAttribute("aria-busy", "true");
+  try{
+    const {tarefa} = await postar("avaliar", {usuario:S.data.user, ajustes:S.ajustes});
+    const res = await esperarTarefa(tarefa, (m, p) => busy("Avaliação: " + m, p));
+    const hist = JSON.parse(localStorage.getItem("rc-filmes-avaliacoes") || "[]");
+    hist.unshift(res); localStorage.setItem("rc-filmes-avaliacoes", JSON.stringify(hist.slice(0, 8)));
+    unbusy(); renderAvaliacoes();
+  }
+  catch(e){ fail(e); }
+  finally{ b.disabled = false; b.removeAttribute("aria-busy"); }
+};
+$("#dlg-visto-ok").onclick = async () => {
+  const id = S.vistoId, nota = +$("#dlg-visto-nota").value || null;
+  OpenDesign.fecharDialogo("dlg-visto");
+  S.hidden.add(id); applyFilters(true);
+  try{ await feedback("visto", id, true, nota); await recarregarPerfil(); }catch(e){ fail(e); }
+  OpenDesign.toast({texto: nota ? "Nota guardada. Ela entra nas próximas recomendações." : "Tirado das recomendações.", acao: {rotulo: "Recalcular agora", ao: refazerMotor}});
+};
+document.addEventListener("click", ev => { if(ev.target.closest && ev.target.closest("[data-fecha-config]")) fecharConfig(); });
+
+window.addEventListener("hashchange", route);
+(async () => {
+  try{
+    CONFIG = await api("config");
+    AJUSTES_PADRAO = CONFIG.ajustesPadrao;
+    const u = localStorage.getItem(USUARIO_CHAVE);
+    if(u) await carregarPerfil(u).catch(e => { localStorage.removeItem(USUARIO_CHAVE); unbusy(); });
+  }catch(e){ fail(e); }
+  route();
+})();
+</script>
+</body>
+</html>

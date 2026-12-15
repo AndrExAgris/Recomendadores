@@ -24,10 +24,9 @@ test('contrato do adaptador cobra as funções obrigatórias', () => {
   assert.deepEqual(validarAdaptador({ ...completo, continuacoes: fn }), []);
 });
 
-test('motor vazio devolve perfil vazio e tira o que o usuário já tem', () => {
-  const r = recomendar({ midia: 'filmes', registros: [{ obra: 1 }], candidatos: [{ id: 1 }, { id: 2 }] });
-  assert.deepEqual(r.perfil, { midia: 'filmes', generos: {}, tags: {}, criadores: {} });
-  assert.deepEqual(r.recomendacoes.map((x) => x.obra.id), [2]);
+test('motor tira o que o usuário já tem', () => {
+  const r = recomendar({ registros: [{ obra: 1 }], candidatos: [{ id: 1 }, { id: 2 }] });
+  assert.deepEqual(r.recomendacoes.map((x) => x.id), [2]);
 });
 
 test('banco cria o esquema e o cache respeita a validade', () => {

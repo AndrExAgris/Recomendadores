@@ -1,5 +1,5 @@
 /**
- * As mídias do projeto e os adaptadores prontos. Cada adaptador entra na fase dele do plano
+ * As mídias do projeto e os adaptadores prontos. Cada adaptador entra na sua fase do plano
  * (3 filmes, 4 mangás e animes, 5 jogos, 6 livros); até lá a mídia aparece na página como "em breve".
  */
 import { validarAdaptador } from './contrato.js';
@@ -11,7 +11,7 @@ export const MIDIAS_PAGINA = Object.freeze([
   { id: 'livros', nome: 'Livros', descricao: 'A partir da estante do Skoob, com Open Library e Wikidata.', icone: 'book-2', cor: 'copper', fase: 6, chaves: [] },
 ]);
 
-/** id da mídia da página → adaptador. Vazio no esqueleto. */
+/** id da mídia da página → adaptador (conferido pelo contrato). */
 export const ADAPTADORES = {};
 
 export function registrarAdaptador(idMidia, adaptador) {
