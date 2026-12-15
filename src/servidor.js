@@ -10,6 +10,8 @@ import { config, chavesConfiguradas } from './config.js';
 import { banco } from './banco.js';
 import { rotasFilmes } from './rotas/filmes.js';
 import { rotasAnimes } from './rotas/animes.js';
+import { rotasJogos } from './rotas/jogos.js';
+import { rotasLivros } from './rotas/livros.js';
 import { lerTarefa } from './util/tarefas.js';
 import { ADAPTADORES, MIDIAS_PAGINA } from './adaptadores/index.js';
 import { contarSessoes } from './sessoes.js';
@@ -52,7 +54,7 @@ const ROTAS = {
 };
 
 export function montarRotas(db) {
-  Object.assign(ROTAS, rotasFilmes(db), rotasAnimes(db));
+  Object.assign(ROTAS, rotasFilmes(db), rotasAnimes(db), rotasJogos(db), rotasLivros(db));
 }
 
 /* Páginas que reusam o HTML de outra: a de mangás é a mesma dos animes (ela vê o tipo pelo endereço). */

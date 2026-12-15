@@ -666,6 +666,7 @@ function renderProfile(){
   const best = t => [...P[t].values()].filter(e => e.n >= 1).sort((a, b) => b.bay - a.bay || b.n - a.n).slice(0, 10);
   const dirs = favs("dir"), acts = favs("cast"), bdirs = best("dir"), bacts = best("cast");
   const tops = rated.filter(f => S.feat.get(f.id)?.p).sort((a, b) => b.r - a.r || (b.fav - a.fav) || (b.l - a.l) || (b.d || "").localeCompare(a.d || "")).slice(0, 16);
+  const semNota = S.hist.obras.filter(f => !f.r && !f.doFeedback).sort((a, b) => (b.est ?? -1) - (a.est ?? -1));
   const unres = films.filter(f => !f.id);
   const hl = v => (Math.floor(v) || "") + (v % 1 ? "½" : "");
   const met = (ic, rot, val) => `<div class="metrica"><span class="metrica-rotulo">${ico(ic)} ${rot}</span><span class="metrica-valor">${val}</span></div>`;
@@ -707,6 +708,7 @@ function renderProfile(){
     ${tops.length ? `<section style="margin-bottom: var(--e-6)"><h2 style="margin-bottom: var(--e-4)">Suas maiores notas</h2><div class="grade-auto grade-midia">
       ${tops.map(f => { const ft = S.feat.get(f.id); return `<a class="cartao-midia" href="https://letterboxd.com/tmdb/${f.id}/" target="_blank" rel="noopener" title="${esc(ft.t || f.n)}"><div class="cartao-midia-capa"><img src="${IMG}w342${ft.p}" alt="" loading="lazy"><span class="cartao-midia-nota cq-nota-capa">${ico("star")} ${fmt1(f.r)}</span></div><span class="cartao-midia-titulo">${esc(ft.t || f.n)}</span><span class="cartao-midia-meta">${ft.y || ""}${f.fav ? " · favorito" : f.l ? " · curtido" : ""}${f.juntos ? " · com a coletânea" : ""}</span></a>`; }).join("")}
     </div></section>` : ""}
+    ${semNota.length ? `<details class="cq-faltando"><summary>${semNota.length} ${semNota.length > 1 ? "filmes sem nota usam uma nota estimada" : "filme sem nota usa uma nota estimada"}</summary><p class="pequeno texto-2">A nota pública do TMDB, corrigida pela diferença média entre as suas notas e as do público. Sem votos suficientes (menos de 50), o filme não pesa no seu gosto.</p><ul>${semNota.slice(0, 400).map(f => `<li>${esc(S.feat.get(f.id)?.t || f.n)}${f.y ? ` (${f.y})` : ""}: ${f.est != null ? `${ico("star")} ${fmt1(f.est)} estimada` : "sem estimativa"}</li>`).join("")}</ul></details>` : ""}
     ${unres.length ? `<details class="cq-faltando"><summary>${unres.length} ${unres.length > 1 ? "filmes não foram encontrados no TMDB e ficaram de fora" : "filme não foi encontrado no TMDB e ficou de fora"}</summary><ul>${unres.slice(0, 200).map(f => `<li>${esc(f.n)}${f.y ? ` (${f.y})` : ""}</li>`).join("")}</ul></details>` : ""}`;
   $("#swap").onclick = () => $("#in-file").click();
   ajustarGeneros();

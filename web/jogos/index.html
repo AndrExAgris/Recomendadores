@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR" data-familia="orange" data-superficie="padrao" data-od-toque="afunda" data-densidade="equilibrada" data-od-chave="recomendadores">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Jogos · Recomendadores</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+  <!-- Open Design (github.com/AndrExAgris/OpenDesign): cópia em ../open-design/, feita pelo instalador de lá (não editar; versão em OPEN-DESIGN-VERSAO) -->
+  <link rel="stylesheet" href="../open-design/tokens/tokens.css">
+  <link rel="stylesheet" href="../open-design/componentes/open-design.css">
+  <script src="../open-design/componentes/open-design.js"></script>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="pular-conteudo botao" href="#conteudo">Ir para o conteúdo</a>
+
+<div class="topo-site">
+  <header class="barra-superior">
+    <a class="botao botao-terciario botao-icone rs-voltar" href="../" aria-label="Voltar aos Recomendadores" title="Voltar aos Recomendadores"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></a><div class="contexto"><a class="marca" href="#perfil" data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -8.173a5 5 0 0 1 4.904 -4.019h3.4"/><path d="M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925 -2.023l-1.6 -8.232"/><path d="M8 9v2"/><path d="M7 10h2"/><path d="M14 10h2"/></svg> Jogos</a></div>
+    <button class="botao botao-terciario botao-icone" type="button" data-od-alternar="config" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg></button>
+  </header>
+  <nav class="abas" aria-label="Principal">
+    <a class="aba" data-od-navega href="#perfil" data-vista="perfil"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg> Perfil</a>
+    <a class="aba" data-od-navega href="#recomendacoes" data-vista="recomendacoes"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21l15 -15l-3 -3l-15 15l3 3"/><path d="M15 6l3 3"/><path d="M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"/><path d="M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"/></svg> Recomendações</a>
+    <a class="aba" data-od-navega href="#continuacoes" data-vista="continuacoes"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14"/><path d="M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14"/><path d="M5 8h4"/><path d="M9 16h4"/><path d="M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041"/><path d="M14 9l4 -1"/><path d="M16 16l3.923 -.98"/></svg> Continuações</a>
+  </nav>
+  <div class="flutuante menu-configuracoes" id="config" data-od-painel data-od-telas role="dialog" aria-label="Configurações" hidden>
+    <div class="config-cabecalho"><button class="botao botao-terciario botao-icone" type="button" data-od-voltar data-od-voltar-auto hidden aria-label="Voltar" title="Voltar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></button><h2 data-od-titulo-tela>Configurações</h2></div>
+    <div data-od-tela="cfg-inicio" data-od-titulo="Configurações">
+      <div class="lista-config" data-od-linha-aparencia="cfg-aparencia"></div>
+      <div class="config-grupo"><span class="rotulo">Recomendações</span>
+        <div class="lista-config">
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="c-qtd">Quantidade</span></span>
+            <div class="segmentado" role="radiogroup" aria-labelledby="c-qtd"><label><input type="radio" name="qtd" value="24"><span>24</span></label><label><input type="radio" name="qtd" value="48"><span>48</span></label><label><input type="radio" name="qtd" value="96"><span>96</span></label></div></div>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="c-analise">Jogos analisados</span><span class="linha-descricao">Quantos candidatos são comparados com o seu gosto antes de escolher os melhores.</span></span>
+            <div class="segmentado" role="radiogroup" aria-labelledby="c-analise"><label><input type="radio" name="analise" value="100"><span>100</span></label><label><input type="radio" name="analise" value="250"><span>250</span></label><label><input type="radio" name="analise" value="500"><span>500</span></label></div></div>
+        </div>
+      </div>
+      <div class="config-grupo"><span class="rotulo">Dados</span>
+        <div class="lista-config">
+          <button class="linha-config" type="button" id="botao-familia"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1"/><path d="M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M17 10h2a2 2 0 0 1 2 2v1"/><path d="M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M3 13v-1a2 2 0 0 1 2 -2h2"/></svg><span class="linha-texto"><span class="linha-titulo">Jogos do Steam Family</span><span class="linha-descricao">Emprestados que você jogou há mais de duas semanas</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></button>
+          <button class="linha-config" type="button" id="botao-esquecer"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4c.348 0 .686 .045 1.009 .128"/><path d="M16 19h6"/></svg><span class="linha-texto"><span class="linha-titulo">Esquecer último perfil</span><span class="linha-descricao">Limpa o campo do perfil que fica preenchido ao abrir</span></span></button>
+        </div>
+      </div>
+    </div>
+    <div data-od-tela="cfg-aparencia" data-od-titulo="Aparência" data-od-aparencia hidden></div>
+  </div>
+</div>
+
+<main id="conteudo" class="conteudo rs-principal">
+
+  <!-- =========================== PERFIL =========================== -->
+  <section id="vista-perfil" data-vista-painel="perfil">
+    <div class="cabecalho-secao">
+      <h1>Perfil</h1>
+      <p>Sua biblioteca da Steam lida pelo tempo de jogo e pelas conquistas, com uma estimativa de quanto você gostou de cada jogo.</p>
+    </div>
+
+    <div class="aviso" data-tipo="aviso" id="alerta-chave" hidden>
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/><path d="M12 16h.01"/></svg>
+      <div>
+        <p class="aviso-titulo">Falta a chave da API da Steam no servidor</p>
+        <p>Peça a chave em <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a>, ponha no <code>.env</code> do servidor como <code>STEAM_API_KEY</code> e reinicie o container (<code>make restart</code>). O README explica.</p>
+      </div>
+    </div>
+
+    <div class="linha rs-linha-campos" id="entrada-perfil">
+      <div class="campo rs-cresce">
+        <label class="rotulo" for="campo-perfil">Perfil da Steam</label>
+        <input class="entrada" id="campo-perfil" autocomplete="off" spellcheck="false" placeholder="steamcommunity.com/id/seunome">
+        <span class="ajuda">Link do perfil, nome personalizado ou SteamID64. O perfil e os detalhes de jogos precisam estar públicos.</span>
+      </div>
+      <button class="botao botao-primario" type="button" id="botao-carregar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></svg> Carregar perfil</button>
+    </div>
+
+    <div id="progresso-perfil" class="rs-progresso" hidden></div>
+    <div id="erro-perfil" hidden></div>
+
+    <div id="conteudo-perfil" hidden>
+      <div class="rs-cabeca-perfil">
+        <img id="perfil-avatar" class="rs-avatar" alt="">
+        <div class="pilha" style="--espaco: var(--e-1)">
+          <h2 id="perfil-nome" class="rs-nome"></h2>
+          <a id="perfil-link" class="pequeno" target="_blank" rel="noopener">Abrir perfil na Steam</a>
+        </div>
+        <button class="botao empurra" type="button" id="botao-atualizar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg> Atualizar dados</button>
+      </div>
+
+      <div id="aviso-fase2" class="rs-progresso" hidden></div>
+      <div class="grade-auto rs-metricas" id="perfil-metricas"></div>
+
+      <div class="abas" role="tablist" aria-label="Partes do perfil">
+        <button class="aba" role="tab" id="aba-jogados" aria-controls="painel-jogados" aria-selected="true">Mais jogados</button>
+        <button class="aba" role="tab" id="aba-gosto" aria-controls="painel-gosto" aria-selected="false" tabindex="-1">Gosto estimado</button>
+        <button class="aba" role="tab" id="aba-quase" aria-controls="painel-quase" aria-selected="false" tabindex="-1">Quase completos <span class="aba-contagem" id="contagem-quase"></span></button>
+        <button class="aba" role="tab" id="aba-nunca" aria-controls="painel-nunca" aria-selected="false" tabindex="-1">Nunca jogados <span class="aba-contagem" id="contagem-nunca"></span></button>
+        <button class="aba" role="tab" id="aba-tags" aria-controls="painel-tags" aria-selected="false" tabindex="-1">Tags</button>
+      </div>
+      <div class="rs-painel" role="tabpanel" id="painel-jogados" aria-labelledby="aba-jogados"></div>
+      <div class="rs-painel" role="tabpanel" id="painel-gosto" aria-labelledby="aba-gosto" hidden></div>
+      <div class="rs-painel" role="tabpanel" id="painel-quase" aria-labelledby="aba-quase" hidden></div>
+      <div class="rs-painel" role="tabpanel" id="painel-nunca" aria-labelledby="aba-nunca" hidden></div>
+      <div class="rs-painel" role="tabpanel" id="painel-tags" aria-labelledby="aba-tags" hidden></div>
+    </div>
+  </section>
+
+  <!-- ======================== RECOMENDAÇÕES ======================== -->
+  <section id="vista-recomendacoes" data-vista-painel="recomendacoes" hidden>
+    <div class="cabecalho-secao">
+      <h1>Recomendações</h1>
+      <p>Jogos que você não tem, com as tags dos jogos que você mais aproveitou, pesados pela nota das avaliações.</p>
+    </div>
+
+    <div class="vazio" id="recs-sem-perfil">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h1.5"/><path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M20.2 20.2l1.8 1.8"/></svg>
+      <strong>Nenhum perfil carregado</strong>
+      <span class="pequeno">Carregue um perfil da Steam e as recomendações saem dele.</span>
+      <a class="botao botao-primario" href="#perfil" style="margin-top: var(--e-2)"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg> Ir para o perfil</a>
+    </div>
+
+    <div class="rs-layout" id="recs-com-perfil" hidden>
+      <aside class="painel rs-filtros pilha" aria-label="Filtros">
+        <div class="campo">
+          <span class="rotulo" id="r-pop">Popularidade</span>
+          <span class="ajuda">Jogos famosos tendem a subir só por serem famosos. Equilibrado tira metade dessa vantagem; Menos conhecidos tira toda.</span>
+          <div class="segmentado segmentado-coluna" role="radiogroup" aria-labelledby="r-pop">
+            <label><input type="radio" name="pop" value="conhecidos"><span>Mais conhecidos</span></label>
+            <label><input type="radio" name="pop" value="equilibrado" checked><span>Equilibrado</span></label>
+            <label><input type="radio" name="pop" value="menos"><span>Menos conhecidos</span></label>
+          </div>
+        </div>
+        <div class="campo">
+          <label class="rotulo" for="filtro-positivas">Avaliações positivas</label>
+          <select class="selecao" id="filtro-positivas">
+            <option value="0">Qualquer</option>
+            <option value="0.7">70% ou mais</option>
+            <option value="0.8" selected>80% ou mais</option>
+            <option value="0.9">90% ou mais</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label class="rotulo" for="filtro-minimo">Mínimo de avaliações</label>
+          <select class="selecao" id="filtro-minimo">
+            <option value="50">50</option>
+            <option value="200" selected>200</option>
+            <option value="1000">1.000</option>
+            <option value="5000">5.000</option>
+          </select>
+        </div>
+      </aside>
+
+      <div class="pilha">
+        <div id="recs-espera" hidden></div>
+        <div class="linha">
+          <div class="abas" role="tablist" aria-label="Lista de recomendações">
+            <button class="aba" role="tab" id="aba-recs" aria-controls="painel-recs" aria-selected="true">Para você <span class="aba-contagem" id="contagem-recs"></span></button>
+            <button class="aba" role="tab" id="aba-desejos" aria-controls="painel-desejos" aria-selected="false" tabindex="-1">Da lista de desejos <span class="aba-contagem" id="contagem-desejos"></span></button>
+          </div>
+        </div>
+        <div id="progresso-recs" class="rs-progresso" hidden></div>
+        <div id="erro-recs" hidden></div>
+        <div role="tabpanel" id="painel-recs" aria-labelledby="aba-recs"></div>
+        <div role="tabpanel" id="painel-desejos" aria-labelledby="aba-desejos" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== CONTINUAÇÕES ======================== -->
+  <section id="vista-continuacoes" data-vista-painel="continuacoes" hidden>
+    <div class="cabecalho-secao">
+      <h1>Continuações</h1>
+      <p>Jogos das séries que você jogou e que ainda não estão na sua biblioteca, pelo Wikidata. Cada um diz depois de qual jogo seu ele vem.</p>
+    </div>
+    <div id="progresso-cont" class="rs-progresso" hidden></div>
+    <div id="erro-cont" hidden></div>
+    <div id="painel-cont"></div>
+  </section>
+
+</main>
+
+<footer class="rs-rodape"><p>Idealização e design: André</p></footer>
+
+<dialog class="dialogo" id="dlg-familia" aria-labelledby="dlg-familia-titulo">
+  <h2 id="dlg-familia-titulo">Jogos do Steam Family</h2>
+  <p>Jogos emprestados entram sozinhos quando você jogou nas últimas duas semanas ou tem conquistas numa versão de um jogo da sua biblioteca (o Skyrim original, se você tem a Special Edition). Para outros, cole o link da loja (ou o número do app), um por linha. Contam como jogados pelas suas conquistas.</p>
+  <div class="campo"><label for="campo-familia">Links ou números dos jogos</label>
+    <textarea class="area-texto" id="campo-familia" rows="6" placeholder="https://store.steampowered.com/app/1145360/"></textarea>
+    <span class="ajuda" id="ajuda-familia">Fica salvo só neste servidor.</span></div>
+  <div class="grupo-acoes">
+    <button class="botao botao-terciario" type="button" data-od-fechar>Cancelar</button>
+    <button class="botao botao-primario" type="button" id="salvar-familia"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2"/><path d="M10 14a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M14 4l0 4l-6 0l0 -4"/></svg> Salvar jogos</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

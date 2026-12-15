@@ -1,0 +1,67 @@
+/* Recomendador Steam: classes próprias (prefixo rs-), só com variáveis do Open Design. */
+
+.rs-principal { padding-block: var(--e-6) var(--e-8); }
+
+.rs-linha-campos { align-items: end; margin-bottom: var(--e-5); }
+.rs-cresce { flex: 1 1 18rem; }
+
+#alerta-chave { margin-bottom: var(--e-5); }
+#alerta-chave .rs-linha-campos { margin-bottom: 0; }
+
+.rs-progresso { margin-bottom: var(--e-5); max-width: var(--largura-leitura); }
+
+/* Cabeça do perfil */
+.rs-cabeca-perfil {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-4);
+  margin-block: var(--e-2) var(--e-5);
+}
+.rs-avatar {
+  width: 4.5rem; height: 4.5rem; border-radius: var(--raio-controle);
+  border: var(--borda-fina) solid var(--borda); background: var(--superficie-sutil);
+}
+.rs-nome { margin: 0; }
+
+.rs-metricas { --minimo: 11rem; margin-bottom: var(--e-6); }
+
+.rs-painel { padding-top: var(--e-4); }
+.rs-painel > .pequeno:first-child { margin-bottom: var(--e-3); }
+
+/* Jogo dentro da tabela */
+.rs-jogo { display: flex; align-items: center; gap: var(--e-3); min-width: 12rem; }
+.rs-jogo img, .rs-jogo-sem-icone {
+  width: 2rem; height: 2rem; flex: none; border-radius: var(--raio-indicador);
+  background: var(--superficie-sutil);
+}
+.rs-jogo a { color: var(--texto); }
+.rs-jogo a:hover { color: var(--primaria-texto); }
+.rs-motivo { color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
+.rs-conq { min-width: 8rem; }
+.rs-conq .progresso-legenda { font-size: var(--tamanho-ui-pequeno); }
+
+/* Tags do perfil */
+.rs-tags { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.rs-tags h3 { margin-bottom: var(--e-3); }
+.rs-tags .progresso-grupo + .progresso-grupo { margin-top: var(--e-3); }
+
+/* Recomendações */
+.rs-layout {
+  display: grid; gap: var(--e-6);
+  grid-template-columns: 15rem minmax(0, 1fr); align-items: start;
+}
+.rs-filtros { position: sticky; top: calc(var(--altura-barra-superior) + var(--altura-controle) + var(--e-4)); --espaco: var(--e-5); }
+
+.rs-porque { display: block; margin-top: var(--e-1); color: var(--texto-2); }
+
+
+@media (max-width: 52rem) {
+  .rs-layout { grid-template-columns: minmax(0, 1fr); }
+  .rs-filtros { position: static; }
+  .segmentado-coluna { flex-direction: row; }
+}
+
+/* Recomendadores: voltar ao início e rodapé de créditos */
+.rs-voltar { margin-inline-start: calc(-1 * var(--e-2)); }
+.rs-rodape { padding-block: var(--e-5) var(--e-6); text-align: center; color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
+.rs-rodape p { margin: 0; }
+.rs-cont-bloco + .rs-cont-bloco { margin-top: var(--e-7); }
+.rs-cont-bloco h2 { margin-bottom: var(--e-4); }

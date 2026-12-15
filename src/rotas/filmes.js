@@ -21,7 +21,9 @@ function enxuto(c) {
 }
 
 function resumoHist(hist) {
-  return hist.obras.map((f) => ({ id: f.id, n: f.n, y: f.y, r: f.r ?? null, l: !!f.l, fav: !!f.fav, d: f.d, juntos: f.juntos || [], doFeedback: !!f.doFeedback, usado: !!f.usado }));
+  return hist.obras.map((f) => ({ id: f.id, n: f.n, y: f.y, r: f.r ?? null, l: !!f.l, fav: !!f.fav, d: f.d, juntos: f.juntos || [], doFeedback: !!f.doFeedback, usado: !!f.usado,
+    // assistido sem nota: a nota estimada pela pública, em estrelas (0,5 a 5), ou null se faltam votos
+    est: f.estimada ? Math.round((5 + 5 * f.gosto) / 2 * 10) / 10 : null }));
 }
 
 export function rotasFilmes(db) {
