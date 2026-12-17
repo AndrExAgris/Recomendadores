@@ -57,3 +57,5 @@
 }
 .rl-grupo { margin-bottom: var(--e-2); }
 .rl-avisos { margin-bottom: var(--e-5); }
+.rl-comando code { max-height: 7.5rem; overflow: auto; }
+.rl-token > div > p { margin: 0 0 var(--e-3); }

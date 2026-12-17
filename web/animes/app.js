@@ -184,7 +184,7 @@ function renderProfile(){
   /* gêneros: quantos e a sua média */
   const G = new Map();
   for(const e of vistos) for(const g of e.media?.genres || []){ const x = G.get(g) || {n:0, s:0, k:0}; x.n++; if(e.score > 0){ x.s += e.score; x.k++; } G.set(g, x); }
-  const gen = [...G].sort((a, b) => b[1].n - a[1].n).slice(0, 12).map(([g, x]) => {
+  const gen = [...G].sort((a, b) => b[1].n - a[1].n).slice(0, 16).map(([g, x]) => {
     const m = x.k ? x.s / x.k : null, acima = m != null && x.k >= 2 && m - mean >= 0.3;
     return {rotulo:GL[g] || g, valor:x.n, extra:m != null ? "★ " + RC.fmt1(m) : "", extraTipo:acima ? "acima" : "", dica:`${GL[g] || g}: ${x.n} ${NOME_TIPO}${m != null ? `, sua média ${RC.fmt1(m)} em ${x.k}` : ""}`};
   });
@@ -199,6 +199,8 @@ function renderProfile(){
   const sinal = v => (v > 0 ? "+" : v < 0 ? "−" : "") + RC.fmt1(Math.abs(v));
   const difs = [...D].filter(([, x]) => x.n >= 3).map(([g, x]) => ({g, v:x.s / x.n, n:x.n})).sort((a, b) => b.v - a.v);
   const semDados = !vistos.some(e => e.media?.startDate);
+  /* até 8 gêneros: os 4 em que você é mais generoso que o site e os 4 mais exigentes */
+  const difVis = difs.length > 8 ? [...difs.slice(0, 4), ...difs.slice(-4)] : difs;
   const tops = scored.slice().sort((a, b) => b.score - a.score).slice(0, 12);
   const pn = RC.painel;
   const favS = [...(S.favs?.STAFF?.values() || [])].filter(x => S.favTipo?.staff.has(x.id));
@@ -214,16 +216,21 @@ function renderProfile(){
     <div class="grade-auto rc-metricas">${nums.map(([i, l, v, x]) => RC.metrica(i, l, v, x)).join("")}</div>
     <section class="rc-secao">
       <div class="rc-secao-cabeca"><h2>O que você ${A ? "assiste" : "lê"}</h2><p>Só a sua lista de ${NOME_TIPO}. A de ${A ? "mangás" : "animes"} não entra aqui nem nas recomendações.</p></div>
-      ${semDados ? RC.aviso("info", "Faltam dados para alguns gráficos", "Ano, origem e média do AniList chegam na próxima vez que o perfil for carregado de novo (botão Carregar, no fim da página).") : ""}
-      <div class="rc-graficos">
-        ${pn({titulo:"Suas notas", icone:"star", ajuda:"Quantas obras com cada nota, de 1 a 10 (notas com decimal arredondadas).", corpo:RC.colunas(H, {titulo:"Distribuição das suas notas", vazio:"Você ainda não deu notas."})})}
-        ${pn({titulo:"Situação na lista", icone:"list", corpo:RC.proporcao(STATUS_ORDER.map(([k, l]) => ({rotulo:l, valor:cnt[k]})), {manterOrdem:true})})}
-        ${pn({titulo:"Gêneros", icone:"masks-theater", ajuda:"Quantas obras e, ao lado, a sua média. Na cor secundária, os que você avalia acima da sua média.", corpo:RC.barras(gen)})}
-        ${pn({titulo:"Você e o AniList", icone:"scale", ajuda:`A sua nota menos a média do AniList, por gênero (pelo menos 3 obras com nota).${dN ? ` No geral: <b>${sinal(dS / dN)}</b>.` : ""}`, corpo:RC.divergentes(difs.map(x => ({rotulo:GL[x.g] || x.g, valor:x.v, texto:`<b>${sinal(x.v)}</b>`, dica:`${GL[x.g] || x.g}: ${sinal(x.v)} em relação à média do site, em ${x.n} obras`})), {vazio:"Ainda sem notas suficientes."}), nota:"À direita, onde você é mais generoso que o site; à esquerda, mais exigente."})}
-        ${pn({titulo:"Formatos", icone:"category", corpo:RC.barras(formatos)})}
-        ${pn({titulo:"Décadas de lançamento", icone:"calendar", corpo:RC.colunas(decs, {titulo:"Obras por década", altura:9}), nota:"Os dois últimos dígitos da década: 90 é 1990, 20 é 2020."})}
-        ${pn({titulo:"Origem", icone:"world", corpo:RC.proporcao(origem)})}
-        ${(s.genres || []).length ? pn({titulo:"Gêneros no AniList", icone:"chart-bar", ajuda:"Contagem do próprio AniList (inclui o que está nos planejados).", corpo:RC.barras(s.genres.map(g => ({rotulo:GL[g.genre] || g.genre, valor:g.count})))}) : ""}
+      ${semDados ? RC.aviso("info", "Atualizando o perfil", "Ano, origem e média do AniList chegam quando o perfil terminar de carregar de novo do AniList.") : ""}
+      <div class="rc-linhas">
+      ${(() => {
+        /* Formatos só viram painel com 3 ou mais (nos mangás quase sempre há um só); com 2, vão numa barra dentro de "Suas notas". */
+        const pGen = pn({titulo:"Gêneros", icone:"masks-theater", ajuda:"Quantas obras e, ao lado, a sua média. Na cor secundária, os que você avalia acima da sua média.", corpo:RC.barras(gen),
+          anexos:[(s.genres || []).length ? {titulo:"Gêneros no AniList", icone:"chart-bar", ajuda:"Contagem do próprio AniList, que inclui os planejados.", corpo:`<div class="rc-etiquetas">${s.genres.map(g => etq(`${esc(GL[g.genre] || g.genre)} <b>${fmtN(g.count)}</b>`)).join("")}</div>`} : null]});
+        const pNotas = pn({titulo:"Suas notas", icone:"star", ajuda:"Quantas obras com cada nota, de 1 a 10 (notas com decimal arredondadas).", corpo:RC.colunas(H, {titulo:"Distribuição das suas notas", escala:"nota", altura:10, vazio:"Você ainda não deu notas."}),
+          anexos:[{titulo:"Situação na lista", icone:"list", corpo:RC.proporcao(STATUS_ORDER.map(([k, l]) => ({rotulo:l, valor:cnt[k]})), {manterOrdem:true})},
+                  formatos.length === 2 ? {titulo:"Formatos", icone:"category", corpo:RC.proporcao(formatos)} : null]});
+        const pVoce = pn({titulo:"Você e o AniList", icone:"scale", ajuda:`A sua nota menos a média do AniList, por gênero (pelo menos 3 obras com nota).${dN ? ` No geral: <b>${sinal(dS / dN)}</b>.` : ""}`, corpo:RC.divergentes(difVis.map(x => ({rotulo:GL[x.g] || x.g, valor:x.v, texto:`<b>${sinal(x.v)}</b>`, dica:`${GL[x.g] || x.g}: ${sinal(x.v)} em relação à média do site, em ${x.n} obras`})), {vazio:"Ainda sem notas suficientes."}), nota:"À direita, onde você é mais generoso que o site; à esquerda, mais exigente."});
+        const pDec = pn({titulo:"Décadas de lançamento", icone:"calendar", corpo:RC.colunas(decs, {titulo:"Obras por década", altura:decs.length <= 3 ? 7 : 12}), nota:"90 é 1990, 20 é 2020.",
+          anexos:[{titulo:"Origem", icone:"world", corpo:RC.proporcao(origem)}]});
+        if(formatos.length >= 3) return RC.linha(pGen, [pNotas, pn({titulo:"Formatos", icone:"category", corpo:RC.barras(formatos)})]) + RC.linha(pVoce, pDec);
+        return RC.linha(pGen, [pNotas, pDec]) + RC.linha(pVoce);
+      })()}
       </div>
     </section>
     ${tops.length ? `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>Suas maiores notas</h2></div><div class="grade-auto grade-midia rc-capas">${tops.map(e => `<a class="cartao-midia" href="${esc(e.media.siteUrl)}" target="_blank" rel="noopener" title="${esc(ttl(e.media))}"><div class="cartao-midia-capa"><img src="${esc(e.media.coverImage?.medium || "")}" alt="" loading="lazy"><span class="cartao-midia-nota">${ico("star")} ${fmtScore(e.score)}</span></div><span class="cartao-midia-titulo">${esc(ttl(e.media))}</span><span class="cartao-midia-meta">${[FL[e.media.format], e.media.startDate?.year].filter(Boolean).join(" · ")}</span></a>`).join("")}</div></section>` : ""}
@@ -835,5 +842,18 @@ window.addEventListener("hashchange", route);
     try{ const P = await api("perfil?nome=" + encodeURIComponent(saved)); usarPerfil(P); }catch(e){ /* ainda não carregado neste servidor */ }
   }
   route();
+  /* Perfil salvo antes de 17/12/2026 não tem ano, origem e média do AniList (os gráficos ficavam vazios):
+     carrega de novo do AniList, sem mudar de tela. */
+  if(S.user && perfilDesatualizado()){
+    try{
+      busy("Atualizando o perfil com os dados novos do AniList…", .1);
+      const P = await tarefa("carregar", {nome:S.user.name}, (m, p) => busy(m, p ?? undefined));
+      usarPerfil(P); idle(); route();
+    }catch(e){ fail(e); }
+  }
 })();
+function perfilDesatualizado(){
+  const todas = [...S.lists.ANIME.values(), ...S.lists.MANGA.values()];
+  return todas.length > 0 && !todas.some(e => e.media && "averageScore" in e.media && "startDate" in e.media);
+}
 })();

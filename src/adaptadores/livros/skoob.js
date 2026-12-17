@@ -29,6 +29,11 @@ async function pedirCru(url, dados, cab, etapa) {
     throw new ErroSkoob(`Não consegui falar com o Skoob ao ${etapa} (${e.name === 'AbortError' ? 'demorou demais' : e.message}). Confira a internet do servidor.`);
   }
   const texto = await r.text();
+  /* Desde dez/2026 o Skoob fica atrás do desafio anti-robô do Cloudflare ("Just a moment..."): qualquer pedido que
+     não venha de um navegador recebe 403, com senha certa ou token válido. Só a exportação pelo navegador passa. */
+  if (r.status === 403 && (r.headers.get('cf-mitigated') || /Just a moment|challenge-platform/i.test(texto))) {
+    throw new ErroSkoob(`O Skoob bloqueou o pedido do servidor ao ${etapa}: ele agora só aceita navegadores (proteção anti-robô do Cloudflare), então senha e token não funcionam daqui. Use a importação por arquivo: o comando roda no seu navegador, no Skoob, e baixa a estante num arquivo.`);
+  }
   let json = null;
   try { json = texto ? JSON.parse(texto) : null; } catch { /* HTML ou vazio */ }
   return { status: r.status, dados: json, texto };
@@ -233,6 +238,8 @@ export function normalizar(itens) {
       paginas: Math.trunc(numero(campo('paginas')) || 0) || null, ano: Math.trunc(numero(campo('ano')) || 0) || null,
       editora: String(campo('editora') ?? '').trim(), capa: typeof capa === 'string' ? capa : '',
       serie: String(campo('serie') ?? '').trim(), volume: numero(campo('volume')),
+      /* trecho da página da edição que o comando de exportação traz (título, título original e ISBN) */
+      pagina_skoob: typeof item.__pagina === 'string' ? item.__pagina.slice(0, 20000) : '',
     };
     if (livro.titulo) livros.push(livro);
   }
@@ -282,9 +289,13 @@ export function analisarPagina(html, autor = '') {
   return saida;
 }
 
+let bloqueado = false;
 export async function detalhesEdicao(edicaoId, autor = '') {
   try {
+    /* Atrás do Cloudflare, a página não abre daqui: devolve null sem esperar 30 s por livro. */
+    if (bloqueado) return null;
     const r = await buscarComPrazo(`https://www.skoob.com.br/book/${edicaoId}`, 30000, { headers: { 'User-Agent': UA, Accept: 'text/html' } });
+    if (r.status === 403 && r.headers.get('cf-mitigated')) { bloqueado = true; return null; }
     if (!r.ok) return null;
     return analisarPagina(await r.text(), autor);
   } catch { return null; }

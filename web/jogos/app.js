@@ -363,7 +363,7 @@ function renderGraficos() {
   // 4. conquistas por tag
   const cTag = new Map();
   for (const j of js) if (j.feitas) for (const t of Object.keys(j.tags || {})) if (!GENERICAS.has(t)) cTag.set(t, (cTag.get(t) || 0) + j.feitas);
-  const conqTag = [...cTag].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t, n]) => ({ rotulo: t, valor: n, dica: `${t}: ${n} conquistas feitas em jogos com a tag` }));
+  const conqTag = [...cTag].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([t, n]) => ({ rotulo: t, valor: n, dica: `${t}: ${n} conquistas feitas em jogos com a tag` }));
   // 5. faixas de tempo
   const FAIXAS = [[0, 0, "Nunca"], [1, 59, "< 1 h"], [60, 299, "1–5 h"], [300, 1199, "5–20 h"], [1200, 2999, "20–50 h"], [3000, 5999, "50–100 h"], [6000, 1e12, "100 h +"]];
   const faixas = FAIXAS.map(([a, b, r]) => {
@@ -384,22 +384,23 @@ function renderGraficos() {
   const ys = [...anos.keys()].sort((a, b) => a - b), anosL = [];
   if (ys.length) for (let y = ys[0]; y <= ys[ys.length - 1]; y++) anosL.push({ rotulo: String(y).slice(2), valor: anos.get(y) || 0, dica: `${y}: ${anos.get(y) || 0} jogos abertos pela última vez` });
   // 8. de onde vem o peso das tags de maior peso: base (frequência) e bônus (tempo)
-  const cBase = RC.cat(1), cBonus = RC.cat(2);
+  /* gosto na cor de destaque; o bônus de tempo, a segunda parte da barra, na categórica 2 */
+  const cBase = RC.DESTAQUE, cBonus = RC.cat(2);
   const pesoTags = E.G.tags.slice(0, 12).map((t) => ({
     rotulo: t.nome, valor: t.peso, texto: `<b>${NF.format(Math.round(t.peso * 100))}</b>`,
     partes: [{ valor: t.pesoBase, cor: cBase }, { valor: t.pesoBonus, cor: cBonus }],
     dica: `${t.nome}: peso ${NF.format(Math.round(t.peso * 100))} = ${NF.format(Math.round(t.pesoBase * 100))} pela frequência (${t.jogos} jogos) + ${NF.format(Math.round(t.pesoBonus * 100))} pelo tempo${t.generica ? ", genérica (vale 30%)" : ""}`,
   }));
-  el.innerHTML = `
-    ${pn({ titulo: "O peso de cada tag", icone: "scale", largo: true, ajuda: "As 12 tags que mais pesam no seu gosto, de 0 a 100. A barra mostra de onde vem o peso.",
-      corpo: `<div class="rc-legenda"><span><i style="--cor:${cBase}"></i>Frequência na biblioteca</span><span><i style="--cor:${cBonus}"></i>Bônus de tempo de jogo</span></div>${RC.barras(pesoTags, { max: 1 })}` })}
-    ${pn({ titulo: "Tags mais frequentes", icone: "tags", ajuda: "Quantos jogos da biblioteca têm cada tag (sem as genéricas, como Indie e Singleplayer).", corpo: RC.barras(freq) })}
-    ${pn({ titulo: "Horas por tag", icone: "clock", ajuda: "Tempo somado dos jogos com cada tag. Um jogo conta em todas as tags dele.", corpo: RC.barras(hTag, { vazio: "Nenhum tempo de jogo registrado." }) })}
-    ${pn({ titulo: "Jogos com mais horas", icone: "device-gamepad-2", corpo: RC.barras(maisHoras, { vazio: "Nenhum tempo de jogo registrado." }) })}
-    ${pn({ titulo: "Tipos de jogo com mais conquistas", icone: "trophy", ajuda: "Conquistas feitas, somadas pelas tags dos jogos.", corpo: RC.barras(conqTag, { vazio: "Nenhuma conquista feita ainda." }) })}
-    ${pn({ titulo: "Tempo de jogo", icone: "clock", ajuda: "Quantos jogos em cada faixa de horas jogadas.", corpo: RC.colunas(faixas, { titulo: "Jogos por faixa de tempo", altura: 10 }) })}
-    ${pn({ titulo: "Conquistas por jogo", icone: "percentage", ajuda: `Quanto das conquistas você fez, nos ${NF.format(comConq.length)} jogos que têm conquistas.`, corpo: RC.proporcao(conc, { manterOrdem: true, vazio: "Nenhum jogo com conquistas." }) })}
-    ${pn({ titulo: "Última vez que jogou", icone: "calendar", ajuda: "Jogos pelo ano em que foram abertos pela última vez.", corpo: RC.colunas(anosL, { titulo: "Jogos pelo ano em que foram jogados pela última vez", altura: 9, vazio: "A Steam não informou datas." }), nota: "Os dois últimos dígitos do ano." })}`;
+  const pPeso = pn({ titulo: "O peso de cada tag", icone: "scale", ajuda: "As 12 tags que mais pesam no seu gosto, de 0 a 100. A barra mostra de onde vem o peso.",
+    corpo: `<div class="rc-legenda"><span><i style="--cor:${cBase}"></i>Frequência na biblioteca</span><span><i style="--cor:${cBonus}"></i>Bônus de tempo de jogo</span></div>${RC.barras(pesoTags, { max: 1 })}` });
+  const pFreq = pn({ titulo: "Tags mais frequentes", icone: "tags", ajuda: "Quantos jogos da biblioteca têm cada tag (sem as genéricas, como Indie e Singleplayer).", corpo: RC.barras(freq) });
+  const pHTag = pn({ titulo: "Horas por tag", icone: "clock", ajuda: "Tempo somado dos jogos com cada tag. Um jogo conta em todas as tags dele.", corpo: RC.barras(hTag, { vazio: "Nenhum tempo de jogo registrado." }) });
+  const pMais = pn({ titulo: "Jogos com mais horas", icone: "device-gamepad-2", corpo: RC.barras(maisHoras, { vazio: "Nenhum tempo de jogo registrado." }),
+    anexos: [{ titulo: "Conquistas por jogo", icone: "percentage", ajuda: `Quanto das conquistas você fez, nos ${NF.format(comConq.length)} jogos que têm conquistas.`, corpo: RC.proporcao(conc, { manterOrdem: true, vazio: "Nenhum jogo com conquistas." }) }] });
+  const pFaixas = pn({ titulo: "Tempo de jogo", icone: "clock", ajuda: "Quantos jogos em cada faixa de horas jogadas.", corpo: RC.colunas(faixas, { titulo: "Jogos por faixa de tempo", altura: 9 }) });
+  const pAnos = pn({ titulo: "Última vez que jogou", icone: "calendar", ajuda: "Jogos pelo ano em que foram abertos pela última vez (os dois últimos dígitos).", corpo: RC.colunas(anosL, { titulo: "Jogos pelo ano em que foram jogados pela última vez", altura: 8, vazio: "A Steam não informou datas." }) });
+  const pConq = pn({ titulo: "Tipos de jogo com mais conquistas", icone: "trophy", ajuda: "Conquistas feitas, somadas pelas tags dos jogos.", corpo: RC.barras(conqTag, { vazio: "Nenhuma conquista feita ainda." }) });
+  el.innerHTML = RC.linha(pPeso, pFreq) + RC.linha(pHTag, pMais) + RC.linha([pFaixas, pAnos], pConq);
 }
 
 /* Tabela com o peso de cada tag: jogos, horas, bônus e peso final. */

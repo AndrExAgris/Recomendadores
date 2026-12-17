@@ -213,7 +213,9 @@ function buildProfile(){
 let DN = {};
 try{ DN = {lang:new Intl.DisplayNames(["pt-BR"], {type:"language"})}; }catch(e){}
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
-const langName = l => { try{ return cap(DN.lang?.of(l)) || l; }catch(e){ return l; } };
+/* O TMDB usa alguns códigos fora do padrão (cn = cantonês, xx = sem idioma). */
+const LINGUA_TMDB = {cn:"Cantonês", xx:"Sem idioma", sh:"Servo-croata"};
+const langName = l => { if(LINGUA_TMDB[l]) return LINGUA_TMDB[l]; try{ return cap(DN.lang?.of(l)) || l; }catch(e){ return l; } };
 
 /* ---------- perfil ---------- */
 function renderUpload(){
@@ -250,9 +252,9 @@ function barrasMelhores(list, vazio){
   const lo = Math.min(...list.map(e => e.bay)), hi = Math.max(...list.map(e => e.bay));
   return RC.barras(list.map(e => ({
     rotulo:e.name, valor:hi > lo ? 15 + 85 * (e.bay - lo) / (hi - lo) : 100,
-    texto:`<b>★ ${fmt1(e.bay)}</b>`, extra:`${e.n} ${e.n === 1 ? "filme" : "filmes"}${e.fav ? " ♥" : ""}`, extraTipo:e.bay > S.prof.mean + 0.05 ? "acima" : "",
+    nota:(e.bay - 0.5) / 4.5, texto:`<b>★ ${fmt1(e.bay)}</b>`, extra:`${e.n} ${e.n === 1 ? "filme" : "filmes"}${e.fav ? " ♥" : ""}`, extraTipo:e.bay > S.prof.mean + 0.05 ? "acima" : "",
     dica:`${e.name}: média ajustada ${fmt1(e.bay)}, média simples ${fmt1(e.avg)}, ${e.n} com nota${e.fav ? `, ${e.fav} entre os favoritos` : ""}${e.l ? `, ${e.l} curtidos` : ""}`
-  })), {max:100, vazio});
+  })), {max:100, vazio, escala:"nota"});
 }
 const PAISES = (() => { try{ return new Intl.DisplayNames(["pt-BR"], {type:"region"}); }catch(e){ return null; } })();
 const paisNome = c => { try{ return PAISES?.of(c) || c; }catch(e){ return c; } };
@@ -261,7 +263,7 @@ function renderProfile(){
   const D = S.data, P = S.prof, films = S.hist.obras.concat(D.films.filter(f => !f.id || !S.feat.has(f.id))), rated = films.filter(f => f.r), n = films.length, nFav = S.hist.obras.filter(f => f.fav).length;
   const hl = v => (Math.floor(v) || "") + (v % 1 ? "½" : "");
   const H = []; for(let v = 0.5; v <= 5; v += 0.5) H.push({rotulo:hl(v), valor:rated.filter(f => f.r === v).length, dica:`${stars(v)} (${fmt1(v)}): ${rated.filter(f => f.r === v).length} filmes`});
-  const gl = [...P.g.values()].sort((a, b) => b.w - a.w).slice(0, 12);
+  const gl = [...P.g.values()].sort((a, b) => b.w - a.w).slice(0, 16);
   const decs = [...P.dec.values()].sort((a, b) => a.key - b.key);
   const favs = t => [...P[t].values()].filter(e => e.w >= 2).sort((a, b) => b.w - a.w || b.avg - a.avg).slice(0, 10);
   const best = t => [...P[t].values()].filter(e => e.n >= 1).sort((a, b) => b.bay - a.bay || b.n - a.n).slice(0, 10);
@@ -280,13 +282,15 @@ function renderProfile(){
   const horas = Math.round(obras.reduce((s, f) => s + (f.ft.rt || 0), 0) / 60);
   /* Idiomas e países */
   const idiomas = RC.contar(obras, f => f.ft.l).map(([l, c]) => ({rotulo:langName(l), valor:c}));
-  const paises = RC.contar(obras, f => f.ft.ctry || []).slice(0, 8).map(([c, k]) => ({rotulo:paisNome(c), valor:k}));
+  const paises = RC.contar(obras, f => f.ft.ctry || []).slice(0, 6).map(([c, k]) => ({rotulo:paisNome(c), valor:k}));
   /* Você e o público: diferença entre a sua nota (×2) e a média do TMDB, por gênero */
   const dif = new Map();
   for(const f of obras) if(f.r && f.ft.vc >= 50 && f.ft.va) for(const g of f.ft.g){ if(!GN[g]) continue; const e = dif.get(g) || {s:0, n:0}; e.s += f.r * 2 - f.ft.va; e.n++; dif.set(g, e); }
   const difL = [...dif].filter(([, e]) => e.n >= 3).map(([g, e]) => ({g, v:e.s / e.n, n:e.n})).sort((a, b) => b.v - a.v);
   const difGeral = (() => { let s = 0, k = 0; for(const f of obras) if(f.r && f.ft.vc >= 50 && f.ft.va){ s += f.r * 2 - f.ft.va; k++; } return k ? s / k : null; })();
   const sinal = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt1(Math.abs(v));
+  /* até 6 gêneros: os 3 em que você é mais generoso e os 3 mais exigentes */
+  const difVis = difL.length > 6 ? [...difL.slice(0, 3), ...difL.slice(-3)] : difL;
   const pn = RC.painel;
   $("#v-perfil").innerHTML = `
     <section class="painel rc-heroi">
@@ -304,34 +308,40 @@ function renderProfile(){
     </div>
 
     <section class="rc-secao">
-      <div class="rc-secao-cabeca"><h2>O que você vê</h2><p>Notas, gêneros e épocas de todos os filmes importados.</p></div>
-      <div class="rc-graficos">
-        ${pn({titulo:"Suas notas", icone:"star", ajuda:"Quantos filmes você avaliou com cada nota, de meia a cinco estrelas.", corpo:RC.colunas(H, {titulo:"Distribuição das suas notas"})})}
-        ${pn({titulo:"Gêneros", icone:"masks-theater", ajuda:"Filmes vistos e, ao lado, a sua nota média. Na cor secundária, o que você avalia acima da sua média.", corpo:barrasVistos(gl, "Ainda não há gêneros suficientes.")})}
-        ${pn({titulo:"Décadas de lançamento", icone:"calendar", corpo:RC.colunas(decs.map(d => ({rotulo:`${String(d.key).slice(2)}`, valor:d.w, dica:`Anos ${d.key}: ${d.w} filmes${d.n ? `, sua média ${fmt1(d.avg)}` : ""}`})), {titulo:"Filmes por década de lançamento", altura:9}), nota:"Os dois últimos dígitos da década: 90 é 1990, 20 é 2020."})}
-        ${pn({titulo:"Filmes registrados por ano", icone:"clock", ajuda:"Pela data do diário ou do registro no Letterboxd.", corpo:RC.colunas(anosL, {titulo:"Filmes registrados por ano", altura:9, vazio:"A exportação não trouxe datas."})})}
-        ${pn({titulo:"Duração", icone:"clock", ajuda:"Quanto duram os filmes que você vê.", corpo:RC.barras(durL)})}
-        ${pn({titulo:"Idioma original", icone:"world", corpo:RC.proporcao(idiomas, {vazio:"Sem idiomas."})})}
-        ${pn({titulo:"Países de produção", icone:"world", ajuda:"Um filme pode ter mais de um país.", corpo:RC.barras(paises, {vazio:"Sem países."})})}
-        ${pn({titulo:"Você e o público", icone:"scale", ajuda:`A sua nota (em 10) menos a média do TMDB, por gênero, nos filmes com pelo menos 50 votos.${difGeral != null ? ` No geral: <b>${sinal(difGeral)}</b>.` : ""}`, corpo:RC.divergentes(difL.map(x => ({rotulo:GN[x.g], valor:x.v, texto:`<b>${sinal(x.v)}</b>`, dica:`${GN[x.g]}: você dá ${sinal(x.v)} em relação ao público, em ${x.n} filmes`})), {vazio:"Precisa de pelo menos 3 filmes com nota por gênero."}), nota:"À direita, gêneros em que você é mais generoso que o público; à esquerda, mais exigente."})}
+      <div class="rc-secao-cabeca"><h2>O que você vê</h2><p>Notas, gêneros e épocas de todos os filmes importados. Passe o mouse nas barras para ver os números.</p></div>
+      <div class="rc-linhas">
+      ${RC.linha(
+        pn({titulo:"Gêneros", icone:"masks-theater", ajuda:"Filmes vistos e, ao lado, a sua nota média. Na cor secundária, o que você avalia acima da sua média.", corpo:barrasVistos(gl, "Ainda não há gêneros suficientes.")}),
+        [pn({titulo:"Países de produção", icone:"world", ajuda:"Um filme pode ter mais de um país.", corpo:RC.barras(paises, {vazio:"Sem países."})}),
+         pn({titulo:"Você e o público", icone:"scale", ajuda:`A sua nota (em 10) menos a média do TMDB, por gênero, nos filmes com pelo menos 50 votos.${difGeral != null ? ` No geral: <b>${sinal(difGeral)}</b>.` : ""}`, corpo:RC.divergentes(difVis.map(x => ({rotulo:GN[x.g], valor:x.v, texto:`<b>${sinal(x.v)}</b>`, dica:`${GN[x.g]}: você dá ${sinal(x.v)} em relação ao público, em ${x.n} filmes`})), {vazio:"Precisa de pelo menos 3 filmes com nota por gênero."}), nota:"À direita, onde você é mais generoso que o público; à esquerda, mais exigente."})])}
+      ${RC.linha(
+        [pn({titulo:"Suas notas", icone:"star", ajuda:"Quantos filmes com cada nota, de meia a cinco estrelas.", corpo:RC.colunas(H, {titulo:"Distribuição das suas notas", escala:"nota", altura:11})}),
+         pn({titulo:"Décadas de lançamento", icone:"calendar", corpo:RC.colunas(decs.map(d => ({rotulo:`${String(d.key).slice(2)}`, valor:d.w, dica:`Anos ${d.key}: ${d.w} filmes${d.n ? `, sua média ${fmt1(d.avg)}` : ""}`})), {titulo:"Filmes por década de lançamento", altura:10}), nota:"90 é 1990, 20 é 2020."})],
+        [pn({titulo:"Filmes registrados por ano", icone:"clock", ajuda:"Pela data do diário ou do registro no Letterboxd.", corpo:RC.colunas(anosL, {titulo:"Filmes registrados por ano", altura:8, vazio:"A exportação não trouxe datas."})}),
+         pn({titulo:"Duração", icone:"clock", corpo:RC.barras(durL),
+           anexos:[{titulo:"Idioma original", icone:"world", corpo:RC.proporcao(idiomas, {vazio:"Sem idiomas."})}]})])}
       </div>
     </section>
 
     <section class="rc-secao">
-      <div class="rc-secao-cabeca"><h2>Pessoas</h2><p>Mais vistos: por quantos filmes você viu (em empate, a maior nota). Mais bem avaliados: média ajustada, (soma das notas + 3 × sua média) ÷ (filmes + 3), para dois filmes nota 5 não passarem na frente de oito nota 4.</p></div>
-      <div class="rc-graficos">
-        ${pn({titulo:"Diretores mais vistos", icone:"camera", corpo:barrasVistos(favs("dir"), "Ainda não há diretores com dois filmes vistos.")})}
-        ${pn({titulo:"Atores e atrizes mais vistos", icone:"users", corpo:barrasVistos(favs("cast"), "Ainda não há atores com dois filmes vistos.")})}
-        ${pn({titulo:"Diretores mais bem avaliados", icone:"camera", corpo:barrasMelhores(best("dir"), "Ainda não há diretores com nota."), nota:"♥ tem filme entre os favoritos do perfil. Passe o mouse para ver a média simples."})}
-        ${pn({titulo:"Atores e atrizes mais bem avaliados", icone:"users", corpo:barrasMelhores(best("cast"), "Ainda não há atores com nota.")})}
-      </div>
+      <div class="rc-secao-cabeca"><h2>Pessoas</h2><p>Mais bem avaliados: média ajustada, para dois filmes nota 5 não passarem na frente de oito nota 4. ♥: tem filme entre os favoritos do perfil.</p></div>
+      ${RC.linha(
+        [pn({titulo:"Diretores mais vistos", icone:"camera", corpo:barrasVistos(favs("dir"), "Ainda não há diretores com dois filmes vistos.")}),
+         pn({titulo:"Diretores mais bem avaliados", icone:"camera", corpo:barrasMelhores(best("dir"), "Ainda não há diretores com nota.")})],
+        [pn({titulo:"Atores e atrizes mais vistos", icone:"users", corpo:barrasVistos(favs("cast"), "Ainda não há atores com dois filmes vistos.")}),
+         pn({titulo:"Atores e atrizes mais bem avaliados", icone:"users", corpo:barrasMelhores(best("cast"), "Ainda não há atores com nota.")})])}
     </section>
 
     ${tops.length ? `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>Suas maiores notas</h2></div><div class="grade-auto grade-midia rc-capas">
       ${tops.map(f => { const ft = S.feat.get(f.id); return `<a class="cartao-midia" href="https://letterboxd.com/tmdb/${f.id}/" target="_blank" rel="noopener" title="${esc(ft.t || f.n)}"><div class="cartao-midia-capa"><img src="${IMG}w342${ft.p}" alt="" loading="lazy"><span class="cartao-midia-nota">${ico("star")} ${fmt1(f.r)}</span></div><span class="cartao-midia-titulo">${esc(ft.t || f.n)}</span><span class="cartao-midia-meta">${ft.y || ""}${f.fav ? " · favorito" : f.l ? " · curtido" : ""}${f.juntos?.length ? " · com " + esc(f.juntos.join(", ")) : ""}</span></a>`; }).join("")}
     </div></section>` : ""}
-    ${semNota.length ? `<details class="painel rc-detalhe"><summary>${semNota.length} ${semNota.length > 1 ? "filmes sem nota usam uma nota estimada" : "filme sem nota usa uma nota estimada"}</summary><p class="pequeno texto-2">A nota pública do TMDB, corrigida pela diferença média entre as suas notas e as do público. Sem votos suficientes (menos de 50), o filme não pesa no seu gosto.</p><ul>${semNota.slice(0, 400).map(f => `<li>${esc(S.feat.get(f.id)?.t || f.n)}${f.y ? ` (${f.y})` : ""}: ${f.est != null ? `★ ${fmt1(f.est)} estimada` : "sem estimativa"}</li>`).join("")}</ul></details>` : ""}
-    ${unres.length ? `<details class="painel rc-detalhe"><summary>${unres.length} ${unres.length > 1 ? "filmes não foram encontrados no TMDB e ficaram de fora" : "filme não foi encontrado no TMDB e ficou de fora"}</summary><ul>${unres.slice(0, 200).map(f => `<li>${esc(f.n)}${f.y ? ` (${f.y})` : ""}</li>`).join("")}</ul></details>` : ""}`;
+    <section class="rc-secao">
+      <div class="rc-secao-cabeca"><h2>Conferência da importação</h2></div>
+      <div class="rc-conferencia">
+      <details class="painel rc-detalhe"><summary>${unres.length ? `${fmtN(unres.length)} ${unres.length > 1 ? "filmes não foram encontrados no TMDB e ficaram de fora" : "filme não foi encontrado no TMDB e ficou de fora"}` : "Todos os filmes foram encontrados no TMDB"}</summary>${unres.length ? `<p class="pequeno texto-2">Sem o TMDB não há gênero, elenco nem direção: eles não entram no perfil nem nas recomendações. Costuma ser curta, série ou título que o Letterboxd escreve diferente.</p><ul>${unres.slice(0, 300).map(f => `<li>${esc(f.n)}${f.y ? ` (${f.y})` : ""}</li>`).join("")}</ul>` : ""}</details>
+      <details class="painel rc-detalhe"><summary>${semNota.length ? `${fmtN(semNota.length)} ${semNota.length > 1 ? "filmes cadastrados sem nota usam uma nota estimada" : "filme cadastrado sem nota usa uma nota estimada"}` : "Nenhum filme cadastrado sem nota"}</summary><p class="pequeno texto-2">${semNota.length ? "A nota pública do TMDB, corrigida pela diferença média entre as suas notas e as do público. Sem votos suficientes (menos de 50), o filme não pesa no seu gosto." : "Todos os filmes vistos têm nota. Os que você marcar como vistos no Letterboxd sem dar nota aparecem aqui, com a nota estimada que o recomendador usa."}</p>${semNota.length ? `<ul>${semNota.slice(0, 400).map(f => `<li>${esc(S.feat.get(f.id)?.t || f.n)}${f.y ? ` (${f.y})` : ""}: ${f.est != null ? `★ ${fmt1(f.est)} estimada` : "sem estimativa"}</li>`).join("")}</ul>` : ""}</details>
+      </div>
+    </section>`;
   $("#swap").onclick = () => $("#in-file").click();
 }
 

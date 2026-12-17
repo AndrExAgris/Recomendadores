@@ -14,13 +14,31 @@
   const ORDEM_OUTROS = { 3: [2, 5, 7], 4: [2, 3, 5, 7], 5: [2, 1, 3, 5, 7], 6: [1, 2, 5, 3, 4, 7] };
   const cat = (i) => `var(--primitive-chart-categorical-${i})`;
 
+  /* Cor pelo tipo de dado (especificação 10.6), igual em todas as mídias:
+     - quantidade (contagens, horas): sequencial, do passo 3 ao 7 pelo tamanho (os passos 1 e 2 são escuros demais
+       para barra isolada, 10.5);
+     - nota: térmica, de frio (nota baixa) a quente (nota alta);
+     - gosto (peso ou afinidade calculada pelo recomendador): a cor de destaque;
+     - partes de um todo: categórica (proporcao); acima ou abaixo de uma referência: divergente (divergentes).
+     A cor nunca vai sozinha: cada barra tem o número escrito ao lado. */
+  const lim = (f) => Math.max(0, Math.min(1, Number.isFinite(f) ? f : 0));
+  const seq = (f) => `var(--primitive-chart-sequential-${3 + Math.round(lim(f) * 4)})`;
+  const term = (f) => `var(--primitive-chart-thermal-${1 + Math.round(lim(f) * 6)})`;
+  const DESTAQUE = "var(--primaria-texto)";
+  /** Cor de um item: escala "quantidade" (padrão), "nota" (fração da nota em item.nota, de 0 a 1) ou "gosto". */
+  function corDe(escala, fracao, nota) {
+    if (escala === "gosto") return DESTAQUE;
+    if (escala === "nota") return term(nota ?? fracao);
+    return seq(fracao);
+  }
+
   /** Barras horizontais. itens: [{ rotulo, valor, texto?, extra?, extraTipo?, dica?, link?, partes?: [{valor, cor}] }]. */
   function barras(itens, op = {}) {
     if (!itens.length) return `<p class="rc-sem-dados">${esc(op.vazio || "Ainda sem dados suficientes.")}</p>`;
     const max = op.max ?? Math.max(1e-9, ...itens.map((x) => x.valor));
     const temExtra = itens.some((x) => x.extra != null && x.extra !== "");
     return `<div class="rc-barras"${temExtra ? " data-extra" : ""} role="list">${itens.map((x) => {
-      const partes = x.partes || [{ valor: x.valor, cor: op.cor }];
+      const partes = x.partes || [{ valor: x.valor, cor: x.cor || op.cor || corDe(op.escala, Math.max(0, x.valor) / max, x.nota) }];
       const dica = x.dica || `${x.rotulo}: ${x.texto ?? NF.format(x.valor)}`;
       const rot = x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.rotulo)}</a>` : esc(x.rotulo);
       return `<div class="rc-barra" role="listitem" title="${esc(dica)}"><span class="rc-barra-rotulo">${rot}</span>
@@ -47,10 +65,12 @@
     if (!itens.some((x) => x.valor > 0)) return `<p class="rc-sem-dados">${esc(op.vazio || "Ainda sem dados suficientes.")}</p>`;
     const max = Math.max(1e-9, ...itens.map((x) => x.valor));
     const desc = itens.map((x) => `${x.rotulo}: ${x.texto ?? NF.format(x.valor)}`).join("; ");
-    return `<div class="rc-colunas" role="img" aria-label="${esc((op.titulo ? op.titulo + ". " : "") + desc)}" style="--altura:${op.altura || 12}rem${op.cor ? `;--cor:${op.cor}` : ""}">${itens.map((x) => {
+    return `<div class="rc-colunas" role="img" aria-label="${esc((op.titulo ? op.titulo + ". " : "") + desc)}" style="--altura:${op.altura || 12}rem">${itens.map((x, i) => {
       const h = x.valor / max * 100;
+      /* nota: a coluna i de n vai do frio ao quente; quantidade: pela altura */
+      const cor = x.cor || op.cor || corDe(op.escala, x.valor / max, op.escala === "nota" ? (x.nota ?? i / Math.max(1, itens.length - 1)) : null);
       const txt = x.valor ? (x.texto ?? NF.format(x.valor)) : "";
-      return `<div class="rc-coluna" title="${esc(x.dica || `${x.rotulo}: ${x.texto ?? NF.format(x.valor)}`)}"><span class="rc-coluna-area"><span class="rc-coluna-valor" style="bottom:calc(${h}% + 4px)">${txt}</span><i style="height:${h}%"></i></span><span class="rc-coluna-rotulo">${esc(x.rotulo)}</span></div>`;
+      return `<div class="rc-coluna" title="${esc(x.dica || `${x.rotulo}: ${x.texto ?? NF.format(x.valor)}`)}"><span class="rc-coluna-area"><span class="rc-coluna-valor" style="bottom:calc(${h}% + 4px)">${txt}</span><i style="height:${h}%;--cor:${cor}"></i></span><span class="rc-coluna-rotulo">${esc(x.rotulo)}</span></div>`;
     }).join("")}</div>`;
   }
 
@@ -71,11 +91,21 @@
       <div class="rc-legenda">${todas.map((p) => `<span><i style="--cor:${p.cor}"></i>${esc(p.rotulo)} <b>${NF.format(p.valor)}</b> ${pct(p.valor)}%</span>`).join("")}</div>`;
   }
 
-  /** Painel de um gráfico. */
-  function painel({ titulo, icone, ajuda, corpo, nota, largo }) {
+  /** Painel de um gráfico. anexos: gráficos finos (uma barra de proporção, por exemplo) que vão dentro do mesmo
+      painel, embaixo, em vez de ocupar um painel sozinhos. */
+  const cabeca = (titulo, icone, ajuda, nivel = 3) => `<div class="rc-grafico-cabeca">${icone ? ico(icone) : ""}<div><h${nivel}>${esc(titulo)}</h${nivel}>${ajuda ? `<p class="rc-grafico-ajuda">${ajuda}</p>` : ""}</div></div>`;
+  function painel({ titulo, icone, ajuda, corpo, nota, largo, anexos = [] }) {
     return `<section class="painel rc-grafico"${largo ? " data-largo" : ""}>
-      <div class="rc-grafico-cabeca">${icone ? ico(icone) : ""}<div><h3>${esc(titulo)}</h3>${ajuda ? `<p class="rc-grafico-ajuda">${ajuda}</p>` : ""}</div></div>
-      ${corpo}${nota ? `<p class="rc-grafico-nota">${nota}</p>` : ""}</section>`;
+      ${cabeca(titulo, icone, ajuda)}
+      ${corpo}${nota ? `<p class="rc-grafico-nota">${nota}</p>` : ""}${anexos.filter(Boolean).map((a) => `<div class="rc-anexo">${cabeca(a.titulo, a.icone, a.ajuda, 4)}${a.corpo}${a.nota ? `<p class="rc-grafico-nota">${a.nota}</p>` : ""}</div>`).join("")}</section>`;
+  }
+
+  /** Disposição dos gráficos: uma linha com duas colunas; cada coluna é um painel ou uma lista de painéis
+      empilhados (os baixos se empilham para acompanhar um alto ao lado). Uma coluna só ocupa a linha inteira. */
+  function linha(...colunas) {
+    const cols = colunas.filter((c) => c && (!Array.isArray(c) || c.filter(Boolean).length));
+    if (!cols.length) return "";
+    return `<div class="rc-linha"${cols.length === 1 ? " data-uma" : ""}>${cols.map((c) => Array.isArray(c) ? `<div class="rc-pilha">${c.filter(Boolean).join("")}</div>` : `<div class="rc-pilha">${c}</div>`).join("")}</div>`;
   }
 
   const metrica = (icone, rotulo, valor, extra) => `<div class="metrica"><span class="metrica-rotulo">${ico(icone)} ${esc(rotulo)}</span><span class="metrica-valor">${valor}</span>${extra ? `<span class="metrica-variacao">${extra}</span>` : ""}</div>`;
@@ -116,6 +146,6 @@
   }
   preencherIcones();
 
-  window.RC = { preencherIcones, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, metrica, vazio, aviso, contar, cat,
+  window.RC = { preencherIcones, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, contar, cat,
     fmtN: (n) => NF.format(n || 0), fmt1: (n) => NF1.format(n || 0) };
 })();

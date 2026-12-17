@@ -66,10 +66,12 @@ export function montarRotas(db) {
 }
 
 /* Páginas que reusam o HTML de outra: a de mangás é a mesma dos animes (ela vê o tipo pelo endereço). */
-const MESMA_PAGINA = { '/mangas/': '/animes/', '/mangas/index.html': '/animes/index.html' };
+/* /mangas/ usa os mesmos arquivos de /animes/ (index.html, app.js, app.css); o tipo vem do endereço. */
+const MESMA_PASTA = { '/mangas/': '/animes/' };
+const mesmaPagina = (c) => { for (const [de, para] of Object.entries(MESMA_PASTA)) if (c.startsWith(de)) return para + c.slice(de.length); return c; };
 
 async function servirArquivo(res, caminhoUrl) {
-  let relativo = decodeURIComponent(MESMA_PAGINA[caminhoUrl] || caminhoUrl);
+  let relativo = decodeURIComponent(mesmaPagina(caminhoUrl));
   if (relativo.endsWith('/')) relativo += 'index.html';
   else if (!extname(relativo)) {
     const pasta = await stat(normalize(join(WEB, relativo))).catch(() => null);

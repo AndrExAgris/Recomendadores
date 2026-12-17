@@ -121,21 +121,25 @@
       return { rotulo: a.nome, valor: a.livros, extra: a.nota_media ? "★ " + dec.format(a.nota_media) : "", extraTipo: a.nota_media && a.nota_media > media + 0.05 ? "acima" : "",
         dica: a.nome + ": " + a.livros + " livros" + (a.nota_media ? ", sua média " + dec.format(a.nota_media) : "") };
     });
-    var editoras = RC.contar(lidos, function (l) { return l.editora; }).slice(0, 8).map(function (x) { return { rotulo: x[0], valor: x[1] }; });
+    var editoras = RC.contar(lidos, function (l) { return l.editora; }).slice(0, 12).map(function (x) { return { rotulo: x[0], valor: x[1] }; });
     var afin = function (lista) {
       var maior = lista.length ? lista[0].afinidade : 1;
       return lista.map(function (s) { return { rotulo: s.nome, valor: s.afinidade / maior * 100, texto: "<b>" + num.format(s.livros) + "</b>", dica: s.nome + ": " + s.livros + " livros, afinidade " + num.format(Math.round(s.afinidade / maior * 100)) }; });
     };
+    var gosto = { max: 100, escala: "gosto" };
     $("graficos").innerHTML =
-      pn({ titulo: "Suas notas", icone: "star", ajuda: "Quantos livros com cada nota no Skoob.", corpo: RC.colunas(H, { titulo: "Distribuição das suas notas", vazio: "Você ainda não deu notas." }) }) +
-      pn({ titulo: "Estantes", icone: "books", ajuda: "Como os " + num.format(L.length) + " livros se dividem no Skoob.", corpo: RC.proporcao(estantes, { manterOrdem: true }) }) +
-      pn({ titulo: "Gêneros de que você mais gosta", icone: "masks-theater", ajuda: "Do Wikidata, pesados pela sua nota (pelo menos dois livros no gênero). A barra é a afinidade; o número, quantos livros.", corpo: RC.barras(afin(e.perfil.generos_favoritos), { max: 100, vazio: "Ainda não há gêneros suficientes. Mais livros achados na base ajudam." }) }) +
-      pn({ titulo: "Assuntos de que você mais gosta", icone: "tags", ajuda: "Da Open Library, em inglês, pesados pela sua nota.", corpo: RC.barras(afin(e.perfil.assuntos_favoritos), { max: 100, vazio: "Ainda não há assuntos suficientes. Avaliar mais livros ajuda." }),
-        nota: e.perfil.evitados.length ? "Combinam menos com você: " + e.perfil.evitados.map(function (s) { return esc(s.nome); }).join(", ") + "." : "" }) +
-      pn({ titulo: "Autores mais lidos", icone: "users", ajuda: "Livros lidos e, ao lado, a sua nota média. Na cor secundária, quem você avalia acima da sua média.", corpo: RC.barras(autores, { vazio: "Nenhum livro lido com autor identificado." }) }) +
-      pn({ titulo: "Décadas de publicação", icone: "calendar", ajuda: "Dos livros lidos, pelo ano da edição ou da obra.", corpo: RC.colunas(decadas, { titulo: "Livros lidos por década", altura: 9, vazio: "A estante não trouxe anos." }) }) +
-      pn({ titulo: "Tamanho", icone: "file-text", ajuda: "Páginas dos livros lidos.", corpo: RC.barras(tamanhos, { vazio: "A estante não trouxe páginas." }) }) +
-      pn({ titulo: "Editoras", icone: "building", ajuda: "Dos livros lidos.", corpo: RC.barras(editoras, { vazio: "A estante não trouxe editoras." }) });
+      RC.linha(
+        pn({ titulo: "Gêneros de que você mais gosta", icone: "masks-theater", ajuda: "Do Wikidata, pesados pela sua nota (pelo menos dois livros no gênero). A barra é a afinidade; o número, quantos livros.", corpo: RC.barras(afin(e.perfil.generos_favoritos), Object.assign({ vazio: "Ainda não há gêneros suficientes. Mais livros achados na base ajudam." }, gosto)) }),
+        pn({ titulo: "Suas notas", icone: "star", ajuda: "Quantos livros com cada nota no Skoob.", corpo: RC.colunas(H, { titulo: "Distribuição das suas notas", escala: "nota", altura: 10, vazio: "Você ainda não deu notas." }),
+          anexos: [{ titulo: "Estantes", icone: "books", ajuda: "Como os " + num.format(L.length) + " livros se dividem no Skoob.", corpo: RC.proporcao(estantes, { manterOrdem: true }) }] })) +
+      RC.linha(
+        pn({ titulo: "Assuntos de que você mais gosta", icone: "tags", ajuda: "Da Open Library, em inglês, pesados pela sua nota.", corpo: RC.barras(afin(e.perfil.assuntos_favoritos), Object.assign({ vazio: "Ainda não há assuntos suficientes. Avaliar mais livros ajuda." }, gosto)),
+          nota: e.perfil.evitados.length ? "Combinam menos com você: " + e.perfil.evitados.map(function (s) { return esc(s.nome); }).join(", ") + "." : "" }),
+        pn({ titulo: "Autores mais lidos", icone: "users", ajuda: "Livros lidos e, ao lado, a sua nota média. Na cor secundária, quem você avalia acima da sua média.", corpo: RC.barras(autores, { vazio: "Nenhum livro lido com autor identificado." }) })) +
+      RC.linha(
+        [pn({ titulo: "Décadas de publicação", icone: "calendar", ajuda: "Dos livros lidos, pelo ano da edição ou da obra.", corpo: RC.colunas(decadas, { titulo: "Livros lidos por década", altura: 9, vazio: "A estante não trouxe anos." }) }),
+         pn({ titulo: "Tamanho", icone: "file-text", ajuda: "Páginas dos livros lidos.", corpo: RC.barras(tamanhos, { vazio: "A estante não trouxe páginas." }) })],
+        pn({ titulo: "Editoras", icone: "building", ajuda: "Dos livros lidos.", corpo: RC.barras(editoras, { vazio: "A estante não trouxe editoras." }) }));
   }
 
   function desenharPerfil() {
@@ -285,11 +289,30 @@
   // ------------------------------------------------------------------ importar
   /* Email do Skoob que vem do .env do servidor (SKOOB_EMAIL). A senha é digitada na hora e não fica em lugar nenhum. */
   api("/api/config").then(function (c) { if (c.email && !$("email").value) $("email").value = c.email; }).catch(function () { /* sem config */ });
-  $("copiar-comando").addEventListener("click", function () {
-    var cmd = $("comando-token").textContent;
+  /* Comando de exportação: roda no Console do Skoob, já logado. Lê a estante pela mesma API que o site usa (com o
+     token do cookie tokenClient), abre a página de cada edição para trazer título original e ISBN, e baixa tudo em
+     estante-skoob.json. O servidor só recebe o arquivo; senha e token não passam por aqui. */
+  var COMANDO_EXPORTAR = '(async()=>{const c=document.cookie.match(/tokenClient=([^;]+)/);if(!c)return alert("Entre no Skoob antes de rodar o comando.");' +
+    'const t=decodeURIComponent(c[1]).replace(/^"|"$/g,"");let u;try{u=JSON.parse(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).id}catch(e){}' +
+    'if(u==null)return alert("Não achei o seu usuário no login do Skoob. Saia, entre de novo e rode o comando.");' +
+    'const A="https://prd-api.skoob.com.br/api/v1",esp=m=>new Promise(r=>setTimeout(r,m)),itens=[];' +
+    'for(let p=1;;p++){const r=await fetch(A+"/bookshelf?"+new URLSearchParams({page:p,limit:30,bookshelf_type:"book",user_id:u,filter:"all",search_type:"title"}),{headers:{Authorization:t,Accept:"application/json"}});' +
+    'if(!r.ok)return alert("O Skoob respondeu "+r.status+" na página "+p+" da estante. Recarregue o Skoob e rode de novo.");const d=await r.json(),l=d.items||[];itens.push(...l);' +
+    'console.log("Estante: "+itens.length+" livros");if(!l.length||p>=+(d.total_pages||1))break;await esp(800)}' +
+    'const ed=o=>{for(const[k,v]of Object.entries(o||{})){if(/^(edition_id|edicao_id|edition)$/.test(k)&&v!=null&&typeof v!=="object")return v;if(v&&typeof v==="object"){const x=ed(v);if(x!=null)return x}}return null};' +
+    'for(const[i,it]of itens.entries()){const e=ed(it);if(e!=null)try{const h=await(await fetch("/book/"+e)).text(),doc=new DOMParser().parseFromString(h,"text/html"),h1=doc.querySelector("h1");' +
+    'it.__pagina=(h1?h1.outerHTML:"")+"\\n"+((doc.body?doc.body.textContent:"").match(/ISBN-1[03]:\\s*[\\dXx]+/g)||[]).join("\\n")}catch(x){}' +
+    'if(i%10===9)console.log("Edições: "+(i+1)+" de "+itens.length);await esp(300)}' +
+    'const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({skoob:1,usuario:String(u),itens})],{type:"application/json"}));' +
+    'a.download="estante-skoob.json";document.body.append(a);a.click();alert("Pronto: "+itens.length+" livros em estante-skoob.json, na pasta de downloads.")})()';
+  $("comando-exportar").textContent = COMANDO_EXPORTAR;
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("[data-copiar]");
+    if (!b) return;
+    var alvo = $(b.getAttribute("data-copiar")), cmd = alvo.textContent;
     (navigator.clipboard ? navigator.clipboard.writeText(cmd) : Promise.reject()).then(function () {
       OpenDesign.toast({ texto: "Comando copiado. Cole no Console do Skoob." });
-    }).catch(function () { window.getSelection().selectAllChildren($("comando-token")); });
+    }).catch(function () { window.getSelection().selectAllChildren(alvo); });
   });
   document.querySelectorAll('input[name="modo"]').forEach(function (r) {
     r.addEventListener("change", function () {
@@ -337,6 +360,21 @@
     if (botao.getAttribute("aria-disabled")) return;
     $("erro-importar").hidden = true;
     var modo = document.querySelector('input[name="modo"]:checked').value;
+    if (modo === "arquivo") {
+      var arq = $("arquivo-estante").files[0];
+      if (!arq) return mostrarErro("erro-importar", "Escolha o arquivo estante-skoob.json que o comando baixou.");
+      ocupado(botao, true, "Importando...");
+      arq.text().then(function (txt) {
+        var dados;
+        try { dados = JSON.parse(txt); } catch (e) { throw new Error("Esse arquivo não é a estante exportada do Skoob (não é JSON)."); }
+        return api("/api/importar-arquivo", dados);
+      })
+        .then(function (r) { return acompanhar(r.tarefa, "progresso-importar"); })
+        .then(function () { $("arquivo-estante").value = ""; estado.recs = null; return carregarEstante(); })
+        .catch(function (e) { mostrarErro("erro-importar", e.message); })
+        .finally(function () { ocupado(botao, false); });
+      return;
+    }
     var pedido = modo === "token"
       ? { token: $("token").value.trim() }
       : { email: $("email").value.trim(), senha: $("senha").value };

@@ -53,6 +53,17 @@ test('página da edição: ISBN, título original e série', () => {
   assert.equal(d.volume, 1);
 });
 
+test('arquivo exportado pelo navegador: trecho da página da edição vai junto com o livro', () => {
+  const itens = [{ id: 1, rating: 5, type: 1, edition: { edition_id: 11, title: 'O Hobbit', author: 'J. R. R. Tolkien' },
+    __pagina: '<h1>O Hobbit - The Hobbit J. R. R. Tolkien</h1>\nISBN-13: 9788595084742' }];
+  const { livros } = normalizar(itens);
+  assert.equal(livros[0].titulo, 'O Hobbit');
+  assert.equal(livros[0].edicao_id, '11');
+  const d = analisarPagina(livros[0].pagina_skoob, livros[0].autores[0]);
+  assert.equal(d.isbn13, '9788595084742');
+  assert.equal(d.titulo_original, 'The Hobbit');
+});
+
 test('token do Skoob: id do usuário vem do JWT', () => {
   const corpo = Buffer.from(JSON.stringify({ id: 1234 })).toString('base64url');
   assert.equal(idDoToken(`eyJhbGciOiJIUzI1NiJ9.${corpo}.assinatura`), '1234');

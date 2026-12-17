@@ -21,7 +21,7 @@ Só duas mídias precisam de chave. As chaves são gratuitas.
 | `OPEN_LIBRARY_CONTATO` | Livros (opcional) | Não é chave: é um email de contato que a Open Library recebe em cada pedido e, com ele, libera mais pedidos por segundo. Pode ficar vazio. |
 | `SKOOB_EMAIL` | Livros (opcional) | Não é chave: o email da sua conta do Skoob, só para já vir preenchido na importação. A senha é digitada na página e nunca fica no arquivo. |
 
-Animes e mangás (AniList) não precisam de chave. A senha do Skoob não vai no arquivo: ela é digitado na página e fica só na memória do container (veja "Seus dados").
+Animes e mangás (AniList) não precisam de chave. A senha do Skoob não vai no arquivo: ela é digitado na página e fica só na memória do container (veja "Seus dados"). Livros: o Skoob bloqueia pedidos que não vêm de um navegador, então a estante entra por um arquivo que você baixa com um comando no próprio Skoob (a página de livros mostra o passo a passo).
 
 ## 2. Arquivo `.env`
 

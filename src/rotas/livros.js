@@ -26,6 +26,12 @@ export function rotasLivros(db) {
   const chaveGrupo = (l) => { const a = O.norm(l.autores?.[0] || '').split(' '); return O.limparTitulo(l.titulo) + '|' + (a[a.length - 1] || ''); };
 
   async function detalhesSkoob(l) {
+    /* Veio no arquivo exportado pelo navegador: lê dali, sem pedir nada ao Skoob. */
+    if (l.pagina_skoob) {
+      const d = skoob.analisarPagina(l.pagina_skoob, l.autores?.[0] || '');
+      if (l.edicao_id) fontes.gravar('skoobed:' + l.edicao_id, d);
+      return d;
+    }
     if (!l.edicao_id) return {};
     const k = 'skoobed:' + l.edicao_id, g = fontes.ler(k);
     if (g !== undefined) return g;
@@ -44,7 +50,7 @@ export function rotasLivros(db) {
     livros.forEach((l, i) => {
       const d = detalhes[i] || {};
       Object.assign(l, { isbn13: d.isbn13 || '', isbn10: d.isbn10 || '', titulo_original: d.titulo_original || '', serie_skoob: d.serie || '', volume_skoob: d.volume ?? null });
-      l.id_correcao = idCorrecao(l); l.chave = ''; l.qid = ''; l.metodo = '';
+      l.id_correcao = idCorrecao(l); l.chave = ''; l.qid = ''; l.metodo = ''; delete l.pagina_skoob;
     });
     // 2. Agrupa edições da mesma história.
     const grupos = new Map();
@@ -133,6 +139,16 @@ export function rotasLivros(db) {
     return processar(avisar, brutos, usuario);
   }
 
+  /** Estante exportada pelo navegador (comando colado no Console do Skoob): { skoob: 1, usuario, itens }. */
+  async function importarArquivo(avisar, dados) {
+    const itens = Array.isArray(dados?.itens) ? dados.itens.filter((x) => x && typeof x === 'object') : null;
+    if (!itens) throw new skoob.ErroSkoob('Esse arquivo não é a estante exportada do Skoob. Use o arquivo estante-skoob.json que o comando baixa.');
+    if (!itens.length) throw new skoob.ErroSkoob('O arquivo veio sem livros. Confira se a conta tem livros cadastrados e rode o comando de novo.');
+    const usuario = String(dados.usuario || '');
+    gravar('estante-bruta', { usuario, itens });
+    return processar(avisar, itens, usuario);
+  }
+
   async function reprocessar(avisar) {
     const bruto = ler('estante-bruta');
     if (!bruto) throw new skoob.ErroSkoob('Nenhuma estante importada ainda. Importe pela tela Perfil.');
@@ -175,6 +191,7 @@ export function rotasLivros(db) {
       if (p.email && !p.senha) throw erro(400, 'Preencha email e senha, ou cole um token.');
       return tarefa((avisar) => importar(avisar, p));
     },
+    'POST /api/livros/importar-arquivo': (req, url, corpo) => tarefa((avisar) => importarArquivo(avisar, json(corpo))),
     'POST /api/livros/sair': () => { if (sessao) encerrarSessao(sessao); sessao = null; return { ok: true }; },
     'POST /api/livros/reprocessar': () => tarefa(reprocessar),
     'POST /api/livros/recomendacoes': () => tarefa(async (avisar) => {
