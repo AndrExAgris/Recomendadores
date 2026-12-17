@@ -5,3 +5,17 @@
 #perfil-graficos .rc-barra-rotulo { max-width: 12rem; }
 .rc-barra-acoes .abas { flex: 1; min-width: 0; }
 .tabela .numero { white-space: nowrap; }
+
+/* Recomendações em grade: cartão vertical, com a imagem larga da loja no topo. */
+.rj-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--e-4); }
+.rj-grade .rc-obra { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: var(--e-3); padding: var(--e-3); }
+.rj-grade .rc-capa { --proporcao: 460 / 215; }
+.rj-grade .rc-obra-corpo { gap: var(--e-2); }
+.rj-grade .rc-obra-topo { flex-direction: column; gap: var(--e-2); }
+.rj-grade .rc-pontos { text-align: left; }
+.rj-grade .rc-motivos { flex: 1; }
+.rj-grade .rc-acoes { margin-top: auto; }
+.rj-grade .rc-acoes .botao { width: 100%; justify-content: center; }
+.rj-info { margin-left: auto; }
+.rj-dialogo-gosto { max-width: 40rem; }
+.rj-dialogo-gosto ol { display: grid; gap: var(--e-3); margin: var(--e-4) 0; padding-left: var(--e-5); }

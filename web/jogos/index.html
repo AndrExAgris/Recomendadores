@@ -31,6 +31,7 @@
       <div class="lista-config" data-od-linha-aparencia="cfg-aparencia"></div>
       <div class="config-grupo"><span class="rotulo">Recomendações</span>
         <div class="lista-config">
+          <button class="linha-config" type="button" data-abrir-gosto><svg data-i="info-circle"></svg><span class="linha-texto"><span class="linha-titulo">Como o gosto é calculado</span><span class="linha-descricao">Peso das tags, tempo de jogo e tags que contam contra</span></span></button>
           <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="c-qtd">Quantidade</span></span>
             <div class="segmentado" role="radiogroup" aria-labelledby="c-qtd"><label><input type="radio" name="qtd" value="24"><span>24</span></label><label><input type="radio" name="qtd" value="48"><span>48</span></label><label><input type="radio" name="qtd" value="96"><span>96</span></label></div></div>
           <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="c-analise">Jogos analisados</span><span class="linha-descricao">Quantos candidatos são comparados com o seu gosto antes de escolher os melhores.</span></span>
@@ -40,7 +41,7 @@
       <div class="config-grupo"><span class="rotulo">Dados</span>
         <div class="lista-config">
           <button class="linha-config" type="button" id="botao-familia"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1"/><path d="M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M17 10h2a2 2 0 0 1 2 2v1"/><path d="M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M3 13v-1a2 2 0 0 1 2 -2h2"/></svg><span class="linha-texto"><span class="linha-titulo">Jogos do Steam Family</span><span class="linha-descricao">Emprestados que você jogou há mais de duas semanas</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></button>
-          <button class="linha-config" type="button" id="botao-esquecer"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4c.348 0 .686 .045 1.009 .128"/><path d="M16 19h6"/></svg><span class="linha-texto"><span class="linha-titulo">Esquecer último perfil</span><span class="linha-descricao">Limpa o campo do perfil que fica preenchido ao abrir</span></span></button>
+          <button class="linha-config" type="button" id="botao-sair"><svg data-i="logout"></svg><span class="linha-texto"><span class="linha-titulo">Sair do perfil</span><span class="linha-descricao">Descarrega o perfil da Steam para carregar outro</span></span></button>
         </div>
       </div>
     </div>
@@ -92,23 +93,8 @@
 
       <div id="aviso-fase2" hidden></div>
       <div class="grade-auto rc-metricas" id="perfil-metricas"></div>
-
-      <section class="painel rc-explica" aria-labelledby="t-como">
-        <svg data-i="info-circle"></svg>
-        <div>
-          <h2 id="t-como">Como o gosto é calculado</h2>
-          <ol>
-            <li><b>Cada tag ganha peso pela frequência na sua biblioteca.</b> Quanto mais jogos seus têm a tag, mais ela pesa; a mais frequente vale 100. Uma tag que aparece num jogo só fica fraca, mas continua positiva (nunca menos de <span data-const="minimo"></span>). Todos os jogos contam, jogados ou não: ter o jogo já mostra interesse.</li>
-            <li><b>O tempo de jogo só soma.</b> Um jogo em que você jogou mais que o dobro do seu normal (a sua mediana de horas) reforça as tags dele: a tag mais reforçada pelas suas horas ganha +<span data-const="bonus"></span>, e as outras, na proporção. Jogar pouco nunca tira peso de nenhuma tag.</li>
-            <li><b>Tags da Steam que não aparecem em nenhum jogo seu contam contra</b> (<span data-const="ausente"></span>). Um jogo cheio delas cai na lista.</li>
-            <li><b>Tags genéricas</b>, como Indie, Singleplayer e Action, aparecem em quase tudo e valem <span data-const="generica"></span>% da conta.</li>
-            <li><b>Cada recomendação</b> é a média dos pesos das tags do jogo, ajustada pela nota das avaliações na Steam e pelo controle de popularidade.</li>
-          </ol>
-        </div>
-      </section>
-
       <section class="rc-secao">
-        <div class="rc-secao-cabeca"><h2>O que você joga</h2><p>Passe o mouse nas barras para ver os números.</p></div>
+        <div class="rc-secao-cabeca"><h2>O que você joga</h2><button class="botao botao-terciario rj-info" type="button" data-abrir-gosto><svg data-i="info-circle"></svg> Como o gosto é calculado</button></div>
         <div class="rc-linhas" id="perfil-graficos"></div>
       </section>
 
@@ -224,6 +210,17 @@
   </div>
 </dialog>
 
+<dialog class="dialogo rj-dialogo-gosto" id="dlg-gosto" aria-labelledby="t-como">
+  <h2 id="t-como">Como o gosto é calculado</h2>
+  <ol>
+            <li><b>Cada tag ganha peso pela frequência na sua biblioteca.</b> Quanto mais jogos seus têm a tag, mais ela pesa; a mais frequente vale 100. Uma tag que aparece num jogo só fica fraca, mas continua positiva (nunca menos de <span data-const="minimo"></span>). Todos os jogos contam, jogados ou não: ter o jogo já mostra interesse.</li>
+            <li><b>O tempo de jogo só soma.</b> Um jogo em que você jogou mais que o dobro do seu normal (a sua mediana de horas) reforça as tags dele: a tag mais reforçada pelas suas horas ganha +<span data-const="bonus"></span>, e as outras, na proporção. Jogar pouco nunca tira peso de nenhuma tag.</li>
+            <li><b>Tags da Steam que não aparecem em nenhum jogo seu contam contra</b> (<span data-const="ausente"></span>). Um jogo cheio delas cai na lista.</li>
+            <li><b>Tags genéricas</b>, como Indie, Singleplayer e Action, aparecem em quase tudo e valem <span data-const="generica"></span>% da conta.</li>
+            <li><b>Cada recomendação</b> é a média dos pesos das tags do jogo, ajustada pela nota das avaliações na Steam e pelo controle de popularidade.</li>
+          </ol>
+  <div class="grupo-acoes"><button class="botao botao-primario" type="button" data-fechar-gosto>Entendi</button></div>
+</dialog>
 <script src="../comum/icones.js"></script>
 <script src="../comum/comum.js"></script>
 <script type="module" src="app.js"></script>

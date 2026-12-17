@@ -20,6 +20,8 @@ const loja = (id) => `https://store.steampowered.com/app/${id}/`;
 const CDN = "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/";
 const urlIcone = (j) => j.icone ? `https://media.steampowered.com/steamcommunity/public/images/apps/${j.id}/${j.icone}.jpg` : "";
 const imgCapa = (id) => `<img alt="" loading="lazy" src="${CDN}${id}/library_600x900.jpg" data-alt="${CDN}${id}/header.jpg" onerror="capaFalhou(this)">`;
+/* Na grade das recomendações: a imagem larga da loja (460 × 215). */
+const imgFaixa = (id) => `<img alt="" loading="lazy" src="${CDN}${id}/header.jpg" onerror="capaFalhou(this)">`;
 window.capaFalhou = (img) => {
   if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ""; }
   else img.remove();
@@ -306,6 +308,18 @@ function renderAvisoFase2() {
   mostrarProgresso(el, "Buscando no SteamSpy as tags dos jogos que saíram da loja", a, t);
 }
 
+// ------------------------------------------------------------ sair do perfil
+function sairDoPerfil() {
+  E.geracao++;
+  Object.assign(E, { steamid: null, resumo: null, jogos: [], G: null, P: null, wish: new Set(), avisoWish: "", cand: null, cont: null, fase2: null, carregando: false, gerando: false });
+  $("#conteudo-perfil").hidden = true;
+  $("#sem-perfil").hidden = false;
+  $("#progresso-perfil").hidden = true; $("#erro-perfil").hidden = true;
+  location.hash = "#perfil";
+  renderRecs();
+  OpenDesign.toast({ texto: "Perfil descarregado. Cole outro perfil da Steam para carregar." });
+}
+
 // ------------------------------------------------------------ desenhar perfil
 function renderPerfil() {
   const r = E.resumo;
@@ -538,7 +552,7 @@ function cartaoRec(c, maxAf, i) {
   if (c.contra.length) motivos.push(`<li data-sinal="menos">${ico("tag")}<span>Tags que você não tem: ${esc(c.contra.join(", "))} <em>(pesam contra)</em></span></li>`);
   motivos.push(`<li>${ico("thumb-up")}<span>${n ? `<b>${pct(c.pos / n)}</b> de avaliações positivas <em>(${NF.format(n)} avaliações na Steam)</em>` : "Ainda sem avaliações"}</span></li>`);
   return `<article class="painel rc-obra">
-    <a class="rc-capa" href="${loja(c.id)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${imgCapa(c.id)}${i != null ? `<span class="rc-posicao">${i + 1}</span>` : ""}</a>
+    <a class="rc-capa" href="${loja(c.id)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${imgFaixa(c.id)}${i != null ? `<span class="rc-posicao">${i + 1}</span>` : ""}</a>
     <div class="rc-obra-corpo">
       <div class="rc-obra-topo"><h3><a href="${loja(c.id)}" target="_blank" rel="noopener">${esc(c.nome)}</a></h3>
         <div class="rc-pontos"><span title="Quanto as tags do jogo combinam com o seu gosto, comparado com o que mais combina"><b data-acima>${pct(Math.max(c.af, 0) / maxAf)}</b>combina</span>${n ? `<span title="Avaliações positivas na Steam"><strong>${pct(c.pos / n)}</strong>positivas</span>` : ""}</div></div>
@@ -575,10 +589,10 @@ function renderRecs() {
   $("#contagem-desejos").textContent = desejos.length || "";
 
   pR.innerHTML = recs.length
-    ? `<div class="rc-lista">${recs.map((c, i) => cartaoRec(c, maxAf, i)).join("")}</div>`
+    ? `<div class="rj-grade">${recs.map((c, i) => cartaoRec(c, maxAf, i)).join("")}</div>`
     : RC.vazio("filter-off", "Nenhum jogo passou nos filtros", "Baixe o mínimo de avaliações ou de avaliações positivas nos filtros.");
   pD.innerHTML = desejos.length
-    ? `<p class="pequeno texto-2">Sua lista de desejos ordenada pelo quanto combina com você. Os filtros não se aplicam aqui.</p><div class="rc-lista">${desejos.map((c, i) => cartaoRec(c, maxAf, i)).join("")}</div>`
+    ? `<p class="pequeno texto-2">Sua lista de desejos ordenada pelo quanto combina com você. Os filtros não se aplicam aqui.</p><div class="rj-grade">${desejos.map((c, i) => cartaoRec(c, maxAf, i)).join("")}</div>`
     : vazio("bookmark", "Lista de desejos vazia ou privada", "Para usar, deixe a lista de desejos pública nas configurações de privacidade da Steam.");
 }
 
@@ -679,12 +693,15 @@ function ligar() {
     } catch (e) { $("#ajuda-familia").textContent = e.message; $("#ajuda-familia").dataset.tipo = "erro"; }
     finally { ocupar(b, false); }
   });
-  $("#botao-esquecer").addEventListener("click", () => {
+  /* Sair do perfil: esquece o último perfil (não abre mais sozinho) e volta à tela de entrada. */
+  $("#botao-sair").addEventListener("click", () => {
     cfg.ultimo = ""; salvarCfg();
     $("#campo-perfil").value = "";
     fecharConfig();
-    OpenDesign.toast({ texto: "Pronto: o perfil não vai mais ser carregado sozinho." });
+    sairDoPerfil();
   });
+  $$("[data-abrir-gosto]").forEach((b) => b.addEventListener("click", () => { fecharConfig(); OpenDesign.abrirDialogo("dlg-gosto"); }));
+  $$("[data-fechar-gosto]").forEach((b) => b.addEventListener("click", () => OpenDesign.fecharDialogo("dlg-gosto")));
 
   /* números da explicação, tirados do gosto.js para a página e o código não divergirem */
   $$("[data-const]").forEach((el) => { el.textContent = NF.format(Math.round({ minimo: PESO_MINIMO, bonus: BONUS_MAX, ausente: PESO_AUSENTE, generica: PESO_GENERICA }[el.dataset.const] * 100)); });

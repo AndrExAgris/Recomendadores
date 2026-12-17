@@ -1,9 +1,9 @@
 /**
  * Modelo de dados comum (plano, "Modelo de dados comum"). Toda mídia vira estes três objetos; o motor só
- * enxerga eles, nunca o formato do AniList, do Letterboxd, do Skoob ou da Steam.
+ * enxerga eles, nunca o formato do AniList, do Letterboxd ou da Steam.
  */
 
-export const MIDIAS = Object.freeze(['filmes', 'animes', 'mangas', 'livros', 'jogos']);
+export const MIDIAS = Object.freeze(['filmes', 'animes', 'mangas', 'jogos']);
 
 export const STATUS = Object.freeze(['completo', 'em_andamento', 'abandonado']);
 
@@ -12,7 +12,6 @@ export const PAPEIS = Object.freeze({
   filmes: ['direcao', 'roteiro', 'producao', 'musica', 'fotografia', 'elenco'],
   animes: ['estudio', 'autor', 'direcao', 'staff'],
   mangas: ['autor', 'arte'],
-  livros: ['autor', 'traducao'],
   jogos: ['desenvolvedora', 'publicadora'],
 });
 
@@ -20,7 +19,7 @@ export const PAPEIS = Object.freeze({
  * @typedef {object} Criador
  * @property {string} nome
  * @property {string} papel        um dos PAPEIS da mídia
- * @property {string} [idExterno]  id na fonte (TMDB, AniList, Open Library...)
+ * @property {string} [idExterno]  id na fonte (TMDB, AniList, Steam...)
  */
 
 /**

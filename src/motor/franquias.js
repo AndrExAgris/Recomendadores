@@ -1,6 +1,6 @@
 /**
  * Franquias e séries (motor comum): união de conjuntos sobre as relações entre obras. Cada obra aponta para
- * a raiz da sua franquia. Usado nos animes (relações do AniList) e serve às séries de livros e às coleções.
+ * a raiz da sua franquia. Usado nos animes (relações do AniList) e serve às coleções.
  */
 export function uniao(ids, relacoesDe) {
   const pai = new Map();

@@ -4,7 +4,7 @@
 
 ## Decisão: um projeto só, no servidor
 
-Os quatro recomendadores viram um único projeto, o repositório Recomendadores, rodando num container Docker no servidor de casa. Nada vai para o GitHub Pages por enquanto.
+Os recomendadores de filmes, mangás e animes e jogos viram um único projeto, o repositório Recomendadores, rodando num container Docker no servidor de casa. Nada vai para o GitHub Pages por enquanto.
 
 Dividir em duas partes (as páginas sem backend no Pages e o resto no servidor) não compensa agora:
 
@@ -24,7 +24,7 @@ O navegador fala só com o backend. Os adaptadores buscam os dados externos e gu
 
 ## Modelo de dados comum
 
-Toda mídia é convertida para os mesmos três objetos. O motor só enxerga esses objetos, nunca o formato original do AniList, do Letterboxd, do Skoob ou da Steam.
+Toda mídia é convertida para os mesmos três objetos. O motor só enxerga esses objetos, nunca o formato original do AniList, do Letterboxd ou da Steam.
 
 | Objeto | Campos | Observação |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Toda mídia é convertida para os mesmos três objetos. O motor só enxerga esse
 | Registro | obra, nota normalizada de 0 a 1, favorito, curtido, status (completo, em andamento, abandonado), data | Vem da importação de cada mídia |
 | Perfil | peso de cada gênero, tag e criador, calculado dos registros | Gerado pelo motor, igual para todas as mídias |
 
-Criadores com papel cobrem todas as mídias: diretor e roteirista nos filmes, autor nos livros, estúdio e autor nos mangás e animes, desenvolvedora e publicadora nos jogos.
+Criadores com papel cobrem todas as mídias: diretor e roteirista nos filmes, estúdio e autor nos mangás e animes, desenvolvedora e publicadora nos jogos.
 
 O quanto você gostou de cada obra é um valor interno do motor e não aparece na tela.
 
@@ -55,7 +55,7 @@ O adaptador também declara os filtros extras da mídia, como dublagem em portug
 
 ## Motor comum
 
-O motor resolve uma vez os problemas que hoje aparecem separados em cada recomendador. A bolha de diretor nos filmes e o Tolkien dominando os livros são o mesmo defeito, e passam a ter uma correção só.
+O motor resolve uma vez os problemas que hoje aparecem separados em cada recomendador. A bolha de diretor nos filmes e a mesma franquia dominando os animes são o mesmo defeito, e passam a ter uma correção só.
 
 1. Monta o perfil a partir dos registros, com favoritos e curtidos pesando mais que a nota sozinha.
 2. Pontua os candidatos por conteúdo: gêneros, tags e criadores, pesados pelo perfil.
@@ -75,18 +75,14 @@ Só a entrada de dados, o catálogo e alguns extras mudam entre as mídias. O re
 | --- | --- | --- | --- | --- |
 | Filmes | Zip exportado do Letterboxd | TMDB | Chave do TMDB no servidor | Recomendação por usuários, notas de vários sites com média |
 | Mangás e animes | Listas públicas do AniList | AniList | Nenhuma | Continuações, dublagem da Dublapédia, favoritos do AniList |
-| Livros | Estante do Skoob | Open Library e Wikidata | Login do Skoob na importação | Próximos volumes de séries |
 | Jogos | Perfil público da Steam | API e loja da Steam | Chave da Steam no servidor | Página de perfil com horas e conquistas |
-
-Os problemas pendentes dos livros (títulos em português, audiolivros sem ISBN, outras edições recomendadas) entram na função resolver do adaptador de livros, usando a obra canônica do modelo comum.
 
 ## Segredos e senhas
 
 Chaves de API ficam só no servidor, nunca no código nem na página.
 
 - A chave do TMDB e a chave da Steam ficam num arquivo `.env` fora do Git, lido pelo container. O repositório tem só um `.env.example` com os nomes das variáveis.
-- O login do Skoob é digitado na hora da importação e usado só naquela sessão, sem ser gravado no banco.
-- O navegador nunca fala direto com a Steam ou o Skoob: tudo passa pelo backend.
+- O navegador nunca fala direto com a Steam ou o TMDB: tudo passa pelo backend.
 
 ## Fases de migração
 
@@ -97,8 +93,7 @@ A migração é feita uma mídia por vez, e cada recomendador antigo continua ro
 3. **Filmes.** É o mais completo (conteúdo e usuários), então o motor sai dele. Já entram aqui a diversidade, os curtidos pesando mais e os painéis de diretores e atores.
 4. **Mangás e animes.** Adaptador do AniList, continuações e o filtro de dublagem.
 5. **Jogos.** Adaptador da Steam, com a página de perfil carregando primeiro e o resto em segundo plano.
-6. **Livros.** Adaptador do Skoob com Open Library e Wikidata, já resolvendo títulos em português e edições repetidas.
-7. **Encerramento.** Os recomendadores antigos são desligados e o projeto entra na aba Projetos do Dashboard.
+6. **Encerramento.** Os recomendadores antigos são desligados e o projeto entra na aba Projetos do Dashboard.
 
 Critério para passar de fase: com a mesma entrada, o novo dá recomendações iguais ou melhores que o antigo, dentro de cerca de 1 minuto.
 
@@ -110,4 +105,4 @@ O README diz que André idealiza, desenha, decide o conteúdo e testa o app, e q
 - [ ] Banco: SQLite basta para uso pessoal; PostgreSQL só se o servidor já tiver um rodando para outros projetos.
 - [ ] Acesso de outras pessoas (irmão, amigos): só rede de casa, VPN ou proxy com login.
 - [ ] Onde está o repositório atual dos recomendadores e com que nome.
-- [ ] Perfil cruzado entre mídias (gosto por ficção científica valendo para filmes e livros): fica para depois da migração.
+- [ ] Perfil cruzado entre mídias (gosto por ficção científica valendo para filmes e animes): fica para depois da migração.

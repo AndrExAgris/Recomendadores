@@ -1,6 +1,6 @@
 /**
  * As mídias do projeto e os adaptadores prontos. Cada adaptador entra na sua fase do plano
- * (3 filmes, 4 mangás e animes, 5 jogos, 6 livros); até lá a mídia aparece na página como "em breve".
+ * (3 filmes, 4 mangás e animes, 5 jogos); até lá a mídia aparece na página como "em breve".
  */
 import { validarAdaptador } from './contrato.js';
 
@@ -17,9 +17,6 @@ export const MIDIAS_PAGINA = Object.freeze([
   { id: 'jogos', nome: 'Jogos', fonte: 'Steam + SteamSpy + Wikidata', icone: 'device-gamepad-2', cor: 'teal', fase: 5, chaves: ['steam'],
     descricao: 'Lê a biblioteca pública da Steam. O gosto sai das tags dos jogos que você tem; as horas jogadas só reforçam.',
     recursos: ['Perfil com tags, horas e conquistas', 'Jogos que combinam com as suas tags e a lista de desejos', 'Continuações das séries pelo Wikidata'] },
-  { id: 'livros', nome: 'Livros', fonte: 'Skoob + Open Library + Wikidata', icone: 'book-2', cor: 'copper', fase: 6, chaves: [],
-    descricao: 'Importa a estante do Skoob e procura cada livro na Open Library e no Wikidata para conhecer gêneros, assuntos e séries.',
-    recursos: ['Perfil com notas, autores, gêneros e assuntos', 'Recomendações de obras que não estão na estante', 'O próximo livro das séries que você começou'] },
 ]);
 
 /** id da mídia da página → adaptador (conferido pelo contrato). */

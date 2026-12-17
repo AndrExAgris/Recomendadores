@@ -1,6 +1,6 @@
 /**
  * Servidor: a página (web/) e a API local. O navegador fala só com este servidor; as fontes externas
- * (TMDB, AniList, Skoob, Steam...) são chamadas daqui, pelos adaptadores.
+ * (TMDB, AniList, Steam...) são chamadas daqui, pelos adaptadores.
  */
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -11,10 +11,8 @@ import { banco, lerCache } from './banco.js';
 import { rotasFilmes } from './rotas/filmes.js';
 import { rotasAnimes } from './rotas/animes.js';
 import { rotasJogos } from './rotas/jogos.js';
-import { rotasLivros } from './rotas/livros.js';
 import { lerTarefa } from './util/tarefas.js';
 import { ADAPTADORES, MIDIAS_PAGINA } from './adaptadores/index.js';
-import { contarSessoes } from './sessoes.js';
 
 export const VERSAO = '0.1.0';
 const WEB = fileURLToPath(new URL('../web/', import.meta.url));
@@ -49,7 +47,7 @@ const ROTAS = {
       faltaChave: m.chaves.filter((c) => !configuradas[c]),
     }));
   },
-  'GET /api/estado': () => ({ versao: VERSAO, chaves: chavesConfiguradas(), sessoesAbertas: contarSessoes() }),
+  'GET /api/estado': () => ({ versao: VERSAO, chaves: chavesConfiguradas() }),
   'GET /api/tarefa': (req, url) => lerTarefa(url.searchParams.get('id')) || { _status: 404, erro: 'Tarefa não encontrada (o servidor pode ter reiniciado).' },
 };
 
@@ -58,11 +56,9 @@ export function montarRotas(db) {
   ROTAS['GET /api/perfis'] = () => {
     const out = {};
     for (const p of db.prepare('SELECT midia, usuario, importado FROM perfis ORDER BY importado DESC').all()) out[p.midia] ||= { usuario: p.usuario, importado: p.importado };
-    const estante = lerCache(db, 'livros:estante');
-    if (estante?.importado_em) out.livros = { usuario: 'Estante do Skoob', importado: Date.parse(estante.importado_em) };
     return out;
   };
-  Object.assign(ROTAS, rotasFilmes(db), rotasAnimes(db), rotasJogos(db), rotasLivros(db));
+  Object.assign(ROTAS, rotasFilmes(db), rotasAnimes(db), rotasJogos(db));
 }
 
 /* Páginas que reusam o HTML de outra: a de mangás é a mesma dos animes (ela vê o tipo pelo endereço). */

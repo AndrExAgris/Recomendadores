@@ -103,6 +103,8 @@ async function esperarTarefa(id, aoProgredir){
 let CONFIG = {temChave:true, ajustesPadrao:{}, grupos:{}};
 let AJUSTES_PADRAO = {};
 const USUARIO_CHAVE = "rc-filmes-usuario";
+/* "Sair do perfil" grava esta marca para a página não abrir sozinha o último perfil do servidor. */
+const SAIU_CHAVE = "rc-filmes-saiu";
 function lerAjustes(){ try{ return {...AJUSTES_PADRAO, ...JSON.parse(localStorage.getItem("rc-filmes-ajustes") || "{}")}; }catch(e){ return {...AJUSTES_PADRAO}; } }
 function gravarAjustes(a){ try{ localStorage.setItem("rc-filmes-ajustes", JSON.stringify(a)); }catch(e){} }
 
@@ -121,6 +123,7 @@ async function importFiles(files){
 async function carregarPerfil(usuario){
   busy("Carregando o perfil…");
   const P = await api("perfil?usuario=" + encodeURIComponent(usuario));
+  localStorage.setItem(USUARIO_CHAVE, usuario); localStorage.removeItem(SAIU_CHAVE);
   for(const [id, ft] of Object.entries(P.feat)) S.feat.set(+id, ft);
   const D = P.D;
   S.data = D;
@@ -231,7 +234,14 @@ function renderUpload(){
       <span class="pequeno">No Letterboxd, abra <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Settings, Data</a>, clique em Export your data e envie aqui o .zip que ele baixa. Também dá para arrastar o arquivo para cá.</span>
       <button type="button" class="botao botao-primario" id="pick">${ico("upload")} Escolher o .zip da exportação</button>
     </div>
+    <div id="salvos"></div>
     <p class="pequeno texto-2">O histórico fica guardado no servidor de casa, para não precisar enviar de novo. Para apagar: engrenagem, Apagar este perfil do servidor.</p>`;
+  /* perfis já importados neste servidor: abrem sem enviar o .zip de novo */
+  api("usuarios").then(L => {
+    if(!L.length || !$("#salvos")) return;
+    $("#salvos").innerHTML = `<section class="painel rc-salvos"><h2>Perfis já importados</h2><div class="rc-salvos-lista">${L.map(x => `<button type="button" class="botao" data-abrir-perfil="${esc(x.usuario)}">${ico("user")} ${esc(x.nome || x.usuario)}<small>${new Date(x.importado).toLocaleDateString("pt-BR")}</small></button>`).join("")}</div></section>`;
+    $$("[data-abrir-perfil]").forEach(b => b.onclick = () => carregarPerfil(b.dataset.abrirPerfil).then(() => go("perfil")).catch(fail));
+  }).catch(() => {});
   const d = $("#drop");
   $("#pick").onclick = ev => { ev.stopPropagation(); $("#in-file").click(); };
   d.onclick = ev => { if(!ev.target.closest("a")) $("#in-file").click(); };
@@ -644,6 +654,12 @@ function route(){
 const fecharConfig = () => { $("#config").hidden = true; $('[data-od-alternar="config"]').setAttribute("aria-expanded", "false"); };
 $("#cfg-import").onclick = () => { fecharConfig(); $("#in-file").click(); };
 $("#cfg-limpar").onclick = () => { fecharConfig(); OpenDesign.abrirDialogo("dlg-limpar"); };
+$("#cfg-sair").onclick = () => {
+  fecharConfig();
+  localStorage.removeItem(USUARIO_CHAVE); localStorage.setItem(SAIU_CHAVE, "1");
+  S.data = null; S.prof = null; S.motor = null; S.cont = null; S.R = {user:newR(), content:newR(), geral:newR()};
+  go("perfil");
+};
 $("#dlg-confirmar").onclick = () => {
   OpenDesign.fecharDialogo("dlg-limpar");
   const u = S.data?.user;
@@ -719,7 +735,7 @@ window.addEventListener("hashchange", route);
     CONFIG = await api("config");
     AJUSTES_PADRAO = CONFIG.ajustesPadrao;
     /* sem perfil neste navegador: usa o último importado no servidor (o perfil fica lá) */
-    const u = localStorage.getItem(USUARIO_CHAVE) || (await fetch("../api/perfis").then(r => r.json()).catch(() => ({}))).filmes?.usuario;
+    const u = localStorage.getItem(USUARIO_CHAVE) || (localStorage.getItem(SAIU_CHAVE) ? "" : (await fetch("../api/perfis").then(r => r.json()).catch(() => ({}))).filmes?.usuario);
     if(u) await carregarPerfil(u).catch(e => { localStorage.removeItem(USUARIO_CHAVE); unbusy(); });
   }catch(e){ fail(e); }
   route();

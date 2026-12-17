@@ -4,13 +4,12 @@ import { novaObra, novoRegistro } from '../src/modelo.js';
 import { validarAdaptador } from '../src/adaptadores/contrato.js';
 import { recomendar } from '../src/motor/index.js';
 import { abrirBanco, gravarCache, lerCache } from '../src/banco.js';
-import { abrirSessao, lerSessao, encerrarSessao } from '../src/sessoes.js';
 
 test('obra e registro seguem o modelo comum', () => {
   const o = novaObra({ midia: 'filmes', idsExternos: { tmdb: '603' }, tituloOriginal: 'The Matrix', criadores: [{ nome: 'Lana Wachowski', papel: 'direcao' }] });
   assert.equal(o.id, null);
   assert.throws(() => novaObra({ midia: 'filmes', tituloOriginal: 'Sem id' }), /sem id externo/);
-  assert.throws(() => novaObra({ midia: 'livros', idsExternos: { ol: 'OL1W' }, tituloPt: 'X', criadores: [{ nome: 'A', papel: 'direcao' }] }), /papel direcao/);
+  assert.throws(() => novaObra({ midia: 'jogos', idsExternos: { steam: '1' }, tituloPt: 'X', criadores: [{ nome: 'A', papel: 'direcao' }] }), /papel direcao/);
   assert.equal(novoRegistro({ obra: 1, nota: 0.8 }).status, 'completo');
   assert.throws(() => novoRegistro({ obra: 1, nota: 8 }), /fora de 0 a 1/);
 });
@@ -38,16 +37,3 @@ test('banco cria o esquema e o cache respeita a validade', () => {
   db.close();
 });
 
-test('login fica só na memória, nunca no banco', () => {
-  const db = abrirBanco(':memory:');
-  const id = abrirSessao('livros', { email: 'a@b.c', senha: 'segredo' });
-  assert.equal(lerSessao(id).senha, 'segredo');
-  const tabelas = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((t) => t.name);
-  for (const t of tabelas) {
-    const linhas = JSON.stringify(db.prepare(`SELECT * FROM ${t}`).all());
-    assert.ok(!linhas.includes('segredo'), `tabela ${t} com o login`);
-  }
-  assert.ok(encerrarSessao(id));
-  assert.equal(lerSessao(id), null);
-  db.close();
-});

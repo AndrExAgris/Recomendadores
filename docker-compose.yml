@@ -1,5 +1,5 @@
 # Recomendadores: um container só, na porta 8150.
-# Chaves de API: só no .env do servidor (fora do Git). Logins (Skoob): só na memória do container.
+# Chaves de API: só no .env do servidor (fora do Git).
 services:
   recomendadores:
     build: .

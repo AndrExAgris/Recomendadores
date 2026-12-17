@@ -3,6 +3,7 @@
    O projeto declara os padrões no <html> (data-familia, data-densidade); o que o usuário escolher fica guardado e vence o padrão.
    Preferências e atributos que elas escrevem no <html>:
      familia      orange, teal, violet...                    data-familia      (cor de destaque)
+     secundaria   teal, orange, violet...                    data-secundaria   (cor secundária, a complementar)
      superficie   padrao | ardosia | oled                    data-superficie   (fundo: cinza, cinza azulado ou preto)
      toque        afunda | fixo                              data-od-toque     (profundidade ao toque)
      movimento    completo | reduzido | nenhum               data-movimento    (sem escolha, segue o sistema)
@@ -14,6 +15,7 @@
   var reduzir = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var padrao = {
     familia: raiz.getAttribute('data-familia') || 'orange',
+    secundaria: raiz.getAttribute('data-secundaria') || 'teal',
     superficie: raiz.getAttribute('data-superficie') || 'padrao',
     toque: raiz.getAttribute('data-od-toque') || 'afunda',
     movimento: '',
@@ -51,6 +53,7 @@
 
   function aplicar() {
     raiz.setAttribute('data-familia', pref.familia);
+    raiz.setAttribute('data-secundaria', pref.secundaria);
     raiz.setAttribute('data-superficie', pref.superficie);
     raiz.setAttribute('data-od-toque', pref.toque);
     raiz.setAttribute('data-movimento', movimentoReal());
@@ -388,13 +391,13 @@
   /* Textos da Aparência em português e inglês, pelo lang do <html>. Página que troca de idioma chama OpenDesign.montarAparencia(true). */
   var TEXTOS = {
     pt: { familias: ['Laranja', 'Verde-petróleo', 'Violeta', 'Ameixa', 'Esmeralda', 'Samambaia', 'Cobre', 'Dourado', 'Aço', 'Grafite', 'Vinho', 'Azul abissal'],
-      destaque: 'Cor de destaque', fundo: 'Fundo', cinza: 'Cinza', ardosia: 'Ardósia', oled: 'OLED',
+      destaque: 'Cor de destaque', secundaria: 'Cor secundária', fundo: 'Fundo', cinza: 'Cinza', ardosia: 'Ardósia', oled: 'OLED',
       toque: 'Profundidade ao toque', toqueDescricao: 'Botões e cartões afundam de leve ao serem pressionados',
       animacoes: 'Animações', nenhum: 'Sem animação', reduzido: 'Reduzidas', completo: 'Completas',
       densidade: 'Densidade', compacta: 'Compacta', equilibrada: 'Padrão', arejada: 'Confortável',
       restaurar: 'Restaurar o padrão', restaurada: 'Aparência restaurada.', desfazer: 'Desfazer', aparencia: 'Aparência', resumoDensidade: 'densidade' },
     en: { familias: ['Orange', 'Teal', 'Violet', 'Plum', 'Emerald', 'Fern', 'Copper', 'Gold', 'Steel', 'Graphite', 'Wine', 'Abyssal blue'],
-      destaque: 'Accent color', fundo: 'Background', cinza: 'Gray', ardosia: 'Slate', oled: 'OLED',
+      destaque: 'Accent color', secundaria: 'Secondary color', fundo: 'Background', cinza: 'Gray', ardosia: 'Slate', oled: 'OLED',
       toque: 'Press depth', toqueDescricao: 'Buttons and cards sink slightly when pressed',
       animacoes: 'Animations', nenhum: 'No animation', reduzido: 'Reduced', completo: 'Full',
       densidade: 'Density', compacta: 'Compact', equilibrada: 'Default', arejada: 'Comfortable',
@@ -411,15 +414,18 @@
     return '<label class="linha-config"><span class="linha-texto"><span class="linha-titulo">' + titulo + '</span><span class="linha-descricao">' + descricao + '</span></span>' +
       '<input class="interruptor" type="checkbox" role="switch" data-od-definir="' + chave + '=' + ligado + '" data-od-desligado="' + desligado + '"></label>';
   }
+  /* Amostras de cor de uma preferência (familia ou secundaria); padrao é o índice da família padrão em FAMILIAS. */
+  function amostras(x, rotulo, chave, padrao) {
+    return '<div class="config-grupo"><span class="rotulo">' + rotulo + ': <span data-od-valor="' + chave + '">' + x.familias[padrao] + '</span></span><div class="amostras-cor" role="group" aria-label="' + rotulo + '">' +
+      FAMILIAS.map(function (f, k) { var nome = x.familias[k]; return '<button type="button" class="amostra-cor" data-od-definir="' + chave + '=' + f + '" style="--cor:var(--primitive-color-' + f + '-action);--sobre:var(--primitive-color-' + f + '-on-action)" aria-label="' + nome + '" title="' + nome + '">' + svg(MARCA, 'icone-p') + '</button>'; }).join('') + '</div></div>';
+  }
   /* refazer: monta de novo mesmo onde já há controles (depois de trocar o lang do <html>). */
   function montarAparencia(refazer) {
     var x = tx();
     var telas = document.querySelectorAll('[data-od-aparencia]');
     for (var i = 0; i < telas.length; i++) {
       if (telas[i].children.length && refazer !== true) continue;
-      telas[i].innerHTML =
-        '<div class="config-grupo"><span class="rotulo">' + x.destaque + ': <span data-od-valor="familia">' + x.familias[0] + '</span></span><div class="amostras-cor" role="group" aria-label="' + x.destaque + '">' +
-        FAMILIAS.map(function (f, k) { var nome = x.familias[k]; return '<button type="button" class="amostra-cor" data-od-definir="familia=' + f + '" style="--cor:var(--primitive-color-' + f + '-action);--sobre:var(--primitive-color-' + f + '-on-action)" aria-label="' + nome + '" title="' + nome + '">' + svg(MARCA, 'icone-p') + '</button>'; }).join('') + '</div></div>' +
+      telas[i].innerHTML = amostras(x, x.destaque, 'familia', 0) + amostras(x, x.secundaria, 'secundaria', 1) +
         segmentado(x.fundo, 'superficie', [['padrao', x.cinza], ['ardosia', x.ardosia], ['oled', x.oled]]) +
         '<div class="lista-config">' +
         interruptor(x.toque, x.toqueDescricao, 'toque', 'afunda', 'fixo') +

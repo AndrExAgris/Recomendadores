@@ -10,16 +10,14 @@ test('nome base junta edições do mesmo jogo (Steam Family)', () => {
   assert.equal(nomeBase('DOOM (2016)'), 'doom');
 });
 
-test('adaptadores de jogos e livros seguem o contrato', async () => {
+test('adaptador de jogos segue o contrato', async () => {
   const { ADAPTADORES } = await import('../src/adaptadores/index.js');
   const { abrirBanco } = await import('../src/banco.js');
   const db = abrirBanco(':memory:');
   const { rotasJogos } = await import('../src/rotas/jogos.js');
-  const { rotasLivros } = await import('../src/rotas/livros.js');
-  const rj = rotasJogos(db), rl = rotasLivros(db);
-  assert.ok(rj['POST /api/jogos/continuacoes'] && rl['POST /api/livros/recomendacoes']);
+  const rj = rotasJogos(db);
+  assert.ok(rj['POST /api/jogos/continuacoes']);
   assert.deepEqual(validarAdaptador(ADAPTADORES.jogos), []);
-  assert.deepEqual(validarAdaptador(ADAPTADORES.livros), []);
 });
 
 test('gosto por tags: frequência na biblioteca, bônus de tempo e tags ausentes negativas', async () => {

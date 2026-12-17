@@ -1,26 +1,26 @@
-# Open Design 2.1.0
+# Open Design 2.2.0
 
-Cópia do design system [OpenDesign](https://github.com/AndrExAgris/OpenDesign), tag `v2.1.0`, commit `354c95c7c05b`.
+Cópia do design system [OpenDesign](https://github.com/AndrExAgris/OpenDesign), tag `v2.2.0`, commit `3daf18a0cdb5`.
 
 Não edite estes arquivos: as mudanças do design system são feitas no repositório OpenDesign. Para atualizar, rode na raiz dele:
 
     python3 ferramentas/instalar.py web <caminho desta pasta>
 
-O projeto registra a versão em uso (`2.1.0`) no arquivo OPEN-DESIGN-VERSAO da raiz dele; o que mudou desde então está no CHANGELOG.md do OpenDesign.
+O projeto registra a versão em uso (`2.2.0`) no arquivo OPEN-DESIGN-VERSAO da raiz dele; o que mudou desde então está no CHANGELOG.md do OpenDesign.
 
 Registro da cópia (usado pelo script para detectar edições locais):
 
 ```json
 {
- "versao": "2.1.0",
- "tag": "v2.1.0",
- "commit": "354c95c7c05bccf122069c45f44eafa86df9e8c0",
+ "versao": "2.2.0",
+ "tag": "v2.2.0",
+ "commit": "3daf18a0cdb5c40d77a17efc225315385185db13",
  "parte": "web",
  "arquivos": {
-  "tokens/tokens.css": "8c1377caef58865f",
-  "tokens/tokens.json": "f25f6e34f20c8503",
+  "tokens/tokens.css": "868dc5b41abd1379",
+  "tokens/tokens.json": "c27bd144dd83abdb",
   "componentes/open-design.css": "096a77e9e5218cf3",
-  "componentes/open-design.js": "1cae518796f0d5db",
+  "componentes/open-design.js": "ad8f718b7edac525",
   "fontes/JetBrainsMono-Italic-latin.woff2": "a8afa085e9ca5e53",
   "fontes/JetBrainsMono-latin-ext.woff2": "79bfdab9ba467e26",
   "fontes/JetBrainsMono-latin.woff2": "18be452724bfdc23",

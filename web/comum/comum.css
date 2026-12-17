@@ -293,3 +293,13 @@ a.rc-midia:hover .rc-abrir .icone { transform: translateX(2px); }
 .rc-anexo h4 { margin: 0; font-size: var(--tamanho-ui); }
 @media (max-width: 56rem) { .rc-linha { grid-template-columns: minmax(0, 1fr); } }
 .rc-conferencia { display: grid; gap: var(--e-3); }
+
+/* Perfis já importados (tela de entrada, depois de "Sair do perfil") */
+.rc-salvos { margin-top: var(--e-4); }
+.rc-salvos h2 { margin: 0 0 var(--e-3); font-size: var(--tamanho-ui-subtitulo); }
+.rc-salvos-lista { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.rc-salvos-lista small { margin-left: var(--e-2); color: var(--texto-2); font-weight: 400; }
+
+/* Ícones da página na cor de destaque (a secundária fica para "acima da sua média" e etiquetas de apoio). */
+.metrica-rotulo .icone, .rc-grafico-cabeca .icone, .rc-sobretitulo, .rc-cabecalho .rc-sobretitulo, .rc-explica > .icone, .rc-motivos li > .icone,
+.rc-midia li .icone, .vazio > .icone, .rc-anexo .rc-grafico-cabeca .icone { color: var(--primaria-texto); }

@@ -45,7 +45,7 @@ function usarPerfil(P){
   const favs = Object.fromEntries(Object.entries(P.favs).map(([k, v]) => [k, new Map(v.map(m => [m.id, m]))]));
   Object.assign(S, {user:P.user, lists, favs, recCache:{ANIME:new Map(), MANGA:new Map()}, cands:{ANIME:null, MANGA:null},
     news:null, newsErr:false, spotId:null});
-  store.set("pdl-user", P.user.name);
+  store.set("pdl-user", P.user.name); store.del("pdl-saiu");
   $$("input[name=u]").forEach(i => i.value = P.user.name);
   $$("[data-com-perfil]").forEach(el => el.hidden = el.hasAttribute("data-so-anime") && TIPO !== "ANIME");
   carregarFavoritosTipo(P.user.name);
@@ -202,6 +202,8 @@ function renderProfile(){
   /* até 8 gêneros: os 4 em que você é mais generoso que o site e os 4 mais exigentes */
   const difVis = difs.length > 8 ? [...difs.slice(0, 4), ...difs.slice(-4)] : difs;
   const tops = scored.slice().sort((a, b) => b.score - a.score).slice(0, 12);
+  /* favoritos do AniList deste tipo (a lista de favoritos é por tipo: animes e mangás separados) */
+  const favObras = [...(S.favs?.[t]?.values() || [])];
   const pn = RC.painel;
   const favS = [...(S.favs?.STAFF?.values() || [])].filter(x => S.favTipo?.staff.has(x.id));
   const favE = [...(S.favs?.STUDIO?.values() || [])].filter(x => S.favTipo?.estudios.has(x.id));
@@ -215,7 +217,7 @@ function renderProfile(){
     </section>
     <div class="grade-auto rc-metricas">${nums.map(([i, l, v, x]) => RC.metrica(i, l, v, x)).join("")}</div>
     <section class="rc-secao">
-      <div class="rc-secao-cabeca"><h2>O que você ${A ? "assiste" : "lê"}</h2><p>Só a sua lista de ${NOME_TIPO}. A de ${A ? "mangás" : "animes"} não entra aqui nem nas recomendações.</p></div>
+      <div class="rc-secao-cabeca"><h2>O que você ${A ? "assiste" : "lê"}</h2></div>
       ${semDados ? RC.aviso("info", "Atualizando o perfil", "Ano, origem e média do AniList chegam quando o perfil terminar de carregar de novo do AniList.") : ""}
       <div class="rc-linhas">
       ${(() => {
@@ -233,18 +235,12 @@ function renderProfile(){
       })()}
       </div>
     </section>
+    ${favObras.length ? `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>Seus favoritos no AniList</h2><p>Na ordem do seu perfil.</p></div><div class="grade-auto grade-midia rc-capas">${favObras.map(m => { const e = S.lists[t].get(m.id); return `<a class="cartao-midia" href="${esc(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(ttl(m))}"><div class="cartao-midia-capa"><img src="${esc(m.coverImage?.medium || "")}" alt="" loading="lazy">${e?.score ? `<span class="cartao-midia-nota">${ico("star")} ${fmtScore(e.score)}</span>` : ""}</div><span class="cartao-midia-titulo">${esc(ttl(m))}</span><span class="cartao-midia-meta">${[FL[m.format], e?.media?.startDate?.year].filter(Boolean).join(" · ")}</span></a>`; }).join("")}</div></section>` : ""}
     ${tops.length ? `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>Suas maiores notas</h2></div><div class="grade-auto grade-midia rc-capas">${tops.map(e => `<a class="cartao-midia" href="${esc(e.media.siteUrl)}" target="_blank" rel="noopener" title="${esc(ttl(e.media))}"><div class="cartao-midia-capa"><img src="${esc(e.media.coverImage?.medium || "")}" alt="" loading="lazy"><span class="cartao-midia-nota">${ico("star")} ${fmtScore(e.score)}</span></div><span class="cartao-midia-titulo">${esc(ttl(e.media))}</span><span class="cartao-midia-meta">${[FL[e.media.format], e.media.startDate?.year].filter(Boolean).join(" · ")}</span></a>`).join("")}</div></section>` : ""}
     ${favS.length || favE.length ? `<section class="painel rc-explica">${ico("heart")}<div><h2>Staff e estúdios favoritos</h2>
       <p>Só os favoritos do AniList que trabalharam em ${NOME_TIPO} da sua lista. Obras com eles ganham até 30% a mais nas recomendações.</p>
       <div class="rc-etiquetas" style="margin-top: var(--e-3)">${favE.map(x => etq(ico("building") + " " + esc(x.name), "secundaria")).join("")}${favS.map(x => etq(ico("user") + " " + esc(x.name?.full || ""), "secundaria")).join("")}</div></div></section>` : ""}
-    <div class="grade-auto ral-atalhos">
-      <a class="painel painel-interativo ral-atalho" href="#usuarios">${ico("users")}<h2>${A ? "Por usuários" : "Recomendações"}</h2><p>O que os usuários do AniList recomendam a partir das obras de que você gostou, uma por franquia e sem repetir nada da sua lista.</p></a>
-      ${A ? `<a class="painel painel-interativo ral-atalho" href="#conteudo">${ico("tag")}<h2>Por conteúdo</h2><p>Obras com os estúdios, a staff, as tags e os gêneros que mais pesam no seu gosto.</p></a>` : ""}
-      <a class="painel painel-interativo ral-atalho" href="#novidades">${ico("news")}<h2>Novidades na sua lista</h2><p>Continuações lançadas ou anunciadas das obras que você completou e ainda não ${A ? "viu" : "leu"}.</p></a>
-    </div>
-    <div class="ral-trocar"><span class="rotulo">Carregar de novo ou ver outro perfil</span>
-      <form class="rc-entrada" data-form-perfil><div class="campo"><input class="entrada" type="text" name="u" value="${esc(u.name)}" aria-label="Usuário ou link do AniList" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-      <button class="botao" type="submit">${ico("refresh")} Carregar</button></form></div>`;
+`;
 }
 
 /* ---------- recomendador: roda no servidor ----------
@@ -827,6 +823,18 @@ document.querySelector("[data-marca-tipo] .icone").outerHTML = ico(TIPO === "ANI
 $$("[data-rotulo-usuarios]").forEach(el => el.textContent = TIPO === "ANIME" ? "Por usuários" : "Recomendações");
 $$("[data-nome-tipo]").forEach(el => el.textContent = TIPO === "ANIME" ? "Animes" : "Mangás");
 
+/* ---------- configurações: sair do perfil e atualizar do AniList ---------- */
+function sairDoPerfil(){
+  store.del("pdl-user"); store.set("pdl-saiu", true);
+  Object.assign(S, {user:null, lists:{ANIME:new Map(), MANGA:new Map()}, favs:{}, recCache:{ANIME:new Map(), MANGA:new Map()}, cands:{ANIME:null, MANGA:null}, news:null, favTipo:null});
+  $$("input[name=u]").forEach(i => i.value = "");
+  $$("[data-com-perfil]").forEach(el => el.hidden = true);
+  $("#config").hidden = true; $('[data-od-alternar="config"]')?.setAttribute("aria-expanded", "false");
+  if(location.hash === "#perfil") route(); else location.hash = "#perfil";
+}
+$("#cfg-sair").addEventListener("click", sairDoPerfil);
+$("#cfg-atualizar").addEventListener("click", () => { if(!S.user) return; $("#config").hidden = true; loadUser(S.user.name); });
+
 /* ---------- início ---------- */
 document.addEventListener("submit", ev => {
   const f = ev.target.closest("[data-form-perfil]"); if(!f) return;
@@ -837,7 +845,8 @@ if(saved) $$("input[name=u]").forEach(i => i.value = saved);
 window.addEventListener("hashchange", route);
 (async () => {
   carregarDublapedia();
-  if(!saved) saved = (await fetch("../api/perfis").then(r => r.json()).catch(() => ({}))).animes?.usuario || "";
+  /* "Sair do perfil" grava pdl-saiu: aí a página não abre sozinha o último perfil do servidor */
+  if(!saved && !store.get("pdl-saiu", false)) saved = (await fetch("../api/perfis").then(r => r.json()).catch(() => ({}))).animes?.usuario || "";
   if(saved){
     try{ const P = await api("perfil?nome=" + encodeURIComponent(saved)); usarPerfil(P); }catch(e){ /* ainda não carregado neste servidor */ }
   }
