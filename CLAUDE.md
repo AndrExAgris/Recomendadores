@@ -19,7 +19,7 @@ Não edite `web/open-design/`: mudança no design system é feita no repositóri
 ## Ritmo combinado
 
 - Uma fase do plano por vez. Ao fim de cada fase, parar e mostrar o resultado ao André antes de seguir.
-- Os recomendadores antigos (repositório `Projetos`: `projetos-html/paginas/recomendador-filmes`, `projetos-html/paginas/recomendador-mangas-animes`, `recomendador-steam`) **não são mexidos** até a fase de encerramento.
+- Migração encerrada em 17/12/2026: os recomendadores antigos foram removidos do repositório `Projetos` (o histórico deles fica no git de lá).
 - Critério para passar de fase: com a mesma entrada, o novo dá recomendações iguais ou melhores que o antigo, em cerca de 1 minuto.
 
 ## Decisões (15/12/2026)
@@ -32,7 +32,7 @@ Não edite `web/open-design/`: mudança no design system é feita no repositóri
 
 ## Decisões depois da análise dos motores (15/12/2026, `docs/analise-motores.md`)
 
-- Repositório AndrExAgris/Recomendadores, **privado por enquanto**: o André lê o README antes e avisa quando pode ficar público (pedido de 15/12/2026; não fazer push nem tornar público antes). O README é para qualquer pessoa rodar em casa (chaves, `.env`, make e docker compose, portas). Nada de dado pessoal, chave ou banco no Git.
+- Repositório AndrExAgris/Recomendadores, **público desde 17/12/2026** (pedido do André). Antes de publicar, o histórico foi conferido (nenhuma chave nem senha) e o email pessoal dos commits trocado pelo noreply do GitHub; o `user.email` deste repositório é o noreply. O README é para qualquer pessoa rodar em casa (chaves, `.env`, make e docker compose, portas). Nada de dado pessoal, chave ou banco no Git.
 - Escala única de gosto de −1 a 1 (`G(nota10) = (nota − 5)/5`) no motor comum.
 - **Visões separadas por mídia, sem lista "geral"**: por usuários só onde há base boa de usuários (hoje o AniList), por conteúdo nas outras. `rodarMotor` recebe `visoes`; o padrão é só `content`.
 - **Popularidade** (`src/motor/popularidade.js`): mesmo controle em todas as mídias, aplicado no servidor. Regride a pontuação sobre log10(popularidade) entre os candidatos e tira (1 − κ) da inclinação: Mais conhecidos κ = 1, Equilibrado κ = 0,5 (padrão), Menos conhecidos κ = 0. Multiplicativo (sobre o log) na soma dos usuários do AniList.
