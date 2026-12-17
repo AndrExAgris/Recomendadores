@@ -1,91 +1,59 @@
-/* Recomendador de livros: só o que o Open Design não tem. Prefixo rl-, só variáveis. */
+/* Livros: só o que web/comum/comum.css e o Open Design não têm. Prefixo rl-, só variáveis. */
 
-.rl-principal { padding-block: var(--e-6) var(--e-8); }
+.rl-situacao { align-items: center; }
+.rl-situacao > div:nth-child(2) { flex: 1 1 16rem; }
+.rl-situacao h2 { margin: 0; font-size: var(--tamanho-ui-titulo); }
+.rl-situacao p { margin: var(--e-1) 0 0; color: var(--texto-2); }
 
-.rl-situacao { align-items: center; justify-content: space-between; margin-bottom: var(--e-5); }
-
-.rl-importar { max-width: var(--largura-leitura); margin-bottom: var(--e-5); }
-.rl-titulo-cartao { font-size: var(--tamanho-ui-titulo); margin: 0; }
-.rl-campos { align-items: end; }
+.rl-importar { max-width: 52rem; }
+.rl-titulo-painel { font-size: var(--tamanho-ui-titulo); margin: 0; }
+.rl-campos { align-items: start; }
 .rl-cresce { flex: 1 1 14rem; }
 .rl-acoes { align-items: center; }
-.rl-detalhes summary { cursor: pointer; color: var(--primaria-texto); }
-.rl-detalhes ol { margin-top: var(--e-2); padding-left: var(--e-5); }
-.rl-detalhes li + li { margin-top: var(--e-1); }
-.rl-detalhes code { word-break: break-all; }
 
-.rl-progresso { margin-bottom: var(--e-5); max-width: var(--largura-leitura); }
-
-.rl-metricas { --minimo: 11rem; margin-bottom: var(--e-6); }
+/* Instruções do token */
+.rl-token h3 { margin: 0 0 var(--e-2); font-size: var(--tamanho-ui-subtitulo); }
+.rl-token ol { margin: 0 0 var(--e-3); padding-left: var(--e-5); }
+.rl-token li + li { margin-top: var(--e-2); }
+.rl-token code { font-family: var(--font-mono); font-size: var(--tamanho-ui-pequeno); }
+.rl-comando {
+  display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; margin-top: var(--e-2);
+}
+.rl-comando code {
+  flex: 1 1 18rem; padding: var(--e-2) var(--e-3); word-break: break-all;
+  background: var(--superficie-sutil); border: var(--borda-fina) solid var(--borda); border-radius: var(--raio-controle);
+}
 
 .rl-painel { padding-top: var(--e-5); }
 .rl-nota-painel { margin-bottom: var(--e-4); max-width: var(--largura-leitura); }
-.rl-resumo { --minimo: 20rem; align-items: start; }
-.rl-resumo h3 { margin-top: 0; margin-bottom: var(--e-3); }
-.rl-barras .progresso-grupo { margin: 0; }
-.rl-etiquetas { --espaco: var(--e-2); }
-
-/* Cartão de livro: motivo e progresso abaixo do título */
-.rl-porque { display: block; margin-top: var(--e-1); color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
 .rl-cartao-progresso { margin-top: var(--e-2); }
 .rl-cartao-progresso .progresso-legenda { font-size: var(--tamanho-ui-pequeno); }
-.rl-sem-capa {
+.rc-porque { display: block; margin-top: var(--e-1); color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
+.rc-vazio-grade { grid-column: 1 / -1; }
+.rc-sem-capa, .rc-capa > span:not(.rc-posicao) {
   display: flex; align-items: center; justify-content: center; height: 100%;
   padding: var(--e-3); text-align: center; color: var(--texto-2);
   font-family: var(--font-editorial); font-size: var(--tamanho-ui-pequeno);
 }
-
-/* Recomendações */
-.rl-layout {
-  display: grid; gap: var(--e-6);
-  grid-template-columns: 15rem minmax(0, 1fr); align-items: start;
-}
-.rl-filtros { position: sticky; top: calc(var(--altura-barra-superior) + var(--altura-controle) + var(--e-4)); --espaco: var(--e-5); }
-.segmentado-coluna > label > span { justify-content: flex-start; }
-.rl-opcao-interruptor { align-items: center; gap: var(--e-3); }
-.rl-resultados { --espaco: var(--e-4); }
 .rl-mais { align-self: center; }
-.rl-vazio-grade { grid-column: 1 / -1; }
 
-/* Configurações */
-.rl-config { max-width: 46rem; }
-.rl-diagnostico { margin-top: var(--e-5); }
-.rl-codigo {
-  margin: 0; padding: var(--e-4); max-height: 28rem; overflow: auto;
-  background: var(--superficie-sutil); border: var(--borda-fina) solid var(--borda);
-  border-radius: var(--raio-controle); font-size: var(--tamanho-ui-pequeno); color: var(--texto-2);
-  white-space: pre;
-}
-.rl-grupo { margin-bottom: var(--e-2); }
-
-@media (max-width: 52rem) {
-  .rl-layout { grid-template-columns: minmax(0, 1fr); }
-  .rl-filtros { position: static; }
-  .segmentado-coluna { flex-direction: row; flex-wrap: wrap; }
-}
-
-/* v2: base da recomendação e conferência */
-.rl-titulo-filtros { font-size: var(--tamanho-ui-subtitulo); margin: 0; }
-.rl-base { --espaco: var(--e-2); padding-bottom: var(--e-4); border-bottom: var(--borda-fina) solid var(--borda); }
-.rl-pesos { --espaco: var(--e-3); }
-.rl-peso { display: grid; gap: var(--e-1); }
+/* Conferência */
 .rl-filtro-conferencia { margin-bottom: var(--e-4); }
 .rl-tabela-conferencia td { vertical-align: top; }
 .rl-corrigir { --espaco: var(--e-2); flex-wrap: nowrap; min-width: 22rem; }
 .rl-corrigir .entrada { flex: 1 1 12rem; min-width: 0; }
-.rl-avisos { margin-bottom: var(--e-5); max-width: var(--largura-leitura); }
-
-/* Regra de cores: acima da sua média na secundária */
-.rl-acima { color: var(--secundaria-texto); font-weight: 600; }
-
-/* Escolha manual da obra (Conferência) */
 .rl-opcoes-linha > td { background: var(--superficie-sutil); }
 .rl-opcoes { display: grid; gap: var(--e-3); grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
 .rl-opcao { display: flex; gap: var(--e-3); align-items: flex-start; }
 .rl-opcao img, .rl-opcao-sem-capa { width: 3rem; aspect-ratio: 2 / 3; flex: none; object-fit: cover; border-radius: var(--raio-indicador); background: var(--superficie-elevada); }
 .rl-opcao .botao { margin-top: var(--e-2); }
 
-/* Recomendadores: voltar ao início e rodapé de créditos */
-.rl-voltar { margin-inline-start: calc(-1 * var(--e-2)); }
-.rl-rodape { padding-block: var(--e-5) var(--e-6); text-align: center; color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
-.rl-rodape p { margin: 0; }
+/* Configurações */
+.rl-diagnostico { margin-top: var(--e-5); }
+.rl-codigo {
+  margin: 0; padding: var(--e-4); max-height: 28rem; overflow: auto;
+  background: var(--superficie-sutil); border: var(--borda-fina) solid var(--borda);
+  border-radius: var(--raio-controle); font-size: var(--tamanho-ui-pequeno); color: var(--texto-2); white-space: pre;
+}
+.rl-grupo { margin-bottom: var(--e-2); }
+.rl-avisos { margin-bottom: var(--e-5); }

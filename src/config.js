@@ -10,6 +10,8 @@ export const config = {
   porta: Number(ambiente.PORTA) || 8150,
   /** Pasta do banco SQLite (no Docker, o volume ./dados). Só cache e dados importados; nada de chave nem login. */
   dados: ambiente.DADOS || new URL('../dados/', import.meta.url).pathname,
+  /** Email do Skoob que já vem preenchido na importação dos livros. A senha nunca fica aqui: é digitada na hora. */
+  skoobEmail: (ambiente.SKOOB_EMAIL || '').trim(),
 };
 
 /** Chaves lidas do ambiente. Vazias quando não configuradas. */

@@ -8,27 +8,40 @@
 import { sleep, buscarComPrazo } from '../../util/comum.js';
 
 const API = 'https://prd-api.skoob.com.br/api/v1';
-const UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Mobile Safari/537.36';
+const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36';
 const PAUSA_PAGINAS = 1500;
 
 export class ErroSkoob extends Error {}
 
+/* Cabeçalhos iguais aos do site novo do Skoob (Next.js, dez/2026): Authorization com o token puro (vazio antes
+   do login), JSON e, no login por senha, platform-origin-login: web. Origin e Referer são os que o navegador manda. */
 const cabecalhos = (token) => ({
   'User-Agent': UA, Accept: 'application/json', 'Content-Type': 'application/json',
-  Origin: 'https://www.skoob.com.br', Referer: 'https://www.skoob.com.br/', ...(token ? { Authorization: token } : {}),
+  Origin: 'https://www.skoob.com.br', Referer: 'https://www.skoob.com.br/', Authorization: token || '',
 });
 
-async function pedir(url, dados, cab) {
+/** Faz o pedido e devolve { status, dados }. etapa diz, nas mensagens de erro, o que estava sendo feito. */
+async function pedirCru(url, dados, cab, etapa) {
   let r;
   try {
     r = await buscarComPrazo(url, 30000, { method: dados ? 'POST' : 'GET', headers: cab, body: dados ? JSON.stringify(dados) : undefined });
   } catch (e) {
-    throw new ErroSkoob(`Não consegui falar com o Skoob (${e.name === 'AbortError' ? 'demorou demais' : e.message}). Confira a internet do servidor.`);
+    throw new ErroSkoob(`Não consegui falar com o Skoob ao ${etapa} (${e.name === 'AbortError' ? 'demorou demais' : e.message}). Confira a internet do servidor.`);
   }
   const texto = await r.text();
-  if (r.status === 401 || r.status === 403) throw new ErroSkoob('O Skoob recusou o acesso. Confira email e senha, ou copie um token novo (eles expiram).');
-  if (!r.ok) throw new ErroSkoob(`O Skoob respondeu ${r.status}: ${texto.slice(0, 300)}`);
-  try { return JSON.parse(texto); } catch { throw new ErroSkoob('O Skoob devolveu algo que não é JSON.'); }
+  let json = null;
+  try { json = texto ? JSON.parse(texto) : null; } catch { /* HTML ou vazio */ }
+  return { status: r.status, dados: json, texto };
+}
+
+async function pedir(url, dados, cab, etapa) {
+  const { status, dados: json, texto } = await pedirCru(url, dados, cab, etapa);
+  if (status === 401 || status === 403) {
+    throw new ErroSkoob(`O Skoob aceitou o login, mas recusou ${etapa} (resposta ${status}). O token pode ter expirado: copie um novo ou entre de novo com email e senha.`);
+  }
+  if (status < 200 || status >= 300) throw new ErroSkoob(`O Skoob respondeu ${status} ao ${etapa}: ${texto.slice(0, 200)}`);
+  if (json === null) throw new ErroSkoob(`O Skoob devolveu algo que não é JSON ao ${etapa}.`);
+  return json;
 }
 
 /** O token é um JWT; o id do usuário fica no campo 'id' do payload. */
@@ -44,16 +57,28 @@ export function limparToken(token) {
   let t = String(token || '').trim().replace(/^"|"$/g, '');
   try { t = decodeURIComponent(t); } catch { /* fica como está */ }
   if (t.toLowerCase().startsWith('bearer ')) t = t.slice(7).trim();
-  return t;
+  return t.replace(/^tokenClient=/, '').trim();
 }
 
-export async function entrar(email, senha) {
-  const resp = await pedir(`${API}/user/signin-by-password`, { email, password: senha }, { ...cabecalhos(), 'platform-origin-login': 'web' });
-  const blocos = [resp, resp?.response || {}];
+/**
+ * Login por email e senha, como a tela "Entrar com email" do site: primeiro confere se o email tem conta
+ * (/v1/user/check-email), depois manda email e senha (/v1/user/signin-by-password). O site apara os espaços do
+ * email e da senha; aqui também. Cada etapa tem a sua mensagem de erro, para saber onde parou.
+ */
+export async function entrar(emailBruto, senhaBruta) {
+  const email = String(emailBruto || '').trim(), senha = String(senhaBruta || '').trim();
+  const conta = await pedirCru(`${API}/user/check-email?email=${encodeURIComponent(email)}`, null, cabecalhos(), 'conferir o email');
+  if (conta.status === 404) throw new ErroSkoob(`O Skoob não achou conta com o email ${email}. Confira o email ou use o token.`);
+  const r = await pedirCru(`${API}/user/signin-by-password`, { email, password: senha }, { ...cabecalhos(), 'platform-origin-login': 'web' }, 'entrar');
+  if (r.status === 401 || r.status === 403) {
+    throw new ErroSkoob(`O Skoob recusou a senha (resposta ${r.status}; o email ${conta.status === 200 ? 'existe' : 'não pôde ser conferido'}). Se a senha está certa, use o token: ele não depende do login por senha.`);
+  }
+  if (r.status < 200 || r.status >= 300 || !r.dados) throw new ErroSkoob(`O Skoob respondeu ${r.status} ao entrar: ${r.texto.slice(0, 200)}`);
+  const blocos = [r.dados, r.dados?.response || {}];
   const token = blocos.find((b) => b && typeof b === 'object' && b.token)?.token;
   let usuario = null;
   for (const b of blocos) if (b && typeof b.user === 'object' && b.user?.id != null) { usuario = String(b.user.id); break; }
-  if (!token) throw new ErroSkoob('O login passou, mas o Skoob não devolveu um token. Tente pelo modo token.');
+  if (!token) throw new ErroSkoob('O login passou, mas o Skoob não devolveu um token. Use o token copiado do site.');
   return { token, usuario: usuario || idDoToken(token) };
 }
 
@@ -62,7 +87,7 @@ export async function lerEstante(token, usuario, progresso) {
   const itens = [];
   for (let pagina = 1; ; pagina++) {
     const q = new URLSearchParams({ page: pagina, limit: 30, bookshelf_type: 'book', user_id: usuario, filter: 'all', search_type: 'title' });
-    const dados = await pedir(`${API}/bookshelf?${q}`, null, cabecalhos(token));
+    const dados = await pedir(`${API}/bookshelf?${q}`, null, cabecalhos(token), `a leitura da estante (página ${pagina})`);
     const lote = dados.items || [];
     const total = parseInt(dados.total_pages || 1, 10);
     itens.push(...lote);

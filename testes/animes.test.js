@@ -98,3 +98,27 @@ test('Dublapédia: lê a introdução e casa com o AniList', () => {
   assert.equal(m.id, 2);
   assert.equal(melhorCasamento({ n: 'xyz', f: 'serie' }, [{ id: 3, format: 'TV', title: { romaji: 'Outra coisa' } }]), null);
 });
+
+test('animes e mangás separados: Novidades e staff favorita só do tipo pedido', async () => {
+  const { Animes } = await import('../src/adaptadores/animes/index.js');
+  const a = new Animes(abrirBanco(':memory:'));
+  const anime = (id) => ({ id, type: 'ANIME', format: 'TV', title: { romaji: 'A' + id } });
+  const manga = (id) => ({ id, type: 'MANGA', format: 'MANGA', title: { romaji: 'M' + id } });
+  const P = {
+    user: { name: 'x' }, favs: { ANIME: [], MANGA: [], STAFF: [{ id: 50, name: { full: 'Mangaká' } }], STUDIO: [{ id: 9, name: 'Estúdio' }] },
+    lists: { ANIME: [{ mediaId: 1, score: 80, status: 'COMPLETED', media: anime(1) }], MANGA: [{ mediaId: 2, score: 90, status: 'COMPLETED', media: manga(2) }] },
+  };
+  a.perfil = () => P;
+  // relações em cache: o mangá 2 tem uma continuação em anime (3) e outra em mangá (4); o anime 1 tem a 5
+  const { gravarCache } = await import('../src/banco.js');
+  gravarCache(a.db, 'al:rel:1', [{ relationType: 'SEQUEL', node: anime(5) }], 86400);
+  gravarCache(a.db, 'al:rel:2', [{ relationType: 'SEQUEL', node: anime(3) }, { relationType: 'SEQUEL', node: manga(4) }], 86400);
+  const so = (l) => l.map((f) => f.n.id).sort();
+  assert.deepEqual(so(await a.novidades('x', 'ANIME', () => {})), [5]);
+  assert.deepEqual(so(await a.novidades('x', 'MANGA', () => {})), [4]);
+  // o mangaká só trabalhou no mangá 2: vale para mangás, não para animes; estúdios só nos animes
+  gravarCache(a.db, 'al:staffm:ANIME:50', [77], 86400);
+  gravarCache(a.db, 'al:staffm:MANGA:50', [2], 86400);
+  assert.deepEqual(await a.staffFavoritos('x', 'ANIME'), { staff: [], estudios: [9] });
+  assert.deepEqual(await a.staffFavoritos('x', 'MANGA'), { staff: [50], estudios: [] });
+});

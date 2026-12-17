@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../open-design/tokens/tokens.css">
   <link rel="stylesheet" href="../open-design/componentes/open-design.css">
   <script src="../open-design/componentes/open-design.js"></script>
+  <link rel="stylesheet" href="../comum/comum.css">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -16,7 +17,7 @@
 
 <div class="topo-site">
   <header class="barra-superior">
-    <a class="botao botao-terciario botao-icone rl-voltar" href="../" aria-label="Voltar aos Recomendadores" title="Voltar aos Recomendadores"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></a><div class="contexto"><a class="marca" href="#perfil" data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg> Livros</a></div>
+    <a class="botao botao-terciario botao-icone rc-voltar" href="../" aria-label="Voltar aos Recomendadores" title="Voltar aos Recomendadores"><svg data-i="arrow-left"></svg></a><div class="contexto rc-caminho"><a class="rc-raiz" href="../">Recomendadores</a><span class="rc-separador" aria-hidden="true">/</span><a class="marca" href="#perfil" data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/></svg> Livros</a></div>
     <button class="botao botao-terciario botao-icone" type="button" data-od-alternar="config" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg></button>
   </header>
   <nav class="abas" aria-label="Principal">
@@ -37,18 +38,20 @@
   </div>
 </div>
 
-<main class="conteudo rl-principal" id="conteudo">
+<main class="conteudo rc-pagina" id="conteudo">
 
   <!-- ======================== PERFIL ======================== -->
-  <section data-vista-painel="perfil">
-    <div class="cabecalho-secao">
-      <h1>Perfil</h1>
-      <p>Sua estante do Skoob resumida: o que você leu, o que está lendo e as séries que ficaram pela metade.</p>
-    </div>
+  <section class="rc-pagina-corpo" data-vista-painel="perfil">
+    <div class="rc-cabecalho"><div>
+      <p class="rc-sobretitulo"><svg data-i="book-2"></svg> Skoob + Open Library + Wikidata</p>
+      <h1>Recomendador de livros</h1>
+      <p>Importa a estante do Skoob e procura cada livro na Open Library e no Wikidata para conhecer gêneros, assuntos e séries. Daí saem o seu perfil de leitura, obras que não estão na estante e o próximo livro das séries que você começou.</p>
+    </div></div>
 
-    <div class="linha rl-situacao" id="situacao" hidden>
-      <span class="texto-2" id="situacao-texto"></span>
-      <button class="botao" type="button" id="mostrar-importacao"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg> Importar de novo</button>
+    <div class="painel rc-heroi rl-situacao" id="situacao" hidden><span class="quadro-icone" data-categoria="copper" style="--cor-categoria: var(--category-action)"><svg data-i="books"></svg></span><div><h2>Estante do Skoob</h2>
+      <p id="situacao-texto"></p></div>
+      <div class="linha"><a class="botao botao-primario" href="#recomendacoes"><svg data-i="wand"></svg> Ver recomendações</a>
+      <button class="botao" type="button" id="mostrar-importacao"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg> Importar de novo</button></div>
     </div>
 
     <form class="painel pilha rl-importar" id="form-importar" novalidate>
@@ -62,6 +65,7 @@
         <div class="campo rl-cresce">
           <label class="rotulo" for="email">Email do Skoob</label>
           <input class="entrada" id="email" type="email" autocomplete="username" placeholder="voce@exemplo.com">
+          <span class="ajuda">Vem do SKOOB_EMAIL do .env, se estiver preenchido.</span>
         </div>
         <div class="campo rl-cresce">
           <label class="rotulo" for="senha">Senha</label>
@@ -73,16 +77,23 @@
         <div class="campo">
           <label class="rotulo" for="token">Token do Skoob</label>
           <input class="entrada mono" id="token" autocomplete="off" spellcheck="false" placeholder="eyJ...">
-          <span class="ajuda">Para quem entra no Skoob com Google ou Facebook.</span>
+          <span class="ajuda">Para quem entra no Skoob com Google ou Facebook, ou quando o login por senha falha. O token fica só na memória do servidor.</span>
         </div>
-        <details class="rl-detalhes">
-          <summary>Como pegar o token</summary>
-          <ol class="pequeno texto-2">
-            <li>Abra o Skoob no navegador, já logado.</li>
-            <li>Na barra de endereço, digite <code class="mono">javascript:</code> à mão (colado, o navegador apaga essa parte) e cole o resto: <code class="mono">prompt("Token", document.cookie.match(/tokenClient=([^;]+)/)[1])</code></li>
-            <li>Aperte Enter e copie o texto que aparecer na caixa.</li>
-          </ol>
-        </details>
+        <div class="rc-explica painel rl-token">
+          <svg data-i="key"></svg>
+          <div>
+            <h3>Como copiar o token (leva um minuto)</h3>
+            <ol>
+              <li>No computador, abra <a href="https://www.skoob.com.br" target="_blank" rel="noopener">skoob.com.br</a> e entre na sua conta, do jeito que você sempre entra (senha, Google ou Facebook).</li>
+              <li>Com o Skoob aberto, aperte <b>F12</b> (no Mac, <b>Cmd + Option + I</b>) e clique na aba <b>Console</b>.</li>
+              <li>Clique em <b>Copiar comando</b>, abaixo, cole no Console e aperte <b>Enter</b>. Se o Chrome avisar sobre colar código, digite <code>allow pasting</code>, aperte Enter e cole de novo.
+                <div class="rl-comando"><code id="comando-token">copy(decodeURIComponent(document.cookie.match(/tokenClient=([^;]+)/)[1]))</code>
+                <button class="botao" type="button" id="copiar-comando"><svg data-i="copy"></svg> Copiar comando</button></div></li>
+              <li>O token já foi para a área de transferência: volte aqui e cole no campo acima.</li>
+            </ol>
+            <p class="pequeno">Se o Console der erro, o token também está em F12, aba <b>Application</b> (no Firefox, <b>Armazenamento</b>), <b>Cookies</b>, www.skoob.com.br, linha <code>tokenClient</code>: copie o valor. O token vale cerca de 30 dias; depois, copie outro.</p>
+          </div>
+        </div>
       </div>
 
       <div class="linha rl-acoes">
@@ -95,7 +106,7 @@
       </div>
     </form>
 
-    <div class="progresso-grupo rl-progresso" id="progresso-importar" hidden aria-live="polite">
+    <div class="painel rc-tarefa" id="progresso-importar" hidden aria-live="polite">
       <div class="progresso-legenda"><span id="progresso-importar-etapa">Começando</span><span id="progresso-importar-conta"></span></div>
       <progress class="progresso" id="progresso-importar-barra" max="1"></progress>
     </div>
@@ -105,45 +116,23 @@
       <div><strong>A estante foi importada, mas com falhas</strong><p id="avisos-perfil-texto"></p></div>
     </div>
 
-    <div id="perfil-conteudo" hidden>
-      <div class="grade-auto rl-metricas" id="metricas"></div>
+    <div class="rc-pagina-corpo" id="perfil-conteudo" hidden>
+      <div class="grade-auto rc-metricas" id="metricas"></div>
+
+      <section class="rc-secao">
+        <div class="rc-secao-cabeca"><h2>O que você lê</h2><p>Passe o mouse nas barras para ver os números.</p></div>
+        <div class="rc-graficos" id="graficos"></div>
+      </section>
+
+      <section class="rc-secao">
 
       <div class="abas" role="tablist" aria-label="Perfil">
-        <button class="aba" role="tab" id="aba-resumo" aria-controls="painel-resumo" aria-selected="true"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l16 0"/><path d="M4 15l4 -6l4 2l4 -5l4 4"/></svg> Resumo</button>
-        <button class="aba" role="tab" id="aba-lendo" aria-controls="painel-lendo" aria-selected="false" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4"/></svg> Lendo agora <span class="aba-contagem" id="conta-lendo">0</span></button>
+        <button class="aba" role="tab" id="aba-lendo" aria-controls="painel-lendo" aria-selected="true"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4"/></svg> Lendo agora <span class="aba-contagem" id="conta-lendo">0</span></button>
         <button class="aba" role="tab" id="aba-series" aria-controls="painel-series" aria-selected="false" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14"/><path d="M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14"/><path d="M5 8h4"/><path d="M9 16h4"/><path d="M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041"/><path d="M14 9l4 -1"/><path d="M16 16l3.923 -.98"/></svg> Continuações <span class="aba-contagem" id="conta-series">0</span></button>
         <button class="aba" role="tab" id="aba-conferencia" aria-controls="painel-conferencia" aria-selected="false" tabindex="-1"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 11.5l1.5 1.5l2.5 -2.5"/><path d="M3.5 17.5l1.5 1.5l2.5 -2.5"/><path d="M11 6l9 0"/><path d="M11 12l9 0"/><path d="M11 18l9 0"/></svg> Conferência <span class="aba-contagem" id="conta-faltando">0</span></button>
       </div>
 
-      <div role="tabpanel" id="painel-resumo" aria-labelledby="aba-resumo" class="rl-painel">
-        <div class="grade-auto rl-resumo">
-          <div class="painel">
-            <h3>Autores mais lidos</h3>
-            <div class="tabela-envolucro">
-              <table class="tabela">
-                <thead><tr><th>Autor</th><th class="numero">Livros</th><th class="numero">Nota média</th></tr></thead>
-                <tbody id="tabela-autores"></tbody>
-              </table>
-            </div>
-          </div>
-          <div class="painel pilha">
-            <h3>Gêneros de que você mais gosta</h3>
-            <p class="pequeno texto-2">Do Wikidata, pesados pela sua nota. Precisa de pelo menos dois livros no gênero.</p>
-            <div id="generos-favoritos" class="pilha rl-barras"></div>
-          </div>
-          <div class="painel pilha">
-            <h3>Assuntos de que você mais gosta</h3>
-            <p class="pequeno texto-2">Da Open Library, em inglês, pesados pela sua nota.</p>
-            <div id="assuntos-favoritos" class="pilha rl-barras"></div>
-            <div id="bloco-evitados" class="pilha" hidden>
-              <h4>Combinam menos com você</h4>
-              <div id="assuntos-evitados" class="linha rl-etiquetas"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div role="tabpanel" id="painel-lendo" aria-labelledby="aba-lendo" class="rl-painel" hidden>
+      <div role="tabpanel" id="painel-lendo" aria-labelledby="aba-lendo" class="rl-painel">
         <div class="grade-auto grade-midia" id="grade-lendo"></div>
       </div>
 
@@ -172,15 +161,12 @@
           </table>
         </div>
       </div>
+      </section>
     </div>
   </section>
 
   <!-- ======================== RECOMENDAÇÕES ======================== -->
   <section data-vista-painel="recomendacoes" hidden>
-    <div class="cabecalho-secao">
-      <h1>Recomendações</h1>
-      <p>Obras que não estão na sua estante em nenhuma edição, comparadas com os livros a que você deu as melhores notas.</p>
-    </div>
 
     <div class="vazio" id="recs-sem-estante">
       <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14"/><path d="M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14"/><path d="M5 8h4"/><path d="M9 16h4"/><path d="M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041"/><path d="M14 9l4 -1"/><path d="M16 16l3.923 -.98"/></svg>
@@ -189,8 +175,10 @@
       <a class="botao botao-primario" href="#perfil"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg> Ir para o perfil</a>
     </div>
 
-    <div class="rl-layout" id="recs-com-estante" hidden>
-      <aside class="painel rl-filtros pilha" aria-label="Filtros">
+    <div class="rc-layout" id="recs-com-estante" hidden>
+      <aside class="painel rc-filtros" id="filtros" aria-label="Filtros">
+        <div class="rc-filtros-topo"><h2><svg data-i="adjustments-horizontal"></svg> Filtros</h2></div>
+        <div class="rc-grupo"><div class="rc-grupo-corpo">
         <div class="campo">
           <span class="rotulo" id="r-pop">Popularidade</span>
           <div class="segmentado segmentado-coluna" role="radiogroup" aria-labelledby="r-pop">
@@ -241,10 +229,19 @@
           </select>
         </div>
         <button class="botao" type="button" id="botao-recalcular"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg> Buscar de novo</button>
+        </div></div>
+        <button type="button" class="botao botao-primario rc-fechar-filtros" data-fechar-filtros><svg data-i="check"></svg> Ver resultados</button>
       </aside>
+      <div class="rc-veu" data-fechar-filtros></div>
 
-      <div class="pilha rl-resultados">
-        <div class="progresso-grupo rl-progresso" id="progresso-recs" hidden aria-live="polite">
+      <div class="rc-resultados">
+        <div class="rc-cabecalho"><div>
+          <p class="rc-sobretitulo"><svg data-i="wand"></svg> Por conteúdo</p>
+          <h1>Recomendações</h1>
+          <p>Obras que não estão na sua estante em nenhuma edição, comparadas com os livros a que você deu as melhores notas: gênero, assuntos, autor, ambientação e época.</p>
+        </div></div>
+        <div class="rc-barra-acoes"><span class="rc-contagem" id="recs-contagem"></span><button class="botao rc-so-celular" type="button" data-abrir-filtros aria-controls="filtros"><svg data-i="adjustments-horizontal"></svg> Filtros</button></div>
+        <div class="painel rc-tarefa" id="progresso-recs" hidden aria-live="polite">
           <div class="progresso-legenda"><span id="progresso-recs-etapa">Buscando candidatos</span><span id="progresso-recs-conta"></span></div>
           <progress class="progresso" id="progresso-recs-barra" max="1"></progress>
         </div>
@@ -252,8 +249,7 @@
           <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M10 10l4 4m0 -4l-4 4"/></svg>
           <div><p class="aviso-titulo">Não deu para gerar as sugestões</p><p id="erro-recs-texto"></p></div>
         </div>
-        <p class="pequeno texto-2" id="recs-contagem"></p>
-        <div class="grade-auto grade-midia" id="grade-recs" aria-live="polite"></div>
+        <div class="rc-lista" id="grade-recs" aria-live="polite"></div>
         <div class="vazio" id="recs-vazio" hidden>
           <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h12v2.172a2 2 0 0 1 -.586 1.414l-3.914 3.914m-.5 3.5v4l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227"/><path d="M3 3l18 18"/></svg>
           <strong>Nenhum livro passa nesses filtros</strong>
@@ -265,13 +261,13 @@
   </section>
 
   <!-- ======================== CONFIGURAÇÕES ======================== -->
-  <section data-vista-painel="configuracoes" hidden>
-    <div class="cabecalho-secao">
+  <section class="rc-pagina-corpo" data-vista-painel="configuracoes" hidden>
+    <div class="rc-cabecalho"><div>
       <h1>Estante e dados</h1>
       <p>Os dados da estante guardados neste servidor.</p>
-    </div>
+    </div></div>
 
-    <div class="rl-config">
+    <div class="rc-ajustes">
       <h2 class="grupo-config-titulo rl-grupo">Estante do Skoob</h2>
       <div class="lista-config">
         <button class="linha-config" type="button" id="botao-diagnostico"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4a2 2 0 0 0 -2 2v3a2 3 0 0 1 -2 3a2 3 0 0 1 2 3v3a2 2 0 0 0 2 2"/><path d="M17 4a2 2 0 0 1 2 2v3a2 3 0 0 0 2 3a2 3 0 0 0 -2 3v3a2 2 0 0 1 -2 2"/></svg><span class="linha-texto"><span class="linha-titulo">Ver campos detectados</span><span class="linha-descricao">Mostra de onde saíram título, nota e estante, e como os livros foram achados</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></button>
@@ -302,7 +298,7 @@
   </section>
 </main>
 
-<footer class="rl-rodape"><p>Idealização e design: André</p></footer>
+<footer class="rc-rodape"><p>Idealização e design: André</p></footer>
 
 <dialog class="dialogo" id="dialogo-apagar" aria-labelledby="dialogo-apagar-titulo">
   <h2 id="dialogo-apagar-titulo">Apagar a estante salva?</h2>
@@ -313,6 +309,8 @@
   </div>
 </dialog>
 
+<script src="../comum/icones.js"></script>
+<script src="../comum/comum.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+/* Livros (Recomendadores): a página. Conversa só com o servidor (src/rotas/livros.js). */
 (function () {
   "use strict";
 
@@ -6,31 +7,11 @@
   var dec = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   var POR_PAGINA = 24;
 
-  /* Ícones Tabler 3.50.0 (MIT), traço, embutidos: só os que a página usa */
-  var ICO = {"check":"<path d=\"M5 12l5 5l10 -10\"/>",
-    "list-search":"<path d=\"M11 15a4 4 0 1 0 8 0a4 4 0 1 0 -8 0\"/><path d=\"M18.5 18.5l2.5 2.5\"/><path d=\"M4 6h16\"/><path d=\"M4 12h4\"/><path d=\"M4 18h4\"/>",
-    "alert-triangle":"<path d=\"M12 9v4\"/><path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0\"/><path d=\"M12 16h.01\"/>",
-    "ban":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M5.7 5.7l12.6 12.6\"/>",
-    "book":"<path d=\"M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0\"/><path d=\"M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0\"/><path d=\"M3 6l0 13\"/><path d=\"M12 6l0 13\"/><path d=\"M21 6l0 13\"/>",
-    "bookmark":"<path d=\"M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4\"/>",
-    "books":"<path d=\"M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14\"/><path d=\"M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14\"/><path d=\"M5 8h4\"/><path d=\"M9 16h4\"/><path d=\"M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041\"/><path d=\"M14 9l4 -1\"/><path d=\"M16 16l3.923 -.98\"/>",
-    "circle-check":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M9 12l2 2l4 -4\"/>",
-    "circle-x":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M10 10l4 4m0 -4l-4 4\"/>",
-    "device-floppy":"<path d=\"M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2\"/><path d=\"M10 14a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M14 4l0 4l-6 0l0 -4\"/>",
-    "file-text":"<path d=\"M14 3v4a1 1 0 0 0 1 1h4\"/><path d=\"M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2\"/><path d=\"M9 9l1 0\"/><path d=\"M9 13l6 0\"/><path d=\"M9 17l6 0\"/>",
-    "list-check":"<path d=\"M3.5 5.5l1.5 1.5l2.5 -2.5\"/><path d=\"M3.5 11.5l1.5 1.5l2.5 -2.5\"/><path d=\"M3.5 17.5l1.5 1.5l2.5 -2.5\"/><path d=\"M11 6l9 0\"/><path d=\"M11 12l9 0\"/><path d=\"M11 18l9 0\"/>",
-    "loader-2":"<path d=\"M12 3a9 9 0 1 0 9 9\"/>",
-    "star":"<path d=\"M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245\"/>"};
-  var ico = function (n, extra) { return '<svg class="icone' + (extra ? " " + extra : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICO[n] || "") + "</svg>"; };
-
+  var ico = RC.ico;
 
   var estado = { estante: null, recs: null, recsIdioma: null, mostrando: POR_PAGINA, carregandoRecs: false };
 
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
+  var esc = RC.esc;
 
   function api(caminho, dados) {
     var op = dados === undefined ? {} : {
@@ -83,11 +64,6 @@
     if (nome === "recomendacoes") abrirRecomendacoes();
   }
   window.addEventListener("hashchange", function () { mostrarVista(); window.scrollTo(0, 0); });
-  document.addEventListener("click", function (e) {
-    if (!e.target.closest || !e.target.closest("[data-fecha-config]")) return;
-    $("config").hidden = true;
-    document.querySelector('[data-od-alternar="config"]').setAttribute("aria-expanded", "false");
-  });
 
   // ------------------------------------------------------------------ cartões
   function autoresTexto(a) { return (a || []).slice(0, 2).join(", "); }
@@ -95,7 +71,7 @@
   function cartaoLivro(l, extra) {
     var capa = l.capa
       ? '<img src="' + esc(l.capa) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
-      : '<span class="rl-sem-capa">' + esc(l.titulo) + "</span>";
+      : '<span class="rc-sem-capa">' + esc(l.titulo) + "</span>";
     var nota = l.nota
       ? '<span class="cartao-midia-nota">' + ico("star") + ' ' + dec.format(l.nota) + "</span>"
       : "";
@@ -112,8 +88,54 @@
 
   // ------------------------------------------------------------------ perfil
   function metrica(icone, rotulo, valor, unidade) {
-    return '<div class="metrica"><div class="metrica-rotulo">' + ico(icone) + " " + rotulo + '</div><div class="metrica-valor">' + valor +
-      (unidade ? " <small>" + unidade + "</small>" : "") + "</div></div>";
+    return RC.metrica(icone, rotulo, valor + (unidade ? " <small>" + unidade + "</small>" : ""));
+  }
+
+  var NOME_STATUS = { lido: "Lidos", relendo: "Relendo", lendo: "Lendo", quero_ler: "Quero ler", abandonado: "Abandonados", desconhecido: "Outros" };
+
+  /* Gráficos do perfil: só com os dados da estante (notas, estante, ano, páginas, autores, editoras) e o perfil de gosto. */
+  function desenharGraficos(e) {
+    var L = e.livros, m = e.perfil.metricas, pn = RC.painel;
+    var lidos = L.filter(function (l) { return l.status === "lido" || l.status === "relendo"; });
+    var comNota = L.filter(function (l) { return l.nota; });
+    var H = [];
+    for (var v = 0.5; v <= 5; v += 0.5) {
+      var n = comNota.filter(function (l) { return Math.round(l.nota * 2) / 2 === v; }).length;
+      H.push({ rotulo: (Math.floor(v) || "") + (v % 1 ? "½" : ""), valor: n, dica: dec.format(v) + " estrelas: " + n + " livros" });
+    }
+    if (!H.slice(0, 10).some(function (x, i) { return i % 2 === 0 && x.valor; })) H = H.filter(function (x, i) { return i % 2 === 1; });
+    var estantes = ["lido", "relendo", "lendo", "quero_ler", "abandonado"].map(function (s) {
+      return { rotulo: NOME_STATUS[s], valor: L.filter(function (l) { return l.status === s; }).length };
+    });
+    var dec_ = {};
+    lidos.forEach(function (l) { var a = l.ano || (l.obra && l.obra.ano); if (a) { var d = Math.floor(a / 10) * 10; dec_[d] = (dec_[d] || 0) + 1; } });
+    var decadas = Object.keys(dec_).map(Number).sort(function (a, b) { return a - b; }).map(function (d) {
+      return { rotulo: d % 100 === 0 || d < 1900 ? String(d) : "'" + String(d).slice(2), valor: dec_[d], dica: "Anos " + d + ": " + dec_[d] + " livros" };
+    });
+    var FAIXAS = [[1, 150, "Até 150"], [151, 300, "151 a 300"], [301, 450, "301 a 450"], [451, 600, "451 a 600"], [601, 1e6, "Mais de 600"]];
+    var tamanhos = FAIXAS.map(function (f) {
+      return { rotulo: f[2], valor: lidos.filter(function (l) { return l.paginas >= f[0] && l.paginas <= f[1]; }).length };
+    });
+    var media = m.nota_media || 0;
+    var autores = e.perfil.autores.slice(0, 10).map(function (a) {
+      return { rotulo: a.nome, valor: a.livros, extra: a.nota_media ? "★ " + dec.format(a.nota_media) : "", extraTipo: a.nota_media && a.nota_media > media + 0.05 ? "acima" : "",
+        dica: a.nome + ": " + a.livros + " livros" + (a.nota_media ? ", sua média " + dec.format(a.nota_media) : "") };
+    });
+    var editoras = RC.contar(lidos, function (l) { return l.editora; }).slice(0, 8).map(function (x) { return { rotulo: x[0], valor: x[1] }; });
+    var afin = function (lista) {
+      var maior = lista.length ? lista[0].afinidade : 1;
+      return lista.map(function (s) { return { rotulo: s.nome, valor: s.afinidade / maior * 100, texto: "<b>" + num.format(s.livros) + "</b>", dica: s.nome + ": " + s.livros + " livros, afinidade " + num.format(Math.round(s.afinidade / maior * 100)) }; });
+    };
+    $("graficos").innerHTML =
+      pn({ titulo: "Suas notas", icone: "star", ajuda: "Quantos livros com cada nota no Skoob.", corpo: RC.colunas(H, { titulo: "Distribuição das suas notas", vazio: "Você ainda não deu notas." }) }) +
+      pn({ titulo: "Estantes", icone: "books", ajuda: "Como os " + num.format(L.length) + " livros se dividem no Skoob.", corpo: RC.proporcao(estantes, { manterOrdem: true }) }) +
+      pn({ titulo: "Gêneros de que você mais gosta", icone: "masks-theater", ajuda: "Do Wikidata, pesados pela sua nota (pelo menos dois livros no gênero). A barra é a afinidade; o número, quantos livros.", corpo: RC.barras(afin(e.perfil.generos_favoritos), { max: 100, vazio: "Ainda não há gêneros suficientes. Mais livros achados na base ajudam." }) }) +
+      pn({ titulo: "Assuntos de que você mais gosta", icone: "tags", ajuda: "Da Open Library, em inglês, pesados pela sua nota.", corpo: RC.barras(afin(e.perfil.assuntos_favoritos), { max: 100, vazio: "Ainda não há assuntos suficientes. Avaliar mais livros ajuda." }),
+        nota: e.perfil.evitados.length ? "Combinam menos com você: " + e.perfil.evitados.map(function (s) { return esc(s.nome); }).join(", ") + "." : "" }) +
+      pn({ titulo: "Autores mais lidos", icone: "users", ajuda: "Livros lidos e, ao lado, a sua nota média. Na cor secundária, quem você avalia acima da sua média.", corpo: RC.barras(autores, { vazio: "Nenhum livro lido com autor identificado." }) }) +
+      pn({ titulo: "Décadas de publicação", icone: "calendar", ajuda: "Dos livros lidos, pelo ano da edição ou da obra.", corpo: RC.colunas(decadas, { titulo: "Livros lidos por década", altura: 9, vazio: "A estante não trouxe anos." }) }) +
+      pn({ titulo: "Tamanho", icone: "file-text", ajuda: "Páginas dos livros lidos.", corpo: RC.barras(tamanhos, { vazio: "A estante não trouxe páginas." }) }) +
+      pn({ titulo: "Editoras", icone: "building", ajuda: "Dos livros lidos.", corpo: RC.barras(editoras, { vazio: "A estante não trouxe editoras." }) });
   }
 
   function desenharPerfil() {
@@ -145,20 +167,10 @@
       metrica("file-text", "Páginas lidas", num.format(m.paginas)) +
       metrica("star", "Nota média", m.nota_media ? dec.format(m.nota_media) : "Sem notas", m.nota_media ? "de 5" : "") +
       metrica("ban", "Abandonados", num.format(m.abandonados)) +
-      metrica("list-check", "Achados na base", num.format(m.casados), "de " + num.format(m.total));
+      metrica("list-check", "Achados na base", num.format(m.casados), "de " + num.format(m.total)) +
+      metrica("bookmark", "Quero ler", num.format(m.quero_ler || 0));
 
-    $("tabela-autores").innerHTML = e.perfil.autores.length ? e.perfil.autores.map(function (a) {
-      return "<tr><td>" + esc(a.nome) + '</td><td class="numero">' + num.format(a.livros) + '</td><td class="numero">' +
-        (a.nota_media ? (a.nota_media > (m.nota_media || 5) + 0.05 ? '<span class="rl-acima">' + dec.format(a.nota_media) + "</span>" : dec.format(a.nota_media)) : "Sem nota") + "</td></tr>";
-    }).join("") : '<tr><td colspan="3" class="texto-2">Nenhum livro lido com autor identificado.</td></tr>';
-
-    barras("generos-favoritos", e.perfil.generos_favoritos, "Ainda não há gêneros suficientes. Mais livros achados na base ajudam.");
-    barras("assuntos-favoritos", e.perfil.assuntos_favoritos, "Ainda não há assuntos suficientes. Avaliar mais livros ajuda.");
-    var evit = e.perfil.evitados;
-    $("bloco-evitados").hidden = !evit.length;
-    $("assuntos-evitados").innerHTML = evit.map(function (s) {
-      return '<span class="etiqueta">' + esc(s.nome) + "</span>";
-    }).join("");
+    desenharGraficos(e);
 
     var lendo = e.livros.filter(function (l) { return l.status === "lendo"; });
     $("conta-lendo").textContent = lendo.length;
@@ -174,7 +186,7 @@
     $("grade-series").innerHTML = e.series.length ? e.series.map(function (s) {
       return cartaoLivro(s, {
         selo: '<span class="etiqueta" data-cor="secundaria">Próximo</span>',
-        depois: '<span class="rl-porque">' + esc((s.serie ? s.serie + ": " : "") + "vem depois de " + s.depois_de) + ".</span>"
+        depois: '<span class="rc-porque">' + esc((s.serie ? s.serie + ": " : "") + "vem depois de " + s.depois_de) + ".</span>"
       });
     }).join("") : vazio("books", "Nenhuma série pela metade", "Ou o Wikidata não conhece a ordem das suas séries.");
 
@@ -187,14 +199,6 @@
     return { titulo: l.titulo, autores: l.autores, ano: l.ano, capa: l.capa, link: l.obra && l.obra.link };
   }
 
-  function barras(id, lista, textoVazio) {
-    var maior = lista.length ? lista[0].afinidade : 1;
-    $(id).innerHTML = lista.length ? lista.map(function (s) {
-      return '<div class="progresso-grupo"><div class="progresso-legenda"><span>' + esc(s.nome) + "</span><span>" +
-        num.format(s.livros) + ' livros</span></div><progress class="progresso" max="1" value="' +
-        (s.afinidade / maior).toFixed(3) + '">' + esc(s.nome) + "</progress></div>";
-    }).join("") : '<p class="pequeno texto-2">' + esc(textoVazio) + "</p>";
-  }
 
   var NOME_METODO = { "ISBN": "ISBN", "título original": "Título original", "título": "Título",
     "Wikidata": "Wikidata", "Wikidata (sem Open Library)": "Só Wikidata", "manual": "Correção sua" };
@@ -207,10 +211,10 @@
     $("tabela-conferencia").innerHTML = lista.length ? lista.map(function (l) {
       var obra = l.obra
         ? '<a href="' + esc(l.obra.link) + '" target="_blank" rel="noopener noreferrer">' + esc(l.obra.titulo || l.obra.titulo_exibir) + "</a>" +
-          (l.obra.autores && l.obra.autores.length ? '<span class="rl-porque">' + esc(autoresTexto(l.obra.autores)) + "</span>" : "")
+          (l.obra.autores && l.obra.autores.length ? '<span class="rc-porque">' + esc(autoresTexto(l.obra.autores)) + "</span>" : "")
         : '<span class="etiqueta" data-cor="aviso">' + ico("alert-triangle") + ' Não encontrado</span>';
       var metodo = l.metodo ? '<span class="etiqueta">' + esc(NOME_METODO[l.metodo] || l.metodo) + "</span>" : "";
-      return "<tr><td>" + esc(l.titulo) + '<span class="rl-porque">' + esc(autoresTexto(l.autores)) +
+      return "<tr><td>" + esc(l.titulo) + '<span class="rc-porque">' + esc(autoresTexto(l.autores)) +
         (l.titulo_original ? ", original: " + esc(l.titulo_original) : "") + "</span></td><td>" + obra + "</td><td>" + metodo +
         '</td><td><div class="linha rl-corrigir"><label class="sr-only" for="c-' + esc(l.id_correcao) + '">Link da obra certa para ' + esc(l.titulo) +
         '</label><input class="entrada" id="c-' + esc(l.id_correcao) + '" placeholder="openlibrary.org/works/OL...W" data-corrigir="' + esc(l.id_correcao) + '">' +
@@ -246,7 +250,7 @@
       celula.innerHTML = r.opcoes.length ? '<div class="rl-opcoes">' + r.opcoes.map(function (o) {
         return '<div class="rl-opcao">' + (o.capa ? '<img src="' + esc(o.capa) + '" alt="" loading="lazy">' : '<span class="rl-opcao-sem-capa"></span>') +
           '<div><a href="' + esc(o.link) + '" target="_blank" rel="noopener noreferrer">' + esc(o.titulo) + "</a>" +
-          '<span class="rl-porque">' + esc(autoresTexto(o.autores)) + (o.ano ? ", " + o.ano : "") + (o.edicoes ? ", " + num.format(o.edicoes) + " edições" : "") + "</span>" +
+          '<span class="rc-porque">' + esc(autoresTexto(o.autores)) + (o.ano ? ", " + o.ano : "") + (o.edicoes ? ", " + num.format(o.edicoes) + " edições" : "") + "</span>" +
           '<button class="botao" type="button" data-usar="' + esc(id) + '" data-chave="' + esc(o.chave) + '">' + ico("check") + " Usar esta</button></div></div>";
       }).join("") + "</div>" : '<p class="pequeno texto-2">A Open Library não trouxe nada para esse título. Procure à mão em openlibrary.org e cole o endereço ao lado.</p>';
     }).catch(function (e) { celula.innerHTML = '<p class="pequeno texto-2">' + esc(e.message) + "</p>"; });
@@ -268,7 +272,7 @@
   });
 
   function vazio(icone, titulo, texto) {
-    return '<div class="vazio rl-vazio-grade">' + ico(icone) + "<strong>" + esc(titulo) + '</strong><span class="pequeno">' + esc(texto) + "</span></div>";
+    return '<div class="vazio rc-vazio-grade">' + ico(icone) + "<strong>" + esc(titulo) + '</strong><span class="pequeno">' + esc(texto) + "</span></div>";
   }
 
   function carregarEstante() {
@@ -279,6 +283,14 @@
   }
 
   // ------------------------------------------------------------------ importar
+  /* Email do Skoob que vem do .env do servidor (SKOOB_EMAIL). A senha é digitada na hora e não fica em lugar nenhum. */
+  api("/api/config").then(function (c) { if (c.email && !$("email").value) $("email").value = c.email; }).catch(function () { /* sem config */ });
+  $("copiar-comando").addEventListener("click", function () {
+    var cmd = $("comando-token").textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(cmd) : Promise.reject()).then(function () {
+      OpenDesign.toast({ texto: "Comando copiado. Cole no Console do Skoob." });
+    }).catch(function () { window.getSelection().selectAllChildren($("comando-token")); });
+  });
   document.querySelectorAll('input[name="modo"]').forEach(function (r) {
     r.addEventListener("change", function () {
       document.querySelectorAll("[data-modo]").forEach(function (b) {
@@ -291,7 +303,7 @@
     var b = this;
     if (!(estado.estante && estado.estante.sessao)) {
       $("form-importar").hidden = false;
-      $("email").focus();
+      ($("email").value ? $("senha") : $("email")).focus();
       return;
     }
     if (b.getAttribute("aria-disabled")) return;
@@ -398,7 +410,7 @@
     $("recs-vazio").hidden = true;
     var grade = $("grade-recs");
     grade.setAttribute("aria-busy", "true");
-    grade.innerHTML = Array(9).join('<div class="cartao-midia" aria-hidden="true"><span class="esqueleto esqueleto-capa"></span><span class="esqueleto esqueleto-texto" style="width: 70%"></span></div>');
+    grade.innerHTML = Array(4).join('<div class="painel rc-esqueleto" aria-hidden="true"><span class="esqueleto esqueleto-capa"></span><div class="pilha"><span class="esqueleto esqueleto-texto" style="width: 60%"></span><span class="esqueleto esqueleto-texto" style="width: 40%"></span><span class="esqueleto esqueleto-texto" style="width: 75%"></span></div></div>');
     api("/api/recomendacoes", {})
       .then(function (r) { return acompanhar(r.tarefa, "progresso-recs"); })
       .then(function (res) { estado.recs = res; estado.mostrando = POR_PAGINA; desenharRecs(); })
@@ -424,6 +436,24 @@
     epoca: function (x) { return "Publicado nos " + x; },
     tamanho: function (x) { return "Entre os " + x + " que você costuma ler"; }
   };
+
+  var ICONE_MOTIVO = { genero: "masks-theater", assuntos: "tags", autor: "user", ambientacao: "world", epoca: "calendar", tamanho: "file-text" };
+  function cartaoRec(l, i, maior) {
+    var capa = l.capa ? '<img src="' + esc(l.capa) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "<span>" + esc(l.titulo) + "</span>";
+    var link = l.link ? ' href="' + esc(l.link) + '" target="_blank" rel="noopener noreferrer"' : "";
+    var ms = BASE.filter(function (b) { return l.motivo[b.id] && (pesos[b.id] || 0) > 0 && l.comp[b.id] > 0; })
+      .sort(function (a, b) { return pesos[b.id] * l.comp[b.id] - pesos[a.id] * l.comp[a.id]; }).slice(0, 3);
+    var meta = [(l.autores || []).slice(0, 2).join(", "), l.paginas ? num.format(l.paginas) + " páginas" : ""].filter(Boolean).join("; ");
+    return '<article class="painel rc-obra"><a class="rc-capa"' + link + ' tabindex="-1" aria-hidden="true">' + capa + '<span class="rc-posicao">' + (i + 1) + "</span></a>" +
+      '<div class="rc-obra-corpo"><div class="rc-obra-topo"><div><h3>' + (l.link ? "<a" + link + ">" + esc(l.titulo) + "</a>" : esc(l.titulo)) + (l.ano ? '<span class="rc-ano">' + l.ano + "</span>" : "") + "</h3>" +
+      (l.titulo_original && l.titulo_original !== l.titulo ? '<p class="rc-original">' + esc(l.titulo_original) + "</p>" : "") + "</div>" +
+      '<div class="rc-pontos"><span title="Quanto combina com você, comparado com a primeira sugestão"><b data-acima>' + num.format(Math.round(Math.max(0, l.pontos) / (maior || 1) * 100)) + "%</b>combina</span></div></div>" +
+      (meta ? '<p class="rc-obra-meta">' + esc(meta) + "</p>" : "") +
+      (l.autor_conhecido ? '<div class="rc-etiquetas"><span class="etiqueta" data-cor="secundaria">' + ico("user") + " Autor que você já leu</span></div>" : "") +
+      (ms.length ? '<ul class="rc-motivos">' + ms.map(function (b) { return "<li>" + ico(ICONE_MOTIVO[b.id] || "check") + "<span>" + esc(TEXTO_MOTIVO[b.id](l.motivo[b.id])) + "</span></li>"; }).join("") + "</ul>" : "") +
+      (l.link ? '<div class="rc-acoes"><a class="botao" href="' + esc(l.link) + '" target="_blank" rel="noopener noreferrer">' + ico("external-link") + " Abrir na Open Library</a></div>" : "") +
+      "</div></article>";
+  }
 
   function motivos(l) {
     return BASE.filter(function (b) { return l.motivo[b.id] && (pesos[b.id] || 0) > 0 && l.comp[b.id] > 0; })
@@ -470,11 +500,8 @@
     $("recs-contagem").textContent = lista.length
       ? "Mostrando " + num.format(parte.length) + " de " + num.format(lista.length) + " sugestões, das que mais combinam com você para as que menos combinam."
       : "";
-    grade.innerHTML = parte.map(function (l) {
-      return cartaoLivro(l, {
-        depois: motivos(l).map(function (t) { return '<span class="rl-porque">' + esc(t) + "</span>"; }).join("")
-      });
-    }).join("");
+    var maior = lista.length ? Math.max.apply(null, lista.map(function (l) { return l.pontos; })) : 1;
+    grade.innerHTML = parte.map(function (l, i) { return cartaoRec(l, i, maior); }).join("");
     $("botao-mais").hidden = lista.length <= estado.mostrando;
   }
 
@@ -557,10 +584,10 @@
   // Capa que não carrega vira o título escrito, como nos livros sem capa.
   document.addEventListener("error", function (ev) {
     var img = ev.target;
-    if (img.tagName !== "IMG" || !img.closest(".cartao-midia-capa")) return;
-    var titulo = (img.closest(".cartao-midia") || {}).title || "";
+    if (img.tagName !== "IMG" || !img.closest(".cartao-midia-capa, .rc-capa")) return;
+    var titulo = (img.closest(".cartao-midia") || {}).title || (img.closest(".rc-obra") && img.closest(".rc-obra").querySelector("h3").textContent) || "";
     var aviso = document.createElement("span");
-    aviso.className = "rl-sem-capa";
+    aviso.className = "rc-sem-capa";
     aviso.textContent = titulo;
     img.replaceWith(aviso);
   }, true);

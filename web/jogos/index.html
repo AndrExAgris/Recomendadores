@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Jogos · Recomendadores</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2314b8a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -6.52a5 5 0 0 1 4.804 -3.672h3.5'/></svg>">
   <!-- Open Design (github.com/AndrExAgris/OpenDesign): cópia em ../open-design/, feita pelo instalador de lá (não editar; versão em OPEN-DESIGN-VERSAO) -->
   <link rel="stylesheet" href="../open-design/tokens/tokens.css">
   <link rel="stylesheet" href="../open-design/componentes/open-design.css">
   <script src="../open-design/componentes/open-design.js"></script>
+  <link rel="stylesheet" href="../comum/comum.css">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -16,7 +17,7 @@
 
 <div class="topo-site">
   <header class="barra-superior">
-    <a class="botao botao-terciario botao-icone rs-voltar" href="../" aria-label="Voltar aos Recomendadores" title="Voltar aos Recomendadores"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></a><div class="contexto"><a class="marca" href="#perfil" data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -8.173a5 5 0 0 1 4.904 -4.019h3.4"/><path d="M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925 -2.023l-1.6 -8.232"/><path d="M8 9v2"/><path d="M7 10h2"/><path d="M14 10h2"/></svg> Jogos</a></div>
+    <a class="botao botao-terciario botao-icone rc-voltar" href="../" aria-label="Voltar aos Recomendadores" title="Voltar aos Recomendadores"><svg data-i="arrow-left"></svg></a><div class="contexto rc-caminho"><a class="rc-raiz" href="../">Recomendadores</a><span class="rc-separador" aria-hidden="true">/</span><a class="marca" href="#perfil" data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -8.173a5 5 0 0 1 4.904 -4.019h3.4"/><path d="M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925 -2.023l-1.6 -8.232"/><path d="M8 9v2"/><path d="M7 10h2"/><path d="M14 10h2"/></svg> Jogos</a></div>
     <button class="botao botao-terciario botao-icone" type="button" data-od-alternar="config" aria-label="Configurações" title="Configurações" aria-haspopup="dialog" aria-expanded="false"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg></button>
   </header>
   <nav class="abas" aria-label="Principal">
@@ -47,117 +48,147 @@
   </div>
 </div>
 
-<main id="conteudo" class="conteudo rs-principal">
+<main id="conteudo" class="conteudo rc-pagina">
 
   <!-- =========================== PERFIL =========================== -->
-  <section id="vista-perfil" data-vista-painel="perfil">
-    <div class="cabecalho-secao">
-      <h1>Perfil</h1>
-      <p>Sua biblioteca da Steam lida pelo tempo de jogo e pelas conquistas, com uma estimativa de quanto você gostou de cada jogo.</p>
-    </div>
-
+  <section class="rc-pagina-corpo" id="vista-perfil" data-vista-painel="perfil">
     <div class="aviso" data-tipo="aviso" id="alerta-chave" hidden>
-      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0"/><path d="M12 16h.01"/></svg>
+      <svg data-i="key"></svg>
       <div>
         <p class="aviso-titulo">Falta a chave da API da Steam no servidor</p>
         <p>Peça a chave em <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a>, ponha no <code>.env</code> do servidor como <code>STEAM_API_KEY</code> e reinicie o container (<code>make restart</code>). O README explica.</p>
       </div>
     </div>
 
-    <div class="linha rs-linha-campos" id="entrada-perfil">
-      <div class="campo rs-cresce">
-        <label class="rotulo" for="campo-perfil">Perfil da Steam</label>
-        <input class="entrada" id="campo-perfil" autocomplete="off" spellcheck="false" placeholder="steamcommunity.com/id/seunome">
-        <span class="ajuda">Link do perfil, nome personalizado ou SteamID64. O perfil e os detalhes de jogos precisam estar públicos.</span>
+    <div class="rc-pagina-corpo" id="sem-perfil">
+      <div class="rc-cabecalho"><div>
+        <p class="rc-sobretitulo"><svg data-i="device-gamepad-2"></svg> Steam + SteamSpy + Wikidata</p>
+        <h1>Recomendador de jogos</h1>
+        <p>Lê a sua biblioteca pública da Steam. O gosto sai das tags dos jogos que você tem; as horas jogadas só reforçam. Daí saem jogos que você não tem, as continuações das suas séries e os jogos da biblioteca que você nunca abriu, do que mais combina para o que menos combina.</p>
+      </div></div>
+      <div class="painel rc-entrada">
+        <div class="campo">
+          <label class="rotulo" for="campo-perfil">Perfil da Steam</label>
+          <input class="entrada" id="campo-perfil" autocomplete="off" spellcheck="false" placeholder="steamcommunity.com/id/seunome">
+          <span class="ajuda">Link do perfil, nome personalizado ou SteamID64. O perfil e os detalhes de jogos precisam estar públicos.</span>
+        </div>
+        <button class="botao botao-primario" type="button" id="botao-carregar"><svg data-i="download"></svg> Carregar perfil</button>
       </div>
-      <button class="botao botao-primario" type="button" id="botao-carregar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2"/><path d="M7 11l5 5l5 -5"/><path d="M12 4l0 12"/></svg> Carregar perfil</button>
     </div>
 
-    <div id="progresso-perfil" class="rs-progresso" hidden></div>
+    <div id="progresso-perfil" hidden></div>
     <div id="erro-perfil" hidden></div>
 
-    <div id="conteudo-perfil" hidden>
-      <div class="rs-cabeca-perfil">
-        <img id="perfil-avatar" class="rs-avatar" alt="">
-        <div class="pilha" style="--espaco: var(--e-1)">
-          <h2 id="perfil-nome" class="rs-nome"></h2>
-          <a id="perfil-link" class="pequeno" target="_blank" rel="noopener">Abrir perfil na Steam</a>
+    <div class="rc-pagina-corpo" id="conteudo-perfil" hidden>
+      <section class="painel rc-heroi">
+        <img id="perfil-avatar" class="rc-heroi-foto" alt="">
+        <div><h1 id="perfil-nome"></h1><p>Biblioteca da Steam. <a id="perfil-link" target="_blank" rel="noopener">Abrir o perfil na Steam</a></p></div>
+        <div class="linha">
+          <button class="botao" type="button" id="botao-trocar"><svg data-i="arrows-exchange"></svg> Trocar perfil</button>
+          <button class="botao" type="button" id="botao-atualizar"><svg data-i="refresh"></svg> Atualizar dados</button>
+          <a class="botao botao-primario" href="#recomendacoes"><svg data-i="wand"></svg> Ver recomendações</a>
         </div>
-        <button class="botao empurra" type="button" id="botao-atualizar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg> Atualizar dados</button>
-      </div>
+      </section>
 
-      <div id="aviso-fase2" class="rs-progresso" hidden></div>
-      <div class="grade-auto rs-metricas" id="perfil-metricas"></div>
+      <div id="aviso-fase2" hidden></div>
+      <div class="grade-auto rc-metricas" id="perfil-metricas"></div>
 
-      <div class="abas" role="tablist" aria-label="Partes do perfil">
-        <button class="aba" role="tab" id="aba-jogados" aria-controls="painel-jogados" aria-selected="true">Mais jogados</button>
-        <button class="aba" role="tab" id="aba-gosto" aria-controls="painel-gosto" aria-selected="false" tabindex="-1">Gosto estimado</button>
-        <button class="aba" role="tab" id="aba-quase" aria-controls="painel-quase" aria-selected="false" tabindex="-1">Quase completos <span class="aba-contagem" id="contagem-quase"></span></button>
-        <button class="aba" role="tab" id="aba-nunca" aria-controls="painel-nunca" aria-selected="false" tabindex="-1">Nunca jogados <span class="aba-contagem" id="contagem-nunca"></span></button>
-        <button class="aba" role="tab" id="aba-tags" aria-controls="painel-tags" aria-selected="false" tabindex="-1">Tags</button>
-      </div>
-      <div class="rs-painel" role="tabpanel" id="painel-jogados" aria-labelledby="aba-jogados"></div>
-      <div class="rs-painel" role="tabpanel" id="painel-gosto" aria-labelledby="aba-gosto" hidden></div>
-      <div class="rs-painel" role="tabpanel" id="painel-quase" aria-labelledby="aba-quase" hidden></div>
-      <div class="rs-painel" role="tabpanel" id="painel-nunca" aria-labelledby="aba-nunca" hidden></div>
-      <div class="rs-painel" role="tabpanel" id="painel-tags" aria-labelledby="aba-tags" hidden></div>
+      <section class="painel rc-explica" aria-labelledby="t-como">
+        <svg data-i="info-circle"></svg>
+        <div>
+          <h2 id="t-como">Como o gosto é calculado</h2>
+          <ol>
+            <li><b>Cada tag ganha peso pela frequência na sua biblioteca.</b> Quanto mais jogos seus têm a tag, mais ela pesa; a mais frequente vale 100. Uma tag que aparece num jogo só fica fraca, mas continua positiva (nunca menos de <span data-const="minimo"></span>). Todos os jogos contam, jogados ou não: ter o jogo já mostra interesse.</li>
+            <li><b>O tempo de jogo só soma.</b> Um jogo em que você jogou mais que o dobro do seu normal (a sua mediana de horas) reforça as tags dele: a tag mais reforçada pelas suas horas ganha +<span data-const="bonus"></span>, e as outras, na proporção. Jogar pouco nunca tira peso de nenhuma tag.</li>
+            <li><b>Tags da Steam que não aparecem em nenhum jogo seu contam contra</b> (<span data-const="ausente"></span>). Um jogo cheio delas cai na lista.</li>
+            <li><b>Tags genéricas</b>, como Indie, Singleplayer e Action, aparecem em quase tudo e valem <span data-const="generica"></span>% da conta.</li>
+            <li><b>Cada recomendação</b> é a média dos pesos das tags do jogo, ajustada pela nota das avaliações na Steam e pelo controle de popularidade.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="rc-secao">
+        <div class="rc-secao-cabeca"><h2>O que você joga</h2><p>Passe o mouse nas barras para ver os números.</p></div>
+        <div class="rc-graficos" id="perfil-graficos"></div>
+      </section>
+
+      <section class="rc-secao">
+        <div class="abas" role="tablist" aria-label="Detalhes do perfil">
+          <button class="aba" role="tab" id="aba-tags" aria-controls="painel-tags" aria-selected="true">Peso das tags</button>
+          <button class="aba" role="tab" id="aba-jogados" aria-controls="painel-jogados" aria-selected="false" tabindex="-1">Mais jogados</button>
+          <button class="aba" role="tab" id="aba-quase" aria-controls="painel-quase" aria-selected="false" tabindex="-1">Quase completos <span class="aba-contagem" id="contagem-quase"></span></button>
+          <button class="aba" role="tab" id="aba-nunca" aria-controls="painel-nunca" aria-selected="false" tabindex="-1">Nunca jogados <span class="aba-contagem" id="contagem-nunca"></span></button>
+        </div>
+        <div class="pilha" role="tabpanel" id="painel-tags" aria-labelledby="aba-tags"></div>
+        <div role="tabpanel" id="painel-jogados" aria-labelledby="aba-jogados" hidden></div>
+        <div role="tabpanel" id="painel-quase" aria-labelledby="aba-quase" hidden></div>
+        <div role="tabpanel" id="painel-nunca" aria-labelledby="aba-nunca" hidden></div>
+      </section>
     </div>
   </section>
 
   <!-- ======================== RECOMENDAÇÕES ======================== -->
   <section id="vista-recomendacoes" data-vista-painel="recomendacoes" hidden>
-    <div class="cabecalho-secao">
-      <h1>Recomendações</h1>
-      <p>Jogos que você não tem, com as tags dos jogos que você mais aproveitou, pesados pela nota das avaliações.</p>
-    </div>
-
     <div class="vazio" id="recs-sem-perfil">
-      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h1.5"/><path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M20.2 20.2l1.8 1.8"/></svg>
+      <svg data-i="user-search"></svg>
       <strong>Nenhum perfil carregado</strong>
       <span class="pequeno">Carregue um perfil da Steam e as recomendações saem dele.</span>
-      <a class="botao botao-primario" href="#perfil" style="margin-top: var(--e-2)"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg> Ir para o perfil</a>
+      <a class="botao botao-primario" href="#perfil"><svg data-i="user"></svg> Ir para o perfil</a>
     </div>
 
-    <div class="rs-layout" id="recs-com-perfil" hidden>
-      <aside class="painel rs-filtros pilha" aria-label="Filtros">
-        <div class="campo">
-          <span class="rotulo" id="r-pop">Popularidade</span>
-          <span class="ajuda">Jogos famosos tendem a subir só por serem famosos. Equilibrado tira metade dessa vantagem; Menos conhecidos tira toda.</span>
-          <div class="segmentado segmentado-coluna" role="radiogroup" aria-labelledby="r-pop">
-            <label><input type="radio" name="pop" value="conhecidos"><span>Mais conhecidos</span></label>
-            <label><input type="radio" name="pop" value="equilibrado" checked><span>Equilibrado</span></label>
-            <label><input type="radio" name="pop" value="menos"><span>Menos conhecidos</span></label>
+    <div class="rc-layout" id="recs-com-perfil" hidden>
+      <aside class="painel rc-filtros" id="filtros" aria-label="Filtros">
+        <div class="rc-filtros-topo"><h2><svg data-i="adjustments-horizontal"></svg> Filtros</h2></div>
+        <div class="rc-grupo"><div class="rc-grupo-corpo">
+          <div class="campo">
+            <span class="rotulo" id="r-pop">Popularidade</span>
+            <div class="segmentado segmentado-coluna" role="radiogroup" aria-labelledby="r-pop">
+              <label><input type="radio" name="pop" value="conhecidos"><span>Mais conhecidos</span></label>
+              <label><input type="radio" name="pop" value="equilibrado" checked><span>Equilibrado</span></label>
+              <label><input type="radio" name="pop" value="menos"><span>Menos conhecidos</span></label>
+            </div>
+            <span class="ajuda">Jogos famosos tendem a subir só por serem famosos. Equilibrado tira metade dessa vantagem; Menos conhecidos tira toda.</span>
           </div>
-        </div>
-        <div class="campo">
-          <label class="rotulo" for="filtro-positivas">Avaliações positivas</label>
-          <select class="selecao" id="filtro-positivas">
-            <option value="0">Qualquer</option>
-            <option value="0.7">70% ou mais</option>
-            <option value="0.8" selected>80% ou mais</option>
-            <option value="0.9">90% ou mais</option>
-          </select>
-        </div>
-        <div class="campo">
-          <label class="rotulo" for="filtro-minimo">Mínimo de avaliações</label>
-          <select class="selecao" id="filtro-minimo">
-            <option value="50">50</option>
-            <option value="200" selected>200</option>
-            <option value="1000">1.000</option>
-            <option value="5000">5.000</option>
-          </select>
-        </div>
+        </div></div>
+        <div class="rc-grupo"><div class="rc-grupo-corpo">
+          <div class="campo">
+            <label class="rotulo" for="filtro-positivas">Avaliações positivas</label>
+            <select class="selecao" id="filtro-positivas">
+              <option value="0">Qualquer</option>
+              <option value="0.7">70% ou mais</option>
+              <option value="0.8" selected>80% ou mais</option>
+              <option value="0.9">90% ou mais</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label class="rotulo" for="filtro-minimo">Mínimo de avaliações</label>
+            <select class="selecao" id="filtro-minimo">
+              <option value="50">50</option>
+              <option value="200" selected>200</option>
+              <option value="1000">1.000</option>
+              <option value="5000">5.000</option>
+            </select>
+          </div>
+        </div></div>
+        <button type="button" class="botao botao-primario rc-fechar-filtros" data-fechar-filtros><svg data-i="check"></svg> Ver resultados</button>
       </aside>
+      <div class="rc-veu" data-fechar-filtros></div>
 
-      <div class="pilha">
+      <div class="rc-resultados">
+        <div class="rc-cabecalho"><div>
+          <p class="rc-sobretitulo"><svg data-i="tags"></svg> Pelas tags do seu gosto</p>
+          <h1>Recomendações</h1>
+          <p>Jogos que você não tem, com as tags que mais pesam no seu gosto, pesados pela nota das avaliações.</p>
+        </div></div>
         <div id="recs-espera" hidden></div>
-        <div class="linha">
+        <div class="rc-barra-acoes">
           <div class="abas" role="tablist" aria-label="Lista de recomendações">
             <button class="aba" role="tab" id="aba-recs" aria-controls="painel-recs" aria-selected="true">Para você <span class="aba-contagem" id="contagem-recs"></span></button>
             <button class="aba" role="tab" id="aba-desejos" aria-controls="painel-desejos" aria-selected="false" tabindex="-1">Da lista de desejos <span class="aba-contagem" id="contagem-desejos"></span></button>
           </div>
+          <button class="botao rc-so-celular" type="button" data-abrir-filtros aria-controls="filtros"><svg data-i="adjustments-horizontal"></svg> Filtros</button>
         </div>
-        <div id="progresso-recs" class="rs-progresso" hidden></div>
+        <div id="progresso-recs" hidden></div>
         <div id="erro-recs" hidden></div>
         <div role="tabpanel" id="painel-recs" aria-labelledby="aba-recs"></div>
         <div role="tabpanel" id="painel-desejos" aria-labelledby="aba-desejos" hidden></div>
@@ -166,19 +197,20 @@
   </section>
 
   <!-- ======================== CONTINUAÇÕES ======================== -->
-  <section id="vista-continuacoes" data-vista-painel="continuacoes" hidden>
-    <div class="cabecalho-secao">
+  <section class="rc-pagina-corpo" id="vista-continuacoes" data-vista-painel="continuacoes" hidden>
+    <div class="rc-cabecalho"><div>
+      <p class="rc-sobretitulo"><svg data-i="books"></svg> Wikidata</p>
       <h1>Continuações</h1>
       <p>Jogos das séries que você jogou e que ainda não estão na sua biblioteca, pelo Wikidata. Cada um diz depois de qual jogo seu ele vem.</p>
-    </div>
-    <div id="progresso-cont" class="rs-progresso" hidden></div>
+    </div></div>
+    <div id="progresso-cont" hidden></div>
     <div id="erro-cont" hidden></div>
-    <div id="painel-cont"></div>
+    <div class="rc-pagina-corpo" id="painel-cont"></div>
   </section>
 
 </main>
 
-<footer class="rs-rodape"><p>Idealização e design: André</p></footer>
+<footer class="rc-rodape"><p>Idealização e design: André</p></footer>
 
 <dialog class="dialogo" id="dlg-familia" aria-labelledby="dlg-familia-titulo">
   <h2 id="dlg-familia-titulo">Jogos do Steam Family</h2>
@@ -192,6 +224,8 @@
   </div>
 </dialog>
 
-<script src="app.js"></script>
+<script src="../comum/icones.js"></script>
+<script src="../comum/comum.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, chavesConfiguradas } from './config.js';
-import { banco } from './banco.js';
+import { banco, lerCache } from './banco.js';
 import { rotasFilmes } from './rotas/filmes.js';
 import { rotasAnimes } from './rotas/animes.js';
 import { rotasJogos } from './rotas/jogos.js';
@@ -54,6 +54,14 @@ const ROTAS = {
 };
 
 export function montarRotas(db) {
+  /** Para a página inicial: o último perfil importado de cada mídia (nome e quando), sem os dados. */
+  ROTAS['GET /api/perfis'] = () => {
+    const out = {};
+    for (const p of db.prepare('SELECT midia, usuario, importado FROM perfis ORDER BY importado DESC').all()) out[p.midia] ||= { usuario: p.usuario, importado: p.importado };
+    const estante = lerCache(db, 'livros:estante');
+    if (estante?.importado_em) out.livros = { usuario: 'Estante do Skoob', importado: Date.parse(estante.importado_em) };
+    return out;
+  };
   Object.assign(ROTAS, rotasFilmes(db), rotasAnimes(db), rotasJogos(db), rotasLivros(db));
 }
 

@@ -9,6 +9,7 @@ import { registrarAdaptador } from '../adaptadores/index.js';
 import { iniciarTarefa } from '../util/tarefas.js';
 import { abrirSessao, lerSessao, encerrarSessao } from '../sessoes.js';
 import { lerCache, gravarCache } from '../banco.js';
+import { config } from '../config.js';
 
 const SEMPRE = 3650 * 86400;
 const erro = (status, msg) => Object.assign(new Error(msg), { status });
@@ -153,6 +154,8 @@ export function rotasLivros(db) {
   });
 
   return {
+    /** O email do Skoob do .env (SKOOB_EMAIL), para já vir preenchido. A senha nunca é guardada. */
+    'GET /api/livros/config': () => ({ email: config.skoobEmail }),
     'GET /api/livros/estante': () => {
       const e = ler('estante');
       const temSessao = !!(sessao && lerSessao(sessao));

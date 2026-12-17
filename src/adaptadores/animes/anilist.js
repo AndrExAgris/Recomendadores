@@ -73,8 +73,11 @@ export const FAV_Q = `query($n:String,$p:Int){User(name:$n){favourites{
   staff(page:$p,perPage:50){pageInfo{hasNextPage} nodes{id name{full}}}
   studios(page:$p,perPage:50){pageInfo{hasNextPage} nodes{id name}}}}}`;
 export const LIST_Q = `query($n:String,$t:MediaType){MediaListCollection(userName:$n,type:$t){lists{isCustomList entries{
-  status progress score(format:POINT_10_DECIMAL) mediaId media{id type format status episodes chapters genres siteUrl
+  status progress score(format:POINT_10_DECIMAL) mediaId media{id type format status episodes chapters genres siteUrl startDate{year} averageScore countryOfOrigin
   ${T} coverImage{medium} nextAiringEpisode{episode airingAt}}}}}}`;
+/** Obras de cada pessoa da staff, de um tipo (para saber se um favorito de staff vale para animes ou mangás). */
+export const STAFF_OBRAS_Q = `query($ids:[Int],$p:Int,$t:MediaType){Page(page:1,perPage:$p){staff(id_in:$ids){id
+  staffMedia(type:$t,sort:POPULARITY_DESC,perPage:50){nodes{id}}}}}`;
 export const CAMPOS_OBRA = `id idMal type format status episodes chapters
   countryOfOrigin isAdult averageScore popularity genres siteUrl startDate{year month day} ${T}
   coverImage{large} tags{name rank isMediaSpoiler} studios(isMain:true){nodes{id name}} staff(perPage:4,sort:RELEVANCE){nodes{id name{full}}}`;

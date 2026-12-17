@@ -21,7 +21,7 @@
  */
 import { ajustarPopularidade, POPULARIDADE_PADRAO } from '../../motor/popularidade.js';
 import { recomendarConteudo } from './conteudo.js';
-import { gql, emLotes, aoPausar, wiki, USER_Q, FAV_Q, LIST_Q, RECS_Q, OBRAS_Q, FRANQ_Q, REL_Q, DUB_Q, DUB_PERS_Q } from './anilist.js';
+import { gql, emLotes, aoPausar, wiki, USER_Q, FAV_Q, LIST_Q, RECS_Q, OBRAS_Q, FRANQ_Q, REL_Q, DUB_Q, DUB_PERS_Q, STAFF_OBRAS_Q } from './anilist.js';
 import { lerCacheVarios, gravarCache, gravarObra, emTransacao } from '../../banco.js';
 import { uniao } from '../../motor/franquias.js';
 
@@ -352,6 +352,37 @@ export class Animes {
     return { cands, base: resumo, pos, segundos: segundos(), visao: 'usuarios' };
   }
 
+  /**
+   * Staff favorita que vale para um tipo (separação de 17/12/2026). Os favoritos de staff do AniList são uma lista só,
+   * para animes e mangás: um mangaká favoritado pelos mangás daria bônus aos animes adaptados dele. Aqui uma pessoa
+   * só conta para o tipo t se ela trabalhou em alguma obra desse tipo que está na sua lista (fora os planejados).
+   * Estúdios só existem nos animes. Devolve { staff: [ids], estudios: [ids] }.
+   */
+  async staffFavoritos(nome, t) {
+    if (!['ANIME', 'MANGA'].includes(t)) throw Object.assign(new Error('Tipo deve ser ANIME ou MANGA.'), { status: 400 });
+    const P = this.perfil(nome);
+    if (!P) throw Object.assign(new Error('Perfil não carregado.'), { status: 404 });
+    const minhas = new Set(P.lists[t].filter((e) => e.status !== 'PLANNING').map((e) => e.mediaId));
+    const ids = (P.favs.STAFF || []).map((x) => x.id);
+    const obras = new Map();
+    const doCache = lerCacheVarios(this.db, ids.map((id) => `al:staffm:${t}:${id}`));
+    const faltam = [];
+    for (const id of ids) { const v = doCache.get(`al:staffm:${t}:${id}`); if (v) obras.set(id, v); else faltam.push(id); }
+    await emLotes(faltam, 10, 2, async (lote) => {
+      const d = await gql(STAFF_OBRAS_Q, { ids: lote, p: lote.length, t });
+      emTransacao(this.db, () => {
+        for (const st of d.Page.staff || []) {
+          const v = (st.staffMedia?.nodes || []).map((m) => m.id);
+          obras.set(st.id, v); gravarCache(this.db, `al:staffm:${t}:${st.id}`, v, DIAS(14));
+        }
+      });
+    });
+    return {
+      staff: ids.filter((id) => (obras.get(id) || []).some((m) => minhas.has(m))),
+      estudios: t === 'ANIME' ? (P.favs.STUDIO || []).map((x) => x.id) : [],
+    };
+  }
+
   /* ---------- dublagem: confere no AniList (cache de 30 dias por idioma e obra) ---------- */
   async dublagem(L, ids) {
     if (!DUB_RE[L]) throw Object.assign(new Error('Idioma de dublagem desconhecido.'), { status: 400 });
@@ -380,12 +411,15 @@ export class Animes {
   }
 
   /* ---------- continuacoes: o que saiu das obras que você completou (aba Novidades) ---------- */
-  async novidades(nome, progresso) {
+  /* Separação (pedido de 17/12/2026): as Novidades de animes saem só dos animes que você completou e só mostram
+     animes; as de mangás, só de mangás. Ler um mangá não traz nem esconde nada na página de animes, e vice-versa. */
+  async novidades(nome, t, progresso) {
+    if (!['ANIME', 'MANGA'].includes(t)) throw Object.assign(new Error('Tipo deve ser ANIME ou MANGA.'), { status: 400 });
     const P = this.perfil(nome);
     if (!P) throw new Error('Perfil não encontrado.');
     aoPausar((m) => progresso(m));
-    const listas = { ANIME: new Map(P.lists.ANIME.map((e) => [e.mediaId, e])), MANGA: new Map(P.lists.MANGA.map((e) => [e.mediaId, e])) };
-    const seeds = [...P.lists.ANIME, ...P.lists.MANGA].filter((e) => e.status === 'COMPLETED' || e.status === 'REPEATING');
+    const lista = new Map(P.lists[t].map((e) => [e.mediaId, e]));
+    const seeds = P.lists[t].filter((e) => e.status === 'COMPLETED' || e.status === 'REPEATING');
     const porId = new Map(seeds.map((e) => [e.mediaId, e]));
     const ids = [...porId.keys()], achados = new Map();
     const rels = new Map();
@@ -399,14 +433,14 @@ export class Animes {
         for (const m of d.Page.media) { const e = m.relations?.edges || []; rels.set(m.id, e); vistos.add(m.id); gravarCache(this.db, 'al:rel:' + m.id, e, DIAS(1)); }
         lote.forEach((id) => { if (!vistos.has(id)) { rels.set(id, []); gravarCache(this.db, 'al:rel:' + id, [], DIAS(1)); } });
       });
-    }, (i, n) => progresso(`Procurando continuações de ${ids.length} obras que você completou…`, i / n));
+    }, (i, n) => progresso(`Procurando continuações de ${ids.length} ${t === 'ANIME' ? 'animes' : 'mangás'} que você completou…`, i / n));
     for (const id of ids) {
       const src = porId.get(id);
       for (const ed of rels.get(id) || []) {
         const rel = ed.relationType, n = ed.node;
         if (!['SEQUEL', 'PREQUEL', 'SIDE_STORY', 'SPIN_OFF'].includes(rel) || !n) continue;
-        if (n.format === 'MUSIC' || n.status === 'CANCELLED') continue;
-        const mine = listas[n.type]?.get(n.id);
+        if (n.format === 'MUSIC' || n.status === 'CANCELLED' || n.type !== t) continue;
+        const mine = lista.get(n.id);
         if (mine && mine.status !== 'PLANNING') continue;
         let f = achados.get(n.id);
         if (!f) { f = { n, edges: [], mine: mine || null }; achados.set(n.id, f); }

@@ -44,6 +44,14 @@ Não edite `web/open-design/`: mudança no design system é feita no repositóri
 - **Livros** (fase 6): porte do recomendador de livros; pesos fixos (os padrões do antigo, sem ajuste na página); "quero ler" 0,3; "lendo" só pela nota (sem nota, neutro); abandonado −0,6 ou menos pela nota. Popularidade pelo controle comum (linear, sobre o log de leitores + 5 × edições). O token do Skoob fica na memória (`sessoes.js`) para "Importar de novo"; a estante processada e as correções ficam no cache do banco (`livros:estante`, `livros:estante-bruta`, `livros:correcoes`).
 - **Continuações em todas as mídias**: filmes pelas coleções do TMDB; jogos e livros pelo Wikidata (P179 série, P155/P156 anterior/seguinte; jogos casam pelo P1733, app da Steam).
 
+## Decisões (17/12/2026)
+
+- **Interface refeita no Open Design** sobre uma base comum, `web/comum/` (prefixo `rc-`): `comum.css` (cabeçalho, métricas, gráficos, filtros com gaveta no celular, cartão horizontal `rc-obra`), `comum.js` (`window.RC`: gráficos `barras`, `divergentes`, `colunas`, `proporcao`, painéis, métricas) e `icones.js` (Tabler, `<svg data-i="nome">`). Cada página só acrescenta o próprio `app.css` (prefixos `rf-`, `ral-`, `rj-`, `rl-`). A página inicial é um painel com um cartão grande por mídia (o texto vem de `MIDIAS_PAGINA`, com `descricao` e `recursos`) e mostra o último perfil importado (`GET /api/perfis`).
+- **Gráficos de perfil em todas as mídias**, só com dados já importados.
+- **Jogos, gosto por tags** (`web/jogos/gosto.js`, sem mais "gostou/não gostou" pelas horas): peso base = frequência da tag na biblioteca (`0,15 + 0,85·√(jogos/máximo)`, uma tag em um jogo é fraca mas positiva); tempo de jogo só soma bônus (até 0,5, pelo log do tempo sobre 2× a mediana; jogos ociosos valem 0,3) e nunca tira; tags genéricas × 0,3; normalizado para o maior peso ser 1. Tags da Steam (`GET /api/jogos/tags`, lista completa) que não aparecem na biblioteca valem −0,4. A página explica a conta na caixa "Como o gosto é calculado".
+- **Animes e mangás sem nada misturado**: Novidades só usa obras do mesmo tipo como semente; os favoritos de staff do AniList (lista única da conta) só contam na mídia em que a pessoa trabalhou (`GET /api/animes/favoritos-tipo`), estúdios só nos animes; os ajustes da página (bônus de favoritos, popularidade) são guardados por tipo.
+- **Skoob**: `SKOOB_EMAIL` no `.env` só preenche o email na página (`GET /api/livros/config`); a senha nunca é gravada. O login dá uma mensagem por etapa (email não achado, senha recusada, estante recusada). Quando a senha falha, o caminho é o token: a página explica como copiar o cookie `tokenClient` pelo Console (F12) ou por Application → Cookies.
+
 ## Estrutura
 
 ```
@@ -65,7 +73,8 @@ src/adaptadores/livros/    Skoob (skoob.js: login, estante, página da edição)
 src/adaptadores/animes/    AniList (anilist.js: fila única com 2,2 s × custo entre consultas e 429), gosto por franquias, Novidades,
                            dublagem e Dublapédia (dublapedia.js), visão por conteúdo (conteudo.js)
 src/rotas/<mídia>.js       rotas /api/<mídia>/… e o registro do adaptador
-web/<mídia>/index.html     página de cada mídia, gerada a partir da antiga trocando só a camada de dados (ver abaixo)
+web/comum/                 base das páginas (comum.css, comum.js, icones.js)
+web/<mídia>/               index.html, app.js e app.css de cada mídia (o JS fora do HTML desde 17/12/2026)
 ferramentas/comparar-*.mjs paridade: roda o código antigo sem mudanças e o novo com os mesmos dados
 web/                       página (Open Design em web/open-design/)
 testes/                    node:test (make testes roda no Node 24 do Docker; o Node local pode ser mais velho)
@@ -73,7 +82,7 @@ testes/                    node:test (make testes roda no Node 24 do Docker; o N
 
 ## Como foi feito cada mídia (para as próximas fases)
 
-- A página antiga é copiada por um script de porte (fora do repositório) que troca os caminhos do Open Design para `../open-design/`, põe o botão Voltar, o rodapé de créditos e `data-od-chave="recomendadores"`, e substitui as chamadas às fontes por `api()`/`tarefa()` para o servidor. O resto da interface fica igual à antiga.
+- (Até 15/12/2026; desde 17/12/2026 as páginas foram refeitas sobre `web/comum/`.) A página antiga é copiada por um script de porte (fora do repositório) que troca os caminhos do Open Design para `../open-design/`, põe o botão Voltar, o rodapé de créditos e `data-od-chave="recomendadores"`, e substitui as chamadas às fontes por `api()`/`tarefa()` para o servidor. O resto da interface fica igual à antiga.
 - Tarefas longas (importar, recomendar) rodam como tarefa: a rota devolve `{tarefa}` e a página consulta `/api/tarefa?id=` a cada 500 ms, mostrando a mensagem e o progresso.
 - Paridade antes do commit: `ferramentas/comparar-filmes.mjs` e `comparar-animes.mjs` rodam o código antigo (vm) e o novo com o mesmo perfil e o mesmo cache. Livros (15/12/2026, estante de teste com 20 livros): mesmos casamentos e mesmo top 20 do antigo. Até 14/12/2026: filmes 30/30 iguais; animes e mangás, mesmos candidatos e pontuações. Desde as decisões de 15/12/2026 o novo difere de propósito, e o `comparar-filmes` mostra as duas listas lado a lado (em comum no top 30: 16). Rodar: `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/app:ro -v "$PWD/dados":/dados -v <motor.js antigo>:/antigo/motor.js:ro --env-file .env -e DADOS=/dados -w /app node:24-alpine node ferramentas/comparar-filmes.mjs <usuário> /antigo/motor.js`.
 - Animes: o gosto e os candidatos são próprios do adaptador (faixas pela média, uma obra por franquia, recomendações dos usuários do AniList), como no antigo; a pontuação final (popularidade e criadores favoritos) e os filtros ficam na página.

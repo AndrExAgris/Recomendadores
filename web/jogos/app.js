@@ -1,44 +1,14 @@
-"use strict";
-/* Jogos (Recomendadores): lógica da página, a mesma do recomendador Steam antigo.
-   Conversa só com o servidor (src/rotas/jogos.js), que chama a Steam, o SteamSpy e o Wikidata. */
-(() => {
+/* Jogos (Recomendadores): a página. Conversa só com o servidor (src/rotas/jogos.js), que chama a Steam, o SteamSpy
+   e o Wikidata. O gosto (web/jogos/gosto.js) é calculado aqui, a partir das tags dos jogos da biblioteca. */
+import { montarGosto, vetorTags, afinidade, porque, wilson, GENERICAS, RUIDO, PESO_AUSENTE, PESO_MINIMO, BONUS_MAX, PESO_GENERICA } from "./gosto.js";
 
-/* Ícones Tabler 3.50.0 (MIT), traço, embutidos: só os que a página usa */
-const ICO = {"users-group":"<path d=\"M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\"/><path d=\"M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1\"/><path d=\"M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\"/><path d=\"M17 10h2a2 2 0 0 1 2 2v1\"/><path d=\"M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\"/><path d=\"M3 13v-1a2 2 0 0 1 2 -2h2\"/>",
-  "wand":"<path d=\"M6 21l15 -15l-3 -3l-15 15l3 3\"/><path d=\"M15 6l3 3\"/><path d=\"M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2\"/><path d=\"M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2\"/>",
-  "bookmark":"<path d=\"M18 7v14l-6 -4l-6 4v-14a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4\"/>",
-  "circle-check":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M9 12l2 2l4 -4\"/>",
-  "circle-x":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0\"/><path d=\"M10 10l4 4m0 -4l-4 4\"/>",
-  "clock":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\"/><path d=\"M12 7v5l3 3\"/>",
-  "device-gamepad":"<path d=\"M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8\"/><path d=\"M6 12h4m-2 -2v4\"/><path d=\"M15 11l0 .01\"/><path d=\"M18 13l0 .01\"/>",
-  "device-gamepad-2":"<path d=\"M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1 -3.923 -2.035l1.634 -8.173a5 5 0 0 1 4.904 -4.019h3.4\"/><path d=\"M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925 -2.023l-1.6 -8.232\"/><path d=\"M8 9v2\"/><path d=\"M7 10h2\"/><path d=\"M14 10h2\"/>",
-  "filter-off":"<path d=\"M8 4h12v2.172a2 2 0 0 1 -.586 1.414l-3.914 3.914m-.5 3.5v4l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227\"/><path d=\"M3 3l18 18\"/>",
-  "heart":"<path d=\"M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572\"/>",
-  "help-circle":"<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\"/><path d=\"M12 16v.01\"/><path d=\"M12 13a2 2 0 0 0 .914 -3.782a1.98 1.98 0 0 0 -2.414 .483\"/>",
-  "hourglass":"<path d=\"M6.5 7h11\"/><path d=\"M6.5 17h11\"/><path d=\"M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1\"/><path d=\"M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1\"/>",
-  "loader-2":"<path d=\"M12 3a9 9 0 1 0 9 9\"/>",
-  "minus":"<path d=\"M5 12l14 0\"/>",
-  "percentage":"<path d=\"M16 17a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M6 7a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"/><path d=\"M6 18l12 -12\"/>",
-  "refresh":"<path d=\"M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4\"/><path d=\"M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4\"/>",
-  "thumb-down":"<path d=\"M7 13v-8a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v7a1 1 0 0 0 1 1h3a4 4 0 0 1 4 4v1a2 2 0 0 0 4 0v-5h3a2 2 0 0 0 2 -2l-1 -5a2 3 0 0 0 -2 -2h-7a3 3 0 0 0 -3 3\"/>",
-  "thumb-up":"<path d=\"M7 11v8a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1h3a4 4 0 0 0 4 -4v-1a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1 -2 2h-7a3 3 0 0 1 -3 -3\"/>",
-  "trophy":"<path d=\"M8 21l8 0\"/><path d=\"M12 17l0 4\"/><path d=\"M7 4l10 0\"/><path d=\"M17 4v8a5 5 0 0 1 -10 0v-8\"/><path d=\"M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/><path d=\"M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"/>"};
-const ico = (n, extra = "") => `<svg class="icone${extra ? " " + extra : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICO[n] || ICO["help-circle"] || ""}</svg>`;
-
-
-// ------------------------------------------------------------ utilidades
+const { esc, ico, NF, NF1, NFC } = RC;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const NF = new Intl.NumberFormat("pt-BR");
-const NF1 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
-const NFC = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const pct = x => `${NF.format(Math.round(x * 100))}%`;
+const pct = (x) => `${NF.format(Math.round(x * 100))}%`;
 
 /* Jogo do Steam Family sem tempo informado pela Steam: "sem registro" em vez de 0 min. */
-const tempoJogo = j => j.familia && !j.min ? "sem registro" : horas(j.min);
-
+const tempoJogo = (j) => j.familia && !j.min ? "sem registro" : horas(j.min);
 function horas(min) {
   if (!min) return "0 min";
   if (min < 60) return `${min} min`;
@@ -46,11 +16,11 @@ function horas(min) {
   return h < 10 ? `${NF1.format(h)} h` : `${NF.format(Math.round(h))} h`;
 }
 
-const loja = id => `https://store.steampowered.com/app/${id}/`;
+const loja = (id) => `https://store.steampowered.com/app/${id}/`;
 const CDN = "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/";
-const urlIcone = j => j.icone ? `https://media.steampowered.com/steamcommunity/public/images/apps/${j.id}/${j.icone}.jpg` : "";
-const imgCapa = id => `<img alt="" loading="lazy" src="${CDN}${id}/library_600x900.jpg" data-alt="${CDN}${id}/header.jpg" onerror="capaFalhou(this)">`;
-window.capaFalhou = img => {
+const urlIcone = (j) => j.icone ? `https://media.steampowered.com/steamcommunity/public/images/apps/${j.id}/${j.icone}.jpg` : "";
+const imgCapa = (id) => `<img alt="" loading="lazy" src="${CDN}${id}/library_600x900.jpg" data-alt="${CDN}${id}/header.jpg" onerror="capaFalhou(this)">`;
+window.capaFalhou = (img) => {
   if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ""; }
   else img.remove();
 };
@@ -70,7 +40,6 @@ async function api(caminho, opcoes = {}) {
 }
 
 // Roda fn em cada item com no máximo n ao mesmo tempo. Erros viram {erroLote}.
-// ativo(): enquanto devolver true, continua; quando o perfil muda, os trabalhadores param.
 async function emLotes(itens, n, fn, aoAvancar, ativo = () => true) {
   let prox = 0, feitos = 0;
   const res = new Array(itens.length);
@@ -97,147 +66,16 @@ const salvarCfg = () => { try { localStorage.setItem(CFG_CHAVE, JSON.stringify(c
 
 // ------------------------------------------------------------ estado
 const E = {
-  steamid: null, resumo: null, jogos: [], P: null,
+  steamid: null, resumo: null, jogos: [], G: null, P: null, todasTags: [],
   wish: new Set(), avisoWish: "", cand: null,
-  carregando: false, gerando: false, fase2: null,
-  geracao: 0,   // aumenta a cada perfil carregado; cargas antigas param ao ver o número mudar
+  carregando: false, gerando: false, fase2: null, geracao: 0,
 };
 
-// ------------------------------------------------------------ modelo de gosto
-// Tags que aparecem em quase tudo e dizem pouco sobre gosto: pesam menos e não puxam candidatos.
-const GENERICAS = new Set([
-  "Singleplayer", "Indie", "Casual", "Action", "Adventure", "2D", "3D", "Atmospheric",
-  "Great Soundtrack", "Colorful", "Cute", "Funny", "Family Friendly", "Multiplayer",
-  "Early Access", "Free to Play", "Controller", "Stylized", "Beautiful", "Cartoony",
-]);
-const PESO_GENERICA = 0.3;
-// Jogos idle ficam abertos sozinhos: o tempo deles diz menos.
-const IDLE = new Set(["Idler", "Clicker", "Incremental"]);
-const RUIDO = /soundtrack|\bost\b|\bdemo\b|playtest|dedicated server|\bsdk\b|artbook/i;
-
-function vetorTags(tags) {
-  const ent = Object.entries(tags || {}).sort((a, b) => b[1] - a[1]).slice(0, 20);
-  if (!ent.length) return null;
-  const max = ent[0][1] || 1;
-  const v = {};
-  for (const [t, n] of ent) v[t] = Math.sqrt(n / max) * (GENERICAS.has(t) ? PESO_GENERICA : 1);
-  return v;
-}
-
-/* Gosto de -1 (não curtiu) a 1 (adorou). Três sinais, nesta ordem de peso:
-   1. horas totais (50%): 1 h é neutro, 200 h ou mais é o máximo;
-   2. tempo comparado com a mediana de quem jogou, do SteamSpy (30%);
-   3. conquistas (20%), sem contar as que 60% ou mais dos jogadores têm,
-      porque muitas saem só de abrir o jogo.
-   Se um sinal falta (sem mediana ainda, sem conquistas relevantes), os outros
-   dividem o peso dele. */
-const PESOS = { horas: 0.5, mediana: 0.3, conquistas: 0.2 };
-
-/* Jogo do Steam Family sem tempo registrado (a Steam só mostra o tempo dos emprestados jogados nas
-   últimas duas semanas): o gosto sai só das conquistas, e sem conquistas ele não conta. */
-function gostoSoConquistas(j) {
-  const c = j.conq;
-  if (!c?.tem || !c.total) return null;
-  const feitas = c.lista.filter(x => x.f);
-  j.feitas = feitas.length;
-  if (!feitas.length) return null;
-  const comp = feitas.length / c.lista.length;
-  const g = comp >= 1 ? 1 : clamp(-0.2 + 1.2 * comp, -0.2, 1);
-  return { g, motivo: `pelo Steam Family, ${pct(comp)} das conquistas (sem tempo de jogo registrado)`, provisorio: false };
-}
-const CONQUISTA_TRIVIAL = 60;
-
-function calcularGosto(j) {
-  const min = j.min;
-  if (!min && j.familia) return gostoSoConquistas(j);
-  if (!min) return null;
-  const idle = Object.keys(j.tags || {}).some(t => IDLE.has(t));
-  const ref = j.spy ? (j.spy.mediana || j.spy.media || 0) : 0;
-
-  let horasS = clamp(Math.log2(min / 60) / 7.6, -1, 1);
-  let medS = null, relX = null;
-  if (ref > 0) {
-    relX = min / Math.max(ref, 20);
-    medS = clamp((Math.log2(relX) + 1) / 3, -1, 1);   // metade da mediana = 0; 4x = 1
-  }
-  if (min < 10 && (ref === 0 || ref > 60)) horasS = Math.min(horasS, -0.6);
-  if (idle) {
-    horasS = Math.min(horasS, 0.4);
-    if (medS != null) medS = Math.min(medS, 0.4);
-  }
-
-  let conqS = null, comp = null, rara = null;
-  const c = j.conq;
-  if (c?.tem && c.total) {
-    j.feitas = c.lista.filter(x => x.f).length;
-    const relevantes = c.lista.filter(x => x.p == null || x.p < CONQUISTA_TRIVIAL);
-    if (relevantes.length) {
-      const feitas = relevantes.filter(x => x.f);
-      comp = feitas.length / relevantes.length;
-      const ps = feitas.map(x => x.p).filter(p => p != null);
-      rara = ps.length ? Math.min(...ps) : null;
-      const prof = rara == null ? 0 : clamp((50 - rara) / 40, 0, 1);
-      conqS = comp >= 1 ? 1 : clamp(0.6 * comp + 0.4 * prof, 0, 1);
-      // Com 5 ou mais conquistas relevantes e menos de 10% feitas, conta contra (até -0,5).
-      if (relevantes.length >= 5 && comp < 0.1) conqS = -0.5 * (1 - comp / 0.1);
-    }
-  }
-
-  const partes = [[horasS, PESOS.horas], [medS, PESOS.mediana], [conqS, PESOS.conquistas]].filter(([v]) => v != null);
-  const soma = partes.reduce((s, [, w]) => s + w, 0);
-  const g = partes.reduce((s, [v, w]) => s + v * w, 0) / soma;
-
-  const motivo = [`${horas(min)} jogadas`];
-  if (relX != null) motivo.push(relX < 0.1 ? "menos de 0,1× a mediana" : `${NF1.format(relX)}× a mediana`);
-  if (comp != null) motivo.push(`${pct(comp)} das conquistas relevantes`);
-  if (rara != null && rara < 20 && comp < 1) motivo.push(`uma conquista de ${NF1.format(rara)}% dos jogadores`);
-  if (idle) motivo.push("jogo idle, o tempo pesa menos");
-  return { g, motivo: motivo.join(", "), provisorio: ref === 0 && !j.spyFeito };
-}
-
-function rotuloGosto(g) {
-  if (g == null) return { txt: "Sem dados", cor: "", icone: "help-circle" };
-  if (g >= 0.7) return { txt: "Adorou", cor: "secundaria", icone: "heart" };
-  if (g >= 0.15) return { txt: "Gostou", cor: "secundaria", icone: "thumb-up" };
-  if (g > -0.2) return { txt: "Neutro", cor: "", icone: "minus" };
-  return { txt: "Não curtiu", cor: "erro", icone: "thumb-down" };
-}
-
-// Soma as tags de cada jogo jogado, pesadas pelo gosto. Desgosto pesa metade (é um sinal mais ruidoso).
-function montarPerfilTags(jogos) {
-  const P = {};
-  for (const j of jogos) {
-    if (!j.gosto || !j.vet) continue;
-    const g = j.gosto.g;
-    const ga = g >= 0 ? g : g * 0.5;
-    const peso = 0.6 + 0.4 * Math.min(1, Math.log10(1 + j.min / 60) / 2);
-    for (const [t, w] of Object.entries(j.vet)) P[t] = (P[t] || 0) + ga * w * peso;
-  }
-  const max = Math.max(1e-9, ...Object.values(P).map(Math.abs));
-  for (const t in P) P[t] /= max;
-  return P;
-}
-
-function afinidade(P, vet) {
-  if (!vet) return 0;
-  let s = 0, n = 0;
-  for (const [t, w] of Object.entries(vet)) { s += (P[t] || 0) * w; n += w; }
-  return n ? s / n : 0;
-}
-
-function porque(P, vet, k = 3) {
-  return Object.entries(vet || {})
-    .map(([t, w]) => [t, (P[t] || 0) * w])
-    .filter(([t, v]) => v > 0 && !GENERICAS.has(t))
-    .sort((a, b) => b[1] - a[1]).slice(0, k).map(x => x[0]);
-}
-
-// Limite inferior de Wilson: nota que desconfia de poucas avaliações.
-function wilson(pos, neg, z = 1.64) {
-  const n = pos + neg;
-  if (!n) return 0;
-  const p = pos / n, z2 = z * z;
-  return (p + z2 / (2 * n) - z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n)) / (1 + z2 / n);
+/* Recalcula o gosto com a biblioteca inteira (jogados ou não, Steam Family incluído). */
+function recalcularGosto() {
+  E.G = montarGosto(E.jogos, E.todasTags);
+  E.P = E.G.pesos;
+  for (const j of E.jogos) j.vet = vetorTags(j.tags);
 }
 
 function pontuar(c) {
@@ -245,13 +83,11 @@ function pontuar(c) {
   return Math.max(c.af, 0) * (0.35 + 0.65 * q);
 }
 
-/* Ajuste de popularidade comum a todas as mídias (mesma conta de src/motor/popularidade.js): mede, entre os
-   candidatos, quanto a pontuação cresce com o log das avaliações e tira parte dessa vantagem.
-   Mais conhecidos: nada; Equilibrado: metade; Menos conhecidos: tudo. Multiplicativo (sobre o log da pontuação). */
+/* Ajuste de popularidade comum a todas as mídias (mesma conta de src/motor/popularidade.js). */
 const NIVEIS_POP = { conhecidos: 1, equilibrado: 0.5, menos: 0 };
 function ajustarPopularidade(itens) {
   const k = NIVEIS_POP[cfg.pop] ?? 0.5;
-  const pts = itens.filter(x => x.s > 0).map(x => ({ x, a: Math.log10(1 + x.c.pos + x.c.neg), b: Math.log(x.s) }));
+  const pts = itens.filter((x) => x.s > 0).map((x) => ({ x, a: Math.log10(1 + x.c.pos + x.c.neg), b: Math.log(x.s) }));
   if (pts.length < 10 || k >= 1) return itens;
   const ma = pts.reduce((s, p) => s + p.a, 0) / pts.length, mb = pts.reduce((s, p) => s + p.b, 0) / pts.length;
   let sab = 0, saa = 0;
@@ -265,41 +101,30 @@ function ajustarPopularidade(itens) {
 // ------------------------------------------------------------ peças de interface
 function mostrarProgresso(el, texto, feito = 0, total = 0) {
   el.hidden = false;
-  el.innerHTML = `<div class="progresso-grupo" aria-live="polite">
-    <div class="progresso-legenda"><span>${esc(texto)}</span><span>${total ? `${NF.format(feito)} / ${NF.format(total)}` : ""}</span></div>
+  el.innerHTML = `<div class="painel rc-tarefa" aria-live="polite">
+    <div class="progresso-legenda"><span>${ico("loader-2", "girando")} ${esc(texto)}</span><span>${total ? `${NF.format(feito)} / ${NF.format(total)}` : ""}</span></div>
     ${total ? `<progress class="progresso" value="${feito}" max="${total}"></progress>` : `<progress class="progresso"></progress>`}
   </div>`;
 }
-
 function mostrarErro(el, titulo, msg) {
   el.hidden = false;
-  el.innerHTML = `<div class="aviso" data-tipo="erro" role="alert">${ico("circle-x")}<div><p class="aviso-titulo">${esc(titulo)}</p><p>${esc(msg)}</p></div></div>`;
+  el.innerHTML = RC.aviso("erro", titulo, esc(msg));
 }
-
-function vazio(icone, titulo, texto) {
-  return `<div class="vazio">${ico(icone)}<strong>${esc(titulo)}</strong><span class="pequeno">${esc(texto)}</span></div>`;
-}
+const vazio = (icone, titulo, texto) => RC.vazio(icone, titulo, esc(texto));
 
 function ocupar(botao, ocupado, textoOcupado) {
+  if (!botao) return;
   if (!botao.dataset.original) botao.dataset.original = botao.innerHTML;
-  botao.setAttribute("aria-disabled", ocupado ? "true" : "false");
   botao.disabled = ocupado;
-  botao.innerHTML = ocupado
-    ? `${ico("loader-2", "girando")} ${esc(textoOcupado)}`
-    : botao.dataset.original;
+  botao.innerHTML = ocupado ? `${ico("loader-2", "girando")} ${esc(textoOcupado)}` : botao.dataset.original;
 }
 
-const celulaJogo = j => `<div class="rs-jogo">${j.icone ? `<img alt="" loading="lazy" src="${urlIcone(j)}" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'rs-jogo-sem-icone'}))">` : '<span class="rs-jogo-sem-icone"></span>'}<a href="${loja(j.id)}" target="_blank" rel="noopener">${esc(j.nome)}</a></div>`;
+const celulaJogo = (j) => `<div class="rc-celula-obra">${j.icone ? `<img alt="" loading="lazy" src="${urlIcone(j)}" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'rc-sem-icone'}))">` : '<span class="rc-sem-icone"></span>'}<a href="${loja(j.id)}" target="_blank" rel="noopener">${esc(j.nome)}</a></div>`;
 
 function celulaConq(j) {
   if (!j.conq?.tem) return `<span class="texto-2">n/d</span>`;
   const f = j.feitas, t = j.conq.total;
   return `<div class="progresso-grupo rs-conq"><div class="progresso-legenda"><span>${NF.format(f)} / ${NF.format(t)}</span><span>${pct(f / t)}</span></div><progress class="progresso" value="${f}" max="${t}"></progress></div>`;
-}
-
-function etiquetaGosto(j) {
-  const r = rotuloGosto(j.gosto?.g);
-  return `<span class="etiqueta"${r.cor ? ` data-cor="${r.cor}"` : ""}>${ico(r.icone)} ${r.txt}</span>`;
 }
 
 function tabela(cabecalhos, linhas) {
@@ -312,7 +137,7 @@ function cartaoJogo(id, nome, notaHtml, etiquetaHtml, meta, porqueLista) {
   return `<a class="cartao-midia" href="${loja(id)}" target="_blank" rel="noopener" title="${esc(nome)}">
     <div class="cartao-midia-capa">${imgCapa(id)}${etiquetaHtml || ""}${notaHtml || ""}</div>
     <span class="cartao-midia-titulo">${esc(nome)}</span>
-    <span class="cartao-midia-meta">${meta}${porqueLista?.length ? `<span class="rs-porque">${esc(porqueLista.join(", "))}</span>` : ""}</span>
+    <span class="cartao-midia-meta">${meta}${porqueLista?.length ? `<span class="rc-porque">${esc(porqueLista.join(", "))}</span>` : ""}</span>
   </a>`;
 }
 
@@ -322,16 +147,16 @@ function rotear() {
   const h = location.hash.slice(1);
   if (h && !VISTAS.includes(h)) return;            // âncoras internas, como #conteudo
   const v = h || "perfil";
-  $$("[data-vista-painel]").forEach(s => { s.hidden = s.dataset.vistaPainel !== v; });
+  delete document.body.dataset.filtrosAbertos;
+  $$("[data-vista-painel]").forEach((s) => { s.hidden = s.dataset.vistaPainel !== v; });
   if (v === "recomendacoes") renderRecs();
   if (v === "continuacoes") renderCont();
-  $$(".topo-site .aba").forEach(a => {
+  $$(".topo-site .aba").forEach((a) => {
     if (a.dataset.vista === v) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
 }
 
-// ------------------------------------------------------------ chave da API
 async function verificarChave() {
   try {
     const d = await api("/api/estado");
@@ -360,49 +185,45 @@ async function carregarPerfil(fresco = false) {
   ocupar($("#botao-atualizar"), true, "Atualizando...");
   const f = fresco ? "&fresco=1" : "";
   try {
-    // Fase 1: só a Steam, que é rápida. Depois disso o perfil já aparece.
     mostrarProgresso(prog, "Achando o perfil");
     const { steamid } = await api(`/api/resolver?entrada=${encodeURIComponent(entrada)}`);
     const resumo = await api(`/api/resumo?steamid=${steamid}`);
     if (!resumo.publico) throw new Error("Esse perfil é privado. Deixe o perfil e os detalhes de jogos como Público em Editar perfil > Configurações de privacidade.");
 
     mostrarProgresso(prog, "Lendo a biblioteca");
-    const { jogos } = await api(`/api/jogos?steamid=${steamid}${f}`);
+    const [{ jogos }, tags] = await Promise.all([api(`/api/jogos?steamid=${steamid}${f}`), E.todasTags.length ? null : api("/api/tags").catch(() => ({ tags: [] }))]);
+    if (tags) E.todasTags = tags.tags || [];
     if (!jogos.length) throw new Error("A biblioteca veio vazia. Confira se \"Detalhes de jogos\" está como Público.");
 
     mostrarProgresso(prog, "Lendo tags e avaliações na loja");
-    const itens = await buscarItens(jogos.map(j => j.id), ativo);
+    const itens = await buscarItens(jogos.map((j) => j.id), ativo);
     for (const j of jogos) j.tags = itens[j.id]?.tags || {};
 
-    const jogados = jogos.filter(j => j.min > 0 || j.familia);
-    const rc = await emLotes(jogados, 8,
-      j => api(`/api/conquistas?steamid=${steamid}&appid=${j.id}${f}`),
+    const comConq = jogos.filter((j) => j.min > 0 || j.familia);
+    const rc = await emLotes(comConq, 8,
+      (j) => api(`/api/conquistas?steamid=${steamid}&appid=${j.id}${f}`),
       (a, t) => mostrarProgresso(prog, "Lendo as conquistas", a, t), ativo);
     if (!ativo()) return;
-    const privado = rc.find(r => r?.erroLote && /privad/i.test(r.erroLote));
+    const privado = rc.find((r) => r?.erroLote && /privad/i.test(r.erroLote));
     if (privado) throw new Error(privado.erroLote);
-    jogados.forEach((j, i) => { j.conq = rc[i]?.erroLote ? null : rc[i]; });
+    comConq.forEach((j, i) => { j.conq = rc[i]?.erroLote ? null : rc[i]; if (j.conq?.tem) j.feitas = j.conq.lista.filter((x) => x.f).length; });
 
-    for (const j of jogos) { j.vet = vetorTags(j.tags); j.gosto = calcularGosto(j); }
-    Object.assign(E, { steamid, resumo, jogos, P: montarPerfilTags(jogos), cand: null, falhou: false, wish: new Set(), avisoWish: "" });
+    Object.assign(E, { steamid, resumo, jogos, cand: null, falhou: false, wish: new Set(), avisoWish: "" });
+    recalcularGosto();
     cfg.ultimo = entrada; salvarCfg();
     prog.hidden = true;
-    E.fase2 = [0, jogados.length];
     renderPerfil();
     renderRecs();
 
-    api(`/api/wishlist?steamid=${steamid}${f}`).then(d => {
+    api(`/api/wishlist?steamid=${steamid}${f}`).then((d) => {
       if (!ativo()) return;
       E.wish = new Set(d.ids || []);
       E.avisoWish = d.aviso || "";
       renderMetricas();
     }).catch(() => {});
 
-    // Em segundo plano: jogos jogados pelo Steam Family (conquistas em versões que não estão na biblioteca).
     lerInferidos(steamid, ativo, f);
-
-    // Fase 2, em segundo plano: tempo médio no SteamSpy (1 pedido por segundo).
-    lerMedianas(jogados, ativo);
+    lerTagsQueFaltam(ativo);
   } catch (e) {
     prog.hidden = true;
     mostrarErro(erro, "Não deu para carregar o perfil", e.message);
@@ -413,24 +234,22 @@ async function carregarPerfil(fresco = false) {
   }
 }
 
-/* Steam Family inferido: jogo fora da biblioteca com pelo menos uma conquista conta como jogado. */
+/* Steam Family inferido: jogo fora da biblioteca com pelo menos uma conquista conta como jogo seu. */
 async function lerInferidos(steamid, ativo, f) {
   let d;
   try { d = await api(`/api/inferidos?steamid=${steamid}${f}`); } catch { return; }
   if (!ativo() || !d.jogos?.length) return;
-  const ja = new Set(E.jogos.map(j => j.id));
-  const novos = d.jogos.filter(j => !ja.has(j.id));
+  const ja = new Set(E.jogos.map((j) => j.id));
+  const novos = d.jogos.filter((j) => !ja.has(j.id));
   if (!novos.length) return;
-  const itens = await buscarItens(novos.map(j => j.id), ativo);
+  const itens = await buscarItens(novos.map((j) => j.id), ativo);
   for (const j of novos) {
     j.tags = itens[j.id]?.tags || {};
-    try { j.conq = await api(`/api/conquistas?steamid=${steamid}&appid=${j.id}`); } catch { j.conq = null; }
-    j.vet = vetorTags(j.tags);
-    j.gosto = calcularGosto(j);
+    try { j.conq = await api(`/api/conquistas?steamid=${steamid}&appid=${j.id}`); if (j.conq?.tem) j.feitas = j.conq.lista.filter((x) => x.f).length; } catch { j.conq = null; }
   }
   if (!ativo()) return;
   E.jogos.push(...novos);
-  E.P = montarPerfilTags(E.jogos);
+  recalcularGosto();
   E.cand = null;
   renderPerfil();
   renderRecs();
@@ -448,42 +267,34 @@ async function buscarItens(ids, ativo, aoAvancar) {
   return res;
 }
 
-async function lerMedianas(jogados, ativo) {
-  // Os mais jogados primeiro: são os que mais pesam no seu gosto.
-  const ordem = [...jogados].sort((a, b) => b.min - a.min);
+/* Jogos sem tags na loja (tirados da venda, por exemplo): as tags vêm do SteamSpy, 1 pedido por segundo.
+   As recomendações esperam isto terminar, para o gosto estar completo. */
+async function lerTagsQueFaltam(ativo) {
+  const faltam = E.jogos.filter((j) => !Object.keys(j.tags || {}).length && !RUIDO.test(j.nome));
+  if (!faltam.length) { E.fase2 = null; return; }
+  E.fase2 = [0, faltam.length];
+  renderAvisoFase2();
   let ultimoDesenho = 0;
-  await emLotes(ordem, 3, async j => {
-    try {
-      const s = await api(`/api/spy?appid=${j.id}`);
-      j.spy = s;
-      if (!Object.keys(j.tags).length && s.tags) { j.tags = s.tags; j.vet = vetorTags(s.tags); }
-    } finally {
-      j.spyFeito = true;
-      j.gosto = calcularGosto(j);
-    }
+  await emLotes(faltam, 3, async (j) => {
+    const s = await api(`/api/spy?appid=${j.id}`);
+    if (s?.tags && Object.keys(s.tags).length) j.tags = s.tags;
   }, (a, t) => {
     if (!ativo()) return;
     E.fase2 = [a, t];
-    if (Date.now() - ultimoDesenho > 3000 || a === t) {
-      ultimoDesenho = Date.now();
-      E.P = montarPerfilTags(E.jogos);
-      renderGostoTudo();
-    }
+    renderAvisoFase2();
+    if (Date.now() - ultimoDesenho > 4000) { ultimoDesenho = Date.now(); recalcularGosto(); renderGostoTudo(); }
   }, ativo);
   if (!ativo()) return;
   E.fase2 = null;
-  E.P = montarPerfilTags(E.jogos);
+  recalcularGosto();
   renderGostoTudo();
-  renderRecs();
 }
 
-// Redesenha o que depende do gosto, sem mexer na aba aberta.
 function renderGostoTudo() {
   renderAvisoFase2();
-  renderJogados();
-  renderGosto();
+  renderGraficos();
+  renderTabelaTags();
   renderNunca();
-  renderTags();
   renderRecs();
 }
 
@@ -491,9 +302,8 @@ function renderAvisoFase2() {
   const el = $("#aviso-fase2");
   if (!el) return;
   if (!E.fase2) { el.hidden = true; return; }
-  el.hidden = false;
   const [a, t] = E.fase2;
-  el.innerHTML = `<div class="progresso-grupo" aria-live="polite"><div class="progresso-legenda"><span>Ajustando o gosto com o tempo médio de cada jogo</span><span>${NF.format(a)} / ${NF.format(t)}</span></div><progress class="progresso" value="${a}" max="${t}"></progress></div>`;
+  mostrarProgresso(el, "Buscando no SteamSpy as tags dos jogos que saíram da loja", a, t);
 }
 
 // ------------------------------------------------------------ desenhar perfil
@@ -502,64 +312,131 @@ function renderPerfil() {
   $("#perfil-avatar").src = r.avatar;
   $("#perfil-nome").textContent = r.nome;
   $("#perfil-link").href = r.link;
+  $("#sem-perfil").hidden = true;
   $("#conteudo-perfil").hidden = false;
   renderAvisoFase2();
   renderMetricas();
+  renderGraficos();
+  renderTabelaTags();
   renderJogados();
-  renderGosto();
   renderQuase();
   renderNunca();
-  renderTags();
-}
-
-function metrica(icone, rotulo, valor, extra) {
-  return `<div class="metrica"><span class="metrica-rotulo">${ico(icone)} ${rotulo}</span><span class="metrica-valor">${valor}</span>${extra ? `<span class="metrica-variacao">${extra}</span>` : ""}</div>`;
 }
 
 function renderMetricas() {
   const js = E.jogos;
-  const jogados = js.filter(j => j.min > 0);
+  const jogados = js.filter((j) => j.min > 0);
   const totalMin = js.reduce((s, j) => s + j.min, 0);
-  const comConq = jogados.filter(j => j.conq?.tem);
-  const iniciados = comConq.filter(j => j.feitas > 0);
-  const perfeitos = comConq.filter(j => j.feitas === j.conq.total);
+  const comConq = js.filter((j) => j.conq?.tem);
+  const iniciados = comConq.filter((j) => j.feitas > 0);
+  const perfeitos = comConq.filter((j) => j.feitas === j.conq.total);
   const media = iniciados.length ? iniciados.reduce((s, j) => s + j.feitas / j.conq.total, 0) / iniciados.length : null;
   const nunca = js.length - jogados.length;
-
-  const nFam = js.filter(j => j.familia).length;
-  let html = metrica("device-gamepad", "Jogos", NF.format(js.length), `${NF.format(nunca)} nunca jogados${nFam ? `, ${NF.format(nFam)} pelo Steam Family` : ""}`)
-    + metrica("clock", "Tempo de jogo", horas(totalMin).replace(" h", "<small>h</small>"), `em ${NF.format(jogados.length)} jogos`)
-    + metrica("trophy", "Jogos com 100%", NF.format(perfeitos.length), `de ${NF.format(comConq.length)} com conquistas`)
-    + metrica("percentage", "Conclusão média", media == null ? "n/d" : pct(media), "nos jogos com alguma conquista");
-  if (E.wish.size) html += metrica("bookmark", "Lista de desejos", NF.format(E.wish.size), "jogos");
-  else if (E.avisoWish) html += metrica("bookmark", "Lista de desejos", "n/d", esc(E.avisoWish));
+  const conqTotal = comConq.reduce((s, j) => s + (j.feitas || 0), 0);
+  const nFam = js.filter((j) => j.familia).length;
+  let html = RC.metrica("device-gamepad", "Jogos", NF.format(js.length), `${NF.format(nunca)} nunca jogados${nFam ? `, ${NF.format(nFam)} pelo Steam Family` : ""}`)
+    + RC.metrica("clock", "Tempo de jogo", horas(totalMin).replace(" h", "<small>h</small>"), `em ${NF.format(jogados.length)} jogos`)
+    + RC.metrica("trophy", "Conquistas", NF.format(conqTotal), `${NF.format(perfeitos.length)} jogos com 100%`)
+    + RC.metrica("percentage", "Conclusão média", media == null ? "n/d" : pct(media), "nos jogos com alguma conquista")
+    + RC.metrica("tags", "Tags no seu gosto", NF.format(E.G?.tags.length || 0), E.G?.ausentes.length ? `${NF.format(E.G.ausentes.length)} da Steam ficam negativas` : "");
+  if (E.wish.size) html += RC.metrica("bookmark", "Lista de desejos", NF.format(E.wish.size), "jogos");
+  else if (E.avisoWish) html += RC.metrica("bookmark", "Lista de desejos", "n/d", esc(E.avisoWish));
   $("#perfil-metricas").innerHTML = html;
 }
 
-function renderJogados() {
-  const lista = E.jogos.filter(j => j.min > 0).sort((a, b) => b.min - a.min).slice(0, 40);
-  $("#painel-jogados").innerHTML = lista.length
-    ? tabela([["Jogo"], ["Tempo", 1], ["Conquistas"], ["Gosto"]], lista.map(j =>
-        `<tr><td>${celulaJogo(j)}</td><td class="numero">${tempoJogo(j)}</td><td>${celulaConq(j)}</td><td>${etiquetaGosto(j)}</td></tr>`))
-    : vazio("device-gamepad-2", "Nenhum jogo jogado", "A biblioteca não tem tempo de jogo registrado.");
+/* Gráficos do perfil. Tags genéricas (Indie, Singleplayer...) ficam fora dos rankings de tags: aparecem em quase tudo. */
+function renderGraficos() {
+  const el = $("#perfil-graficos");
+  if (!el || !E.G) return;
+  const js = E.jogos.filter((j) => !RUIDO.test(j.nome || ""));
+  const especificas = E.G.tags.filter((t) => !t.generica);
+  const pn = RC.painel;
+  // 1. tags mais frequentes
+  const freq = [...especificas].sort((a, b) => b.jogos - a.jogos).slice(0, 12)
+    .map((t) => ({ rotulo: t.nome, valor: t.jogos, dica: `${t.nome}: ${t.jogos} jogos da biblioteca` }));
+  // 2. horas por tag
+  const hTag = [...especificas].filter((t) => t.minutos > 0).sort((a, b) => b.minutos - a.minutos).slice(0, 12)
+    .map((t) => ({ rotulo: t.nome, valor: t.minutos / 60, texto: `<b>${horas(t.minutos)}</b>`, dica: `${t.nome}: ${horas(t.minutos)} somando os jogos com a tag` }));
+  // 3. jogos com mais horas
+  const maisHoras = js.filter((j) => j.min > 0).sort((a, b) => b.min - a.min).slice(0, 10)
+    .map((j) => ({ rotulo: j.nome, valor: j.min / 60, texto: `<b>${horas(j.min)}</b>`, link: loja(j.id) }));
+  // 4. conquistas por tag
+  const cTag = new Map();
+  for (const j of js) if (j.feitas) for (const t of Object.keys(j.tags || {})) if (!GENERICAS.has(t)) cTag.set(t, (cTag.get(t) || 0) + j.feitas);
+  const conqTag = [...cTag].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t, n]) => ({ rotulo: t, valor: n, dica: `${t}: ${n} conquistas feitas em jogos com a tag` }));
+  // 5. faixas de tempo
+  const FAIXAS = [[0, 0, "Nunca"], [1, 59, "< 1 h"], [60, 299, "1–5 h"], [300, 1199, "5–20 h"], [1200, 2999, "20–50 h"], [3000, 5999, "50–100 h"], [6000, 1e12, "100 h +"]];
+  const faixas = FAIXAS.map(([a, b, r]) => {
+    const n = js.filter((j) => !(j.familia && !j.min) && j.min >= a && j.min <= b).length;
+    return { rotulo: r, valor: n, dica: `${r}: ${n} jogos` };
+  });
+  // 6. conclusão das conquistas
+  const comConq = js.filter((j) => j.conq?.tem && j.conq.total);
+  const conc = [
+    { rotulo: "100%", valor: comConq.filter((j) => j.feitas === j.conq.total).length },
+    { rotulo: "50 a 99%", valor: comConq.filter((j) => j.feitas < j.conq.total && j.feitas / j.conq.total >= 0.5).length },
+    { rotulo: "1 a 49%", valor: comConq.filter((j) => j.feitas > 0 && j.feitas / j.conq.total < 0.5).length },
+    { rotulo: "Nenhuma", valor: comConq.filter((j) => !j.feitas).length },
+  ];
+  // 7. última vez que jogou, por ano
+  const anos = new Map();
+  for (const j of js) if (j.ultimo) { const y = new Date(j.ultimo * 1000).getFullYear(); if (y > 2003) anos.set(y, (anos.get(y) || 0) + 1); }
+  const ys = [...anos.keys()].sort((a, b) => a - b), anosL = [];
+  if (ys.length) for (let y = ys[0]; y <= ys[ys.length - 1]; y++) anosL.push({ rotulo: String(y).slice(2), valor: anos.get(y) || 0, dica: `${y}: ${anos.get(y) || 0} jogos abertos pela última vez` });
+  // 8. de onde vem o peso das tags de maior peso: base (frequência) e bônus (tempo)
+  const cBase = RC.cat(1), cBonus = RC.cat(2);
+  const pesoTags = E.G.tags.slice(0, 12).map((t) => ({
+    rotulo: t.nome, valor: t.peso, texto: `<b>${NF.format(Math.round(t.peso * 100))}</b>`,
+    partes: [{ valor: t.pesoBase, cor: cBase }, { valor: t.pesoBonus, cor: cBonus }],
+    dica: `${t.nome}: peso ${NF.format(Math.round(t.peso * 100))} = ${NF.format(Math.round(t.pesoBase * 100))} pela frequência (${t.jogos} jogos) + ${NF.format(Math.round(t.pesoBonus * 100))} pelo tempo${t.generica ? ", genérica (vale 30%)" : ""}`,
+  }));
+  el.innerHTML = `
+    ${pn({ titulo: "O peso de cada tag", icone: "scale", largo: true, ajuda: "As 12 tags que mais pesam no seu gosto, de 0 a 100. A barra mostra de onde vem o peso.",
+      corpo: `<div class="rc-legenda"><span><i style="--cor:${cBase}"></i>Frequência na biblioteca</span><span><i style="--cor:${cBonus}"></i>Bônus de tempo de jogo</span></div>${RC.barras(pesoTags, { max: 1 })}` })}
+    ${pn({ titulo: "Tags mais frequentes", icone: "tags", ajuda: "Quantos jogos da biblioteca têm cada tag (sem as genéricas, como Indie e Singleplayer).", corpo: RC.barras(freq) })}
+    ${pn({ titulo: "Horas por tag", icone: "clock", ajuda: "Tempo somado dos jogos com cada tag. Um jogo conta em todas as tags dele.", corpo: RC.barras(hTag, { vazio: "Nenhum tempo de jogo registrado." }) })}
+    ${pn({ titulo: "Jogos com mais horas", icone: "device-gamepad-2", corpo: RC.barras(maisHoras, { vazio: "Nenhum tempo de jogo registrado." }) })}
+    ${pn({ titulo: "Tipos de jogo com mais conquistas", icone: "trophy", ajuda: "Conquistas feitas, somadas pelas tags dos jogos.", corpo: RC.barras(conqTag, { vazio: "Nenhuma conquista feita ainda." }) })}
+    ${pn({ titulo: "Tempo de jogo", icone: "clock", ajuda: "Quantos jogos em cada faixa de horas jogadas.", corpo: RC.colunas(faixas, { titulo: "Jogos por faixa de tempo", altura: 10 }) })}
+    ${pn({ titulo: "Conquistas por jogo", icone: "percentage", ajuda: `Quanto das conquistas você fez, nos ${NF.format(comConq.length)} jogos que têm conquistas.`, corpo: RC.proporcao(conc, { manterOrdem: true, vazio: "Nenhum jogo com conquistas." }) })}
+    ${pn({ titulo: "Última vez que jogou", icone: "calendar", ajuda: "Jogos pelo ano em que foram abertos pela última vez.", corpo: RC.colunas(anosL, { titulo: "Jogos pelo ano em que foram jogados pela última vez", altura: 9, vazio: "A Steam não informou datas." }), nota: "Os dois últimos dígitos do ano." })}`;
 }
 
-function renderGosto() {
-  const lista = E.jogos.filter(j => j.gosto).sort((a, b) => b.gosto.g - a.gosto.g);
-  $("#painel-gosto").innerHTML = `<p class="pequeno texto-2">Pesa primeiro as horas totais, depois o tempo comparado com a mediana de quem jogou e por último as conquistas (sem as que quase todo mundo tem). Jogos com tempo zero ficam de fora.</p>`
-    + tabela([["Jogo"], ["Gosto"], ["Por quê"], ["Tempo", 1]], lista.map(j =>
-        `<tr><td>${celulaJogo(j)}</td><td>${etiquetaGosto(j)}</td><td class="rs-motivo">${esc(j.gosto.motivo)}</td><td class="numero">${tempoJogo(j)}</td></tr>`));
+/* Tabela com o peso de cada tag: jogos, horas, bônus e peso final. */
+function renderTabelaTags() {
+  const el = $("#painel-tags");
+  if (!el || !E.G) return;
+  const L = E.G.tags;
+  const linhas = L.slice(0, E.verTodasTags ? L.length : 40).map((t) => `<tr>
+    <td>${esc(t.nome)}${t.generica ? ' <span class="etiqueta">genérica</span>' : ""}</td>
+    <td class="numero">${NF.format(t.jogos)}</td>
+    <td class="numero">${t.minutos ? horas(t.minutos) : "–"}</td>
+    <td class="numero">${t.pesoBonus > 0.005 ? "+" + NF.format(Math.round(t.pesoBonus * 100)) : "–"}</td>
+    <td class="numero"><b>${NF.format(Math.round(t.peso * 100))}</b></td>
+    <td class="rs-reforco">${t.reforcos.slice(0, 2).map((r) => esc(r.nome)).join(", ")}</td></tr>`);
+  el.innerHTML = tabela([["Tag"], ["Jogos", 1], ["Horas", 1], ["Bônus de tempo", 1], ["Peso", 1], ["Reforçada por"]], linhas)
+    + `<div class="linha">${L.length > 40 ? `<button type="button" class="botao" id="ver-todas-tags">${ico(E.verTodasTags ? "chevron-up" : "chevron-down")} ${E.verTodasTags ? "Mostrar só as 40 primeiras" : `Mostrar as ${NF.format(L.length)} tags`}</button>` : ""}
+      <span class="pequeno texto-2">${E.G.ausentes.length ? `Outras ${NF.format(E.G.ausentes.length)} tags da Steam não aparecem em nenhum jogo seu e valem ${NF.format(PESO_AUSENTE * 100)}.` : "A lista de tags da Steam não chegou: só as tags dos seus jogos contam."}</span></div>`;
+  $("#ver-todas-tags")?.addEventListener("click", () => { E.verTodasTags = !E.verTodasTags; renderTabelaTags(); });
+}
+
+function renderJogados() {
+  const lista = E.jogos.filter((j) => j.min > 0).sort((a, b) => b.min - a.min).slice(0, 40);
+  $("#painel-jogados").innerHTML = lista.length
+    ? tabela([["Jogo"], ["Tempo", 1], ["Conquistas"], ["Reforça as tags"]], lista.map((j) =>
+        `<tr><td>${celulaJogo(j)}</td><td class="numero">${tempoJogo(j)}</td><td>${celulaConq(j)}</td><td class="rs-reforco">${j.destaque > 0 ? `<span class="etiqueta" data-cor="secundaria">${ico("arrow-up")} +${NF.format(Math.round(j.destaque * 100))}%</span>` : '<span class="texto-2">não</span>'}</td></tr>`))
+    : vazio("device-gamepad-2", "Nenhum jogo jogado", "A biblioteca não tem tempo de jogo registrado.");
 }
 
 function renderQuase() {
   const lista = E.jogos
-    .filter(j => j.conq?.tem && j.feitas / j.conq.total >= 0.5 && j.feitas < j.conq.total)
+    .filter((j) => j.conq?.tem && j.feitas / j.conq.total >= 0.5 && j.feitas < j.conq.total)
     .sort((a, b) => b.feitas / b.conq.total - a.feitas / a.conq.total);
   $("#contagem-quase").textContent = lista.length || "";
   $("#painel-quase").innerHTML = lista.length
-    ? tabela([["Jogo"], ["Conquistas"], ["Faltam", 1], ["Mais fácil que falta", 1]], lista.map(j => {
-        const faltam = j.conq.lista.filter(x => !x.f);
-        const ps = faltam.map(x => x.p).filter(p => p != null);
+    ? tabela([["Jogo"], ["Conquistas"], ["Faltam", 1], ["Mais fácil que falta", 1]], lista.map((j) => {
+        const faltam = j.conq.lista.filter((x) => !x.f);
+        const ps = faltam.map((x) => x.p).filter((p) => p != null);
         const facil = ps.length ? `${NF1.format(Math.max(...ps))}% dos jogadores` : "n/d";
         return `<tr><td>${celulaJogo(j)}</td><td>${celulaConq(j)}</td><td class="numero">${NF.format(faltam.length)}</td><td class="numero">${facil}</td></tr>`;
       }))
@@ -569,29 +446,14 @@ function renderQuase() {
 function renderNunca() {
   const el = $("#painel-nunca");
   if (!el || !E.P) return;
-  const nunca = E.jogos.filter(j => j.min === 0 && !j.familia);
+  const nunca = E.jogos.filter((j) => j.min === 0 && !j.familia);
   $("#contagem-nunca").textContent = nunca.length || "";
   if (!nunca.length) { el.innerHTML = vazio("circle-check", "Você já abriu todos", "Todo jogo da biblioteca tem algum tempo de jogo."); return; }
-  const comAf = nunca.map(j => ({ j, af: afinidade(E.P, j.vet) })).sort((a, b) => b.af - a.af);
-  const max = Math.max(1e-9, ...comAf.map(x => x.af));
-  const aviso = `<p class="pequeno texto-2">Jogos que você tem e nunca abriu, do que mais combina com você para o que menos combina.</p>`;
-  el.innerHTML = aviso + `<div class="grade-auto grade-midia">${comAf.map(({ j, af }) =>
+  const comAf = nunca.map((j) => ({ j, af: afinidade(E.P, j.vet) })).sort((a, b) => b.af - a.af);
+  const max = Math.max(1e-9, ...comAf.map((x) => x.af));
+  el.innerHTML = `<p class="pequeno texto-2">Jogos que você tem e nunca abriu, do que mais combina com o seu gosto para o que menos combina.</p><div class="grade-auto grade-midia rc-capas">${comAf.map(({ j, af }) =>
     cartaoJogo(j.id, j.nome, "", "", j.vet ? `Combina ${pct(Math.max(af, 0) / max)}` : "Sem tags ainda", porque(E.P, j.vet))
   ).join("")}</div>`;
-}
-
-function renderTags() {
-  const ent = Object.entries(E.P);
-  const bons = ent.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 15);
-  const ruins = ent.filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1]).slice(0, 8);
-  // Barras negativas em meter, para a base pintar com a cor de erro.
-  const barra = ([t, v]) => `<div class="progresso-grupo"><div class="progresso-legenda"><span>${esc(t)}${GENERICAS.has(t) ? ' <span class="texto-2">(comum)</span>' : ""}</span><span>${NF.format(Math.round(Math.abs(v) * 100))}</span></div>${v >= 0
-    ? `<progress class="progresso" value="${v}" max="1"></progress>`
-    : `<meter class="progresso" value="${-v}" min="0" max="1" low="0.001" high="0.002" optimum="0"></meter>`}</div>`;
-  $("#painel-tags").innerHTML = `<div class="grade-auto rs-tags">
-    <div><h3>O que mais combina com você</h3>${bons.length ? bons.map(barra).join("") : '<p class="texto-2">Ainda sem dados.</p>'}</div>
-    <div><h3>O que menos combina</h3>${ruins.length ? ruins.map(barra).join("") : '<p class="texto-2">Nenhuma tag ficou negativa.</p>'}</div>
-  </div>`;
 }
 
 // ------------------------------------------------------------ recomendações
@@ -604,9 +466,9 @@ async function gerarRecomendacoes() {
   erro.hidden = true;
   E.gerando = true;
   try {
-    const topo = Object.entries(E.P).filter(([t, v]) => v > 0 && !GENERICAS.has(t)).sort((a, b) => b[1] - a[1]).slice(0, 10);
-    if (!topo.length) throw new Error("Ainda não há jogos jogados o bastante para montar seu gosto.");
-    const possuidos = new Set(E.jogos.map(j => j.id));
+    const topo = E.G.tags.filter((t) => !t.generica).slice(0, 10).map((t) => [t.nome, t.peso]);
+    if (!topo.length) throw new Error("A biblioteca ainda não tem jogos com tags para montar o seu gosto.");
+    const possuidos = new Set(E.jogos.map((j) => j.id));
     const cand = new Map();
 
     // Listas de jogos por tag: SteamSpy, cerca de 1 segundo cada (depois fica salvo por 7 dias).
@@ -622,24 +484,23 @@ async function gerarRecomendacoes() {
         c.pre += peso;
       }
     });
-    if (!cand.size && listas.every(l => l?.erroLote)) throw new Error(listas[0].erroLote);
+    if (!cand.size && listas.every((l) => l?.erroLote)) throw new Error(listas[0].erroLote);
 
     const escolhidos = [...cand.values()]
-      .filter(c => c.pos + c.neg >= 50)
-      .map(c => { c.ord = c.pre * (0.35 + 0.65 * wilson(c.pos, c.neg)); return c; })
+      .filter((c) => c.pos + c.neg >= 50)
+      .map((c) => { c.ord = c.pre * (0.35 + 0.65 * wilson(c.pos, c.neg)); return c; })
       .sort((a, b) => b.ord - a.ord)
       .slice(0, cfg.analise);
 
     if (!E.wish.size) {
       try { const d = await api(`/api/wishlist?steamid=${sid}`); E.wish = new Set(d.ids || []); } catch { /* segue sem */ }
     }
-    const ids = new Set(escolhidos.map(c => c.id));
+    const ids = new Set(escolhidos.map((c) => c.id));
     for (const id of E.wish) {
       if (!possuidos.has(id) && !ids.has(id)) { escolhidos.push({ id, nome: "", pos: 0, neg: 0 }); ids.add(id); }
     }
 
-    // Tags e avaliações de cada candidato: loja da Steam, 50 por pedido.
-    const itens = await buscarItens(escolhidos.map(c => c.id), ativo,
+    const itens = await buscarItens(escolhidos.map((c) => c.id), ativo,
       (a, n) => mostrarProgresso(prog, "Lendo as tags de cada candidato na loja", a, n));
     if (!ativo()) { prog.hidden = true; return; }
 
@@ -651,12 +512,12 @@ async function gerarRecomendacoes() {
       const temAval = it.pos + it.neg > 0;
       E.cand.push({
         id: c.id, nome: it.nome || c.nome || `App ${c.id}`,
-        pos: temAval ? it.pos : c.pos, neg: temAval ? it.neg : c.neg,
-        af: afinidade(E.P, vet), por: porque(E.P, vet), wish: E.wish.has(c.id),
+        pos: temAval ? it.pos : c.pos, neg: temAval ? it.neg : c.neg, vet,
+        af: afinidade(E.P, vet), por: porque(E.P, vet, 4), wish: E.wish.has(c.id),
+        contra: Object.keys(vet).filter((t) => (E.P[t] ?? PESO_AUSENTE) < 0).slice(0, 3),
       });
     }
     prog.hidden = true;
-    renderRecs();
   } catch (e) {
     prog.hidden = true;
     E.falhou = true;   // não tenta de novo sozinho; "Atualizar dados" no perfil recomeça
@@ -667,12 +528,23 @@ async function gerarRecomendacoes() {
   }
 }
 
-function cartaoRec(c, maxAf) {
+function cartaoRec(c, maxAf, i) {
   const n = c.pos + c.neg;
-  const nota = n ? `<span class="cartao-midia-nota">${ico("thumb-up")} ${pct(c.pos / n)}</span>` : "";
-  const etq = c.wish ? `<span class="etiqueta" data-cor="secundaria">${ico("bookmark")} Desejado</span>` : "";
-  const meta = `Combina ${pct(Math.max(c.af, 0) / maxAf)}, ${NFC.format(n)} avaliações`;
-  return cartaoJogo(c.id, c.nome, nota, etq, meta, c.por);
+  const etqs = [];
+  if (c.wish) etqs.push(`<span class="etiqueta" data-cor="secundaria">${ico("bookmark")} Na sua lista de desejos</span>`);
+  const motivos = [];
+  if (c.por.length) motivos.push(`<li>${ico("tags")}<span>Tags do seu gosto: <b>${esc(c.por.join(", "))}</b></span></li>`);
+  if (c.contra.length) motivos.push(`<li data-sinal="menos">${ico("tag")}<span>Tags que você não tem: ${esc(c.contra.join(", "))} <em>(pesam contra)</em></span></li>`);
+  motivos.push(`<li>${ico("thumb-up")}<span>${n ? `<b>${pct(c.pos / n)}</b> de avaliações positivas <em>(${NF.format(n)} avaliações na Steam)</em>` : "Ainda sem avaliações"}</span></li>`);
+  return `<article class="painel rc-obra">
+    <a class="rc-capa" href="${loja(c.id)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${imgCapa(c.id)}${i != null ? `<span class="rc-posicao">${i + 1}</span>` : ""}</a>
+    <div class="rc-obra-corpo">
+      <div class="rc-obra-topo"><h3><a href="${loja(c.id)}" target="_blank" rel="noopener">${esc(c.nome)}</a></h3>
+        <div class="rc-pontos"><span title="Quanto as tags do jogo combinam com o seu gosto, comparado com o que mais combina"><b data-acima>${pct(Math.max(c.af, 0) / maxAf)}</b>combina</span>${n ? `<span title="Avaliações positivas na Steam"><strong>${pct(c.pos / n)}</strong>positivas</span>` : ""}</div></div>
+      ${etqs.length ? `<div class="rc-etiquetas">${etqs.join("")}</div>` : ""}
+      <ul class="rc-motivos">${motivos.join("")}</ul>
+      <div class="rc-acoes"><a class="botao" href="${loja(c.id)}" target="_blank" rel="noopener">${ico("external-link")} Abrir na loja da Steam</a></div>
+    </div></article>`;
 }
 
 function renderRecs() {
@@ -681,41 +553,39 @@ function renderRecs() {
   if (!E.P) return;
   const espera = $("#recs-espera");
   espera.hidden = !E.fase2;
-  if (E.fase2) {
-    espera.innerHTML = `<div class="aviso">${ico("hourglass")}<div><p class="aviso-titulo">Terminando de ler seu perfil</p><p>As recomendações liberam quando o tempo médio de todos os jogos jogados chegar: ${NF.format(E.fase2[0])} de ${NF.format(E.fase2[1])}. Enquanto isso, dá para olhar o perfil.</p></div></div>`;
-  }
+  if (E.fase2) espera.innerHTML = RC.aviso("info", "Terminando de ler a biblioteca", `As recomendações liberam quando chegarem as tags dos jogos que saíram da loja: ${NF.format(E.fase2[0])} de ${NF.format(E.fase2[1])}. Enquanto isso, dá para olhar o perfil.`, "hourglass");
   const pR = $("#painel-recs"), pD = $("#painel-desejos");
   if (!E.cand) {
     $("#contagem-recs").textContent = "";
     $("#contagem-desejos").textContent = "";
     pR.innerHTML = E.fase2 ? vazio("wand", "Quase lá", "As recomendações saem assim que o perfil terminar de carregar.")
-      : `<div class="pilha" aria-busy="true">${vazio("wand", "Gerando recomendações", "Leva alguns segundos.")}</div>`;
+      : `<div aria-busy="true">${vazio("wand", "Gerando recomendações", "Leva alguns segundos.")}</div>`;
     if (!E.fase2 && !E.gerando && !E.falhou && location.hash === "#recomendacoes") gerarRecomendacoes();
     pD.innerHTML = vazio("bookmark", "Nada analisado ainda", "Os jogos da sua lista de desejos aparecem aqui depois de gerar as recomendações.");
     return;
   }
-  const maxAf = Math.max(1e-9, ...E.cand.map(c => c.af));
-  const passa = c => { const n = c.pos + c.neg; return n >= cfg.minimo && n > 0 && c.pos / n >= cfg.positivas; };
-  const ordenar = l => ajustarPopularidade(l.map(c => ({ c, s: pontuar(c) }))).sort((a, b) => b.s - a.s).map(x => x.c);
+  const maxAf = Math.max(1e-9, ...E.cand.map((c) => c.af));
+  const passa = (c) => { const n = c.pos + c.neg; return n >= cfg.minimo && n > 0 && c.pos / n >= cfg.positivas; };
+  const ordenar = (l) => ajustarPopularidade(l.map((c) => ({ c, s: pontuar(c) }))).sort((a, b) => b.s - a.s).map((x) => x.c);
 
   const recs = ordenar(E.cand.filter(passa)).slice(0, cfg.qtd);
-  const desejos = ordenar(E.cand.filter(c => c.wish));
+  const desejos = ordenar(E.cand.filter((c) => c.wish));
   $("#contagem-recs").textContent = recs.length || "";
   $("#contagem-desejos").textContent = desejos.length || "";
 
   pR.innerHTML = recs.length
-    ? `<div class="grade-auto grade-midia">${recs.map(c => cartaoRec(c, maxAf)).join("")}</div>`
-    : vazio("filter-off", "Nenhum jogo passou nos filtros", "Baixe o mínimo de avaliações ou de avaliações positivas nos filtros ao lado.");
+    ? `<div class="rc-lista">${recs.map((c, i) => cartaoRec(c, maxAf, i)).join("")}</div>`
+    : RC.vazio("filter-off", "Nenhum jogo passou nos filtros", "Baixe o mínimo de avaliações ou de avaliações positivas nos filtros.");
   pD.innerHTML = desejos.length
-    ? `<p class="pequeno texto-2">Sua lista de desejos ordenada pelo quanto combina com você. Os filtros não se aplicam aqui.</p><div class="grade-auto grade-midia">${desejos.map(c => cartaoRec(c, maxAf)).join("")}</div>`
+    ? `<p class="pequeno texto-2">Sua lista de desejos ordenada pelo quanto combina com você. Os filtros não se aplicam aqui.</p><div class="rc-lista">${desejos.map((c, i) => cartaoRec(c, maxAf, i)).join("")}</div>`
     : vazio("bookmark", "Lista de desejos vazia ou privada", "Para usar, deixe a lista de desejos pública nas configurações de privacidade da Steam.");
 }
 
 // ------------------------------------------------------------ continuações (Wikidata)
 async function esperarTarefa(id, aoProgredir) {
   for (;;) {
-    await new Promise(r => setTimeout(r, 500));
-    const r = await fetch("../api/tarefa?id=" + encodeURIComponent(id)).then(x => x.json());
+    await new Promise((r) => setTimeout(r, 500));
+    const r = await fetch("../api/tarefa?id=" + encodeURIComponent(id)).then((x) => x.json());
     if (r.estado === "pronta") return r.resultado;
     if (r.estado === "erro" || r.erro) throw new Error(r.erro || "A tarefa falhou.");
     aoProgredir?.(r.mensagem);
@@ -731,37 +601,52 @@ async function renderCont() {
     mostrarProgresso(prog, "Procurando as séries dos seus jogos no Wikidata");
     try {
       const { tarefa } = await api("/api/continuacoes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ steamid: E.steamid }) });
-      E.cont = { steamid: E.steamid, ...(await esperarTarefa(tarefa, m => m && mostrarProgresso(prog, m))) };
+      E.cont = { steamid: E.steamid, ...(await esperarTarefa(tarefa, (m) => m && mostrarProgresso(prog, m))) };
     } catch (e) { mostrarErro(erro, "Não deu para buscar as continuações", e.message); return; }
     finally { E.contCarregando = false; prog.hidden = true; }
   }
   const C = E.cont;
-  const meta = c => {
+  const meta = (c) => {
     const n = c.pos + c.neg;
     const quando = c.lancado ? (c.data || "").slice(0, 4) : c.data ? `Previsto para ${new Date(c.data + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}` : "Sem data";
     const pos = c.depoisDe ? ` · depois de ${esc(c.depoisDe)}` : c.antesDe ? ` · vem antes de ${esc(c.antesDe)}` : "";
-    return `${quando}${pos}${c.serie ? `<span class="rs-porque">${esc(c.serie)}${n ? `, ${NFC.format(n)} avaliações` : ""}</span>` : ""}`;
+    return `${quando}${pos}${c.serie ? `<span class="rc-porque">${esc(c.serie)}${n ? `, ${NFC.format(n)} avaliações` : ""}</span>` : ""}`;
   };
-  const nota = c => { const n = c.pos + c.neg; return n ? `<span class="cartao-midia-nota">${ico("thumb-up")} ${pct(c.pos / n)}</span>` : ""; };
-  const bloco = (titulo, L, txt) => `<section class="rs-cont-bloco"><h2>${titulo} <span class="aba-contagem">${L.length}</span></h2>${L.length
-    ? `<div class="grade-auto grade-midia">${L.map(c => cartaoJogo(c.id, c.nome, nota(c), "", meta(c), null)).join("")}</div>`
+  const nota = (c) => { const n = c.pos + c.neg; return n ? `<span class="cartao-midia-nota">${ico("thumb-up")} ${pct(c.pos / n)}</span>` : ""; };
+  const bloco = (titulo, L, txt) => `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>${titulo} <span class="aba-contagem">${L.length}</span></h2></div>${L.length
+    ? `<div class="grade-auto grade-midia rc-capas">${L.map((c) => cartaoJogo(c.id, c.nome, nota(c), "", meta(c), null)).join("")}</div>`
     : `<p class="texto-2">${txt}</p>`}</section>`;
-  painel.innerHTML = `<p class="pequeno texto-2">${NF.format(C.series)} ${C.series === 1 ? "série" : "séries"} encontradas entre os seus jogos. Só entram jogos que estão na Steam.</p>`
+  painel.innerHTML = `<p class="pequeno texto-2">${NF.format(C.series)} ${C.series === 1 ? "série encontrada" : "séries encontradas"} entre os seus jogos. Só entram jogos que estão na Steam.</p>`
     + bloco("Já lançados", C.lancados, "Nada pendente nas séries dos seus jogos.")
     + bloco("Anunciados", C.anunciados, "Nenhum jogo anunciado nessas séries.");
+}
+
+// ------------------------------------------------------------ abas internas do perfil e das recomendações
+function ligarAbas(lista) {
+  const abas = $$('[role="tab"]', lista);
+  for (const a of abas) a.addEventListener("click", () => {
+    for (const b of abas) {
+      const sel = b === a;
+      b.setAttribute("aria-selected", sel ? "true" : "false");
+      b.tabIndex = sel ? 0 : -1;
+      document.getElementById(b.getAttribute("aria-controls")).hidden = !sel;
+    }
+  });
 }
 
 // ------------------------------------------------------------ ligações
 function ligar() {
   rotear();
   window.addEventListener("hashchange", rotear);
+  $$('[role="tablist"]').forEach(ligarAbas);
 
   $("#botao-carregar").addEventListener("click", () => carregarPerfil());
-  $("#campo-perfil").addEventListener("keydown", e => { if (e.key === "Enter") carregarPerfil(); });
+  $("#campo-perfil").addEventListener("keydown", (e) => { if (e.key === "Enter") carregarPerfil(); });
   $("#botao-atualizar").addEventListener("click", () => carregarPerfil(true));
+  $("#botao-trocar").addEventListener("click", () => { $("#sem-perfil").hidden = false; $("#campo-perfil").focus(); $("#campo-perfil").select(); });
 
   // Filtros
-  $$('input[name="pop"]').forEach(r => { r.checked = r.value === cfg.pop; r.addEventListener("change", () => { cfg.pop = r.value; salvarCfg(); renderRecs(); }); });
+  $$('input[name="pop"]').forEach((r) => { r.checked = r.value === cfg.pop; r.addEventListener("change", () => { cfg.pop = r.value; salvarCfg(); renderRecs(); }); });
   const fp = $("#filtro-positivas"), fm = $("#filtro-minimo");
   fp.value = String(cfg.positivas); fm.value = String(cfg.minimo);
   fp.addEventListener("change", () => { cfg.positivas = Number(fp.value); salvarCfg(); renderRecs(); });
@@ -769,7 +654,7 @@ function ligar() {
 
   // Configurações do projeto
   for (const nome of ["qtd", "analise"]) {
-    $$(`input[name="${nome}"]`).forEach(r => {
+    $$(`input[name="${nome}"]`).forEach((r) => {
       r.checked = Number(r.value) === cfg[nome];
       r.addEventListener("change", () => { cfg[nome] = Number(r.value); salvarCfg(); if (nome === "analise") E.cand = null; renderRecs(); });
     });
@@ -778,7 +663,7 @@ function ligar() {
   $("#botao-familia").addEventListener("click", async () => {
     fecharConfig();
     if (!E.steamid) { mostrarErro($("#erro-perfil"), "Carregue o perfil primeiro", "Os jogos do Steam Family ficam guardados junto com o perfil."); location.hash = "#perfil"; return; }
-    try { const d = await api(`/api/familia?steamid=${E.steamid}`); $("#campo-familia").value = d.ids.map(i => `https://store.steampowered.com/app/${i}/`).join("\n"); } catch { /* segue vazio */ }
+    try { const d = await api(`/api/familia?steamid=${E.steamid}`); $("#campo-familia").value = d.ids.map((i) => `https://store.steampowered.com/app/${i}/`).join("\n"); } catch { /* segue vazio */ }
     OpenDesign.abrirDialogo("dlg-familia");
   });
   $("#salvar-familia").addEventListener("click", async () => {
@@ -796,12 +681,16 @@ function ligar() {
   $("#botao-esquecer").addEventListener("click", () => {
     cfg.ultimo = ""; salvarCfg();
     $("#campo-perfil").value = "";
+    fecharConfig();
+    OpenDesign.toast({ texto: "Pronto: o perfil não vai mais ser carregado sozinho." });
   });
+
+  /* números da explicação, tirados do gosto.js para a página e o código não divergirem */
+  $$("[data-const]").forEach((el) => { el.textContent = NF.format(Math.round({ minimo: PESO_MINIMO, bonus: BONUS_MAX, ausente: PESO_AUSENTE, generica: PESO_GENERICA }[el.dataset.const] * 100)); });
 
   $("#campo-perfil").value = cfg.ultimo || "";
   renderRecs();
-  verificarChave().then(tem => { if (tem && cfg.ultimo) carregarPerfil(); });
+  verificarChave().then((tem) => { if (tem && cfg.ultimo) carregarPerfil(); });
 }
 
 ligar();
-})();

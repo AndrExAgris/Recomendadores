@@ -19,8 +19,9 @@ Só duas mídias precisam de chave. As chaves são gratuitas.
 | `TMDB_API_KEY` | Filmes | Crie uma conta em [themoviedb.org](https://www.themoviedb.org/signup) e peça a chave em [Configurações → API](https://www.themoviedb.org/settings/api). Serve a "API Key" (32 caracteres) ou o "API Read Access Token" (o longo, que começa com `eyJ`). |
 | `STEAM_API_KEY` | Jogos | Entre na Steam e registre a chave em [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey). Em "nome de domínio", qualquer nome serve (por exemplo `localhost`). |
 | `OPEN_LIBRARY_CONTATO` | Livros (opcional) | Não é chave: é um email de contato que a Open Library recebe em cada pedido e, com ele, libera mais pedidos por segundo. Pode ficar vazio. |
+| `SKOOB_EMAIL` | Livros (opcional) | Não é chave: o email da sua conta do Skoob, só para já vir preenchido na importação. A senha é digitada na página e nunca fica no arquivo. |
 
-Animes e mangás (AniList) não precisam de chave. O login do Skoob não vai no arquivo: ele é digitado na página e fica só na memória do container (veja "Seus dados").
+Animes e mangás (AniList) não precisam de chave. A senha do Skoob não vai no arquivo: ela é digitado na página e fica só na memória do container (veja "Seus dados").
 
 ## 2. Arquivo `.env`
 
@@ -36,6 +37,7 @@ O `.env` fica assim (valores de exemplo, use os seus):
 TMDB_API_KEY=0123456789abcdef0123456789abcdef
 STEAM_API_KEY=ABCDEF0123456789ABCDEF0123456789
 OPEN_LIBRARY_CONTATO=voce@exemplo.com
+SKOOB_EMAIL=voce@exemplo.com
 ```
 
 Chave vazia só desliga a mídia que depende dela; o resto funciona. Depois de mudar o `.env`, reinicie (`make restart`).

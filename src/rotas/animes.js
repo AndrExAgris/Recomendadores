@@ -18,7 +18,7 @@ export function rotasAnimes(db) {
     gosto: (e) => e.score > 0 ? e.score / 10 : null,
     pesosPadrao: () => ({ favBonus: 1.5, mediaFixa: 6.5, minNotas: 30 }),
     porUsuarios: (t, ids, p) => animes.recomendacoesDe(t, ids, p),
-    continuacoes: (nome, p) => animes.novidades(nome, p),
+    continuacoes: (nome, p, t = 'ANIME') => animes.novidades(nome, t, p),
     filtrosExtras: [{ id: 'dub', nome: 'Dublagem', tipo: 'idioma' }],
   });
 
@@ -38,7 +38,14 @@ export function rotasAnimes(db) {
     },
     /** Corpo: { idioma, ids }. Devolve { id: true|false }. */
     'POST /api/animes/dublagem': (req, url, corpo) => { const { idioma, ids = [] } = json(corpo); return animes.dublagem(idioma, ids); },
-    'POST /api/animes/novidades': (req, url, corpo) => { const { nome } = json(corpo); return { tarefa: iniciarTarefa((p) => animes.novidades(nome, p)) }; },
+    /** Corpo: { nome, tipo: ANIME|MANGA }. Só obras e continuações do tipo pedido. */
+    'POST /api/animes/novidades': (req, url, corpo) => {
+      const { nome, tipo = 'ANIME' } = json(corpo);
+      if (!['ANIME', 'MANGA'].includes(tipo)) throw Object.assign(new Error('Tipo deve ser ANIME ou MANGA.'), { status: 400 });
+      return { tarefa: iniciarTarefa((p) => animes.novidades(nome, tipo, p)) };
+    },
+    /** Staff e estúdios favoritos que valem para o tipo (ANIME ou MANGA). */
+    'GET /api/animes/favoritos-tipo': (req, url) => animes.staffFavoritos(url.searchParams.get('nome') || '', url.searchParams.get('tipo') || 'ANIME'),
     'GET /api/animes/dublapedia': () => ({ banco: lerBanco(db), atualizando }),
     'POST /api/animes/dublapedia/atualizar': () => {
       if (atualizando) return { tarefa: atualizando };

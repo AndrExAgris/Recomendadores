@@ -1,0 +1,50 @@
+/* Animes e mangás: só o que é desta página. O resto vem de ../comum/comum.css. */
+.ral-vista[hidden] { display: none; }
+
+/* Atalhos do perfil e do início */
+.ral-atalhos { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
+.ral-atalho > .icone { width: 24px; height: 24px; color: var(--secundaria-texto); margin-bottom: var(--e-3); }
+a.ral-atalho { color: var(--texto); text-decoration: none; }
+a.ral-atalho:hover > .icone { color: var(--primaria-texto); }
+.ral-atalho h2 { font-size: var(--tamanho-ui-subtitulo); }
+.ral-atalho p { margin-top: var(--e-1); color: var(--texto-2); }
+.ral-trocar { max-width: var(--largura-leitura); display: grid; gap: var(--e-2); }
+
+/* Lista de recomendações em duas colunas em telas largas: os cartões dos animes são curtos */
+.ral-obras { grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr)); align-items: start; }
+.ral-obra.rc-obra { grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--e-4); }
+.ral-obra .rc-obra-corpo { gap: var(--e-2); }
+.ral-obra h3 { font-size: var(--tamanho-ui-subtitulo); line-height: 22px; }
+.ral-obra-meta { color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); line-height: 16px; }
+.ral-motivo { color: var(--texto-2); line-height: 1.4; }
+.ral-motivo b { color: var(--texto); font-weight: 600; }
+.ral-de-fav { display: inline-flex; align-items: center; gap: 4px; color: var(--secundaria-texto); font-size: var(--tamanho-ui-pequeno); }
+.ral-de-fav .icone { width: 14px; height: 14px; }
+@media (max-width: 36rem) { .ral-obra.rc-obra { grid-template-columns: 5rem minmax(0, 1fr); } }
+
+/* Filtros */
+.rc-filtros .ral-grupo-titulo, .rc-filtros .ral-grupo > h3 { font-size: var(--tamanho-ui); font-weight: 600; }
+.rc-filtros .segmentado { display: flex; }
+.rc-filtros .segmentado > label { flex: 1; min-width: 0; }
+.rc-filtros .segmentado > label > span { padding: 0 var(--e-1); font-size: var(--tamanho-ui-pequeno); white-space: normal; text-align: center; line-height: 1.2; }
+.rc-filtros .selecao, .rc-filtros .entrada { width: 100%; }
+.rc-filtros .ajuda { display: block; }
+.ral-chave { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e-3); padding-block: var(--e-1); cursor: pointer; }
+.ral-chave > span { display: grid; gap: 2px; }
+.ral-chave .ajuda { margin: 0; }
+.ral-faixa { display: grid; gap: var(--e-2); }
+.ral-faixa-topo { display: flex; justify-content: space-between; gap: var(--e-2); font-size: var(--tamanho-ui-pequeno); color: var(--texto-2); }
+.ral-faixa output { font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
+.ral-faixa input { width: 100%; }
+
+/* Novidades */
+.ral-controles-novidades { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3) var(--e-6); margin-top: var(--e-4); }
+.ral-controles-novidades .ral-chave { padding: 0; align-items: center; }
+#novidades > .secao { padding: 0; border: 0; }
+
+/* Dublagem e dados */
+.rc-ajustes .linha-config:disabled { opacity: 0.6; cursor: progress; }
+.ral-faltam { margin-top: var(--e-3); padding: var(--e-3) var(--e-4); }
+.ral-faltam summary { cursor: pointer; font-weight: 500; }
+.ral-faltam ul { margin-top: var(--e-3); padding-left: var(--e-5); max-height: 22rem; overflow: auto; columns: 2 16rem; }
+.ral-faltam li { break-inside: avoid; margin-bottom: var(--e-1); font-size: var(--tamanho-ui-pequeno); }
