@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { lerExportacao } from '../src/adaptadores/filmes/index.js';
 import { montarHistorico, montarPerfil, pontuar, conteudo, aplicarAjustes, montarLista, explicar, mesmaEquipe, MODOS } from '../src/adaptadores/filmes/motor.js';
-import { Ajustes } from '../src/adaptadores/filmes/ajustes.js';
+import { Ajustes } from '../src/util/ajustes.js';
 import { Relacoes } from '../src/adaptadores/filmes/movielens.js';
 
 /** Monta um .zip mínimo (deflate) para o teste do leitor. */

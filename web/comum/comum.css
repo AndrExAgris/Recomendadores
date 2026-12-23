@@ -303,3 +303,11 @@ a.rc-midia:hover .rc-abrir .icone { transform: translateX(2px); }
 /* Ícones da página na cor de destaque (a secundária fica para "acima da sua média" e etiquetas de apoio). */
 .metrica-rotulo .icone, .rc-grafico-cabeca .icone, .rc-sobretitulo, .rc-cabecalho .rc-sobretitulo, .rc-explica > .icone, .rc-motivos li > .icone,
 .rc-midia li .icone, .vazio > .icone, .rc-anexo .rc-grafico-cabeca .icone { color: var(--primaria-texto); }
+
+/* ---------- botão Ajustar e modos da lista (filmes e jogos) ---------- */
+.rc-modo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); }
+.rc-ajuste-dialogo { width: min(560px, calc(100vw - 2 * var(--e-4))); }
+#dlg-ajuste-corpo { display: grid; gap: var(--e-3); }
+.rc-ajuste-motivos { display: grid; gap: var(--e-3); max-height: min(52vh, 460px); overflow-y: auto; }
+.rc-ajuste-motivos fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.rc-ajuste-motivos legend { padding: 0; margin-bottom: var(--e-1); font: 500 14px/20px var(--font-interface); color: var(--texto); }

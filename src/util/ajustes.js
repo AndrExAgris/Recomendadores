@@ -1,25 +1,29 @@
 /**
- * Ajustes do botão de cada filme, num arquivo por perfil: dados/ajustes/filmes-<usuário>.json.
- * Separado do banco (dados do Letterboxd e cache) de propósito: sobrevive a nova importação, atualização e
+ * Ajustes do botão de cada filme ou jogo, num arquivo por perfil: dados/ajustes/<mídia>-<usuário>.json.
+ * Separado do banco (dados importados e cache) de propósito: sobrevive a nova importação, atualização e
  * reconstrução, e apagar o arquivo à mão volta ao estado sem ajustes.
  */
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const ACOES = ['mais', 'menos', 'nenhuma'];
-const ALVO = /^(filme|diretor|roteirista|ator|genero|tema|franquia|epoca|pais):[\w-]{1,20}$/;
+/** O que cada mídia aceita como alvo de um pedido. */
+export const ALVOS = {
+  filmes: /^(filme|diretor|roteirista|ator|genero|tema|franquia|epoca|pais):[\w-]{1,20}$/,
+  jogos: /^(jogo:\d{1,10}|(gameplay|estrutura|progressao|experiencia|social|tema|visual|desenvolvedor|distribuidora|franquia):[^\n]{1,100})$/,
+};
 const invalido = (m) => Object.assign(new Error(m), { status: 400 });
 
 export class Ajustes {
-  constructor(pasta) { this.dir = join(pasta, 'ajustes'); }
+  constructor(pasta, midia = 'filmes') { this.dir = join(pasta, 'ajustes'); this.midia = midia; this.alvo = ALVOS[midia]; }
 
-  arquivo(usuario) { return join(this.dir, `filmes-${encodeURIComponent(usuario).replace(/\./g, '%2E')}.json`); }
+  arquivo(usuario) { return join(this.dir, `${this.midia}-${encodeURIComponent(usuario).replace(/\./g, '%2E')}.json`); }
 
-  /** [{ alvo, nome, acao, filme: { id, t }, quando }] */
+  /** [{ alvo, nome, acao, filme: { id, t }, quando }]. filme: a obra de onde veio o pedido (um jogo, nos jogos). */
   ler(usuario) {
     try {
       const l = JSON.parse(readFileSync(this.arquivo(usuario), 'utf8')).ajustes;
-      return Array.isArray(l) ? l.filter((a) => ALVO.test(a?.alvo) && ACOES.includes(a.acao)) : [];
+      return Array.isArray(l) ? l.filter((a) => this.alvo.test(a?.alvo) && ACOES.includes(a.acao)) : [];
     } catch (e) { if (e.code !== 'ENOENT') console.warn('Arquivo de ajustes ilegível, sigo sem ajustes:', e.message); return []; }
   }
 
@@ -34,7 +38,7 @@ export class Ajustes {
   /** Um pedido por motivo: o novo substitui o anterior do mesmo motivo. */
   marcar(usuario, acao, motivos, filme) {
     if (!ACOES.includes(acao)) throw invalido('Ação desconhecida.');
-    if (!Array.isArray(motivos) || !motivos.length || motivos.some((m) => !ALVO.test(m?.alvo))) throw invalido('Escolha ao menos um motivo.');
+    if (!Array.isArray(motivos) || !motivos.length || motivos.some((m) => !this.alvo.test(m?.alvo))) throw invalido('Escolha ao menos um motivo.');
     const novos = new Set(motivos.map((m) => m.alvo)), quando = new Date().toISOString();
     return this.gravar(usuario, [...this.ler(usuario).filter((a) => !novos.has(a.alvo)),
       ...motivos.map((m) => ({ alvo: m.alvo, nome: String(m.nome || '').slice(0, 120), acao, filme: filme ? { id: +filme.id, t: String(filme.t || '').slice(0, 200) } : null, quando }))]);

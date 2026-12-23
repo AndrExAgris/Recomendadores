@@ -451,7 +451,7 @@ function renderAjuste(){
     $("#dlg-ajuste-ok").textContent = "Bloquear tudo isso"; $("#dlg-ajuste-ok").disabled = false; return;
   }
   const atual = new Map(S.ajustes.map(a => [a.alvo, a.acao]));
-  box.innerHTML = `<p>Por causa de quê? Dá para marcar mais de um.</p><div class="rf-motivos">${motivosDoFilme(c).map(([rot, L]) => `<fieldset><legend>${rot}</legend><div class="rc-fichas">${L.map(m => {
+  box.innerHTML = `<p>Por causa de quê? Dá para marcar mais de um.</p><div class="rc-ajuste-motivos">${motivosDoFilme(c).map(([rot, L]) => `<fieldset><legend>${rot}</legend><div class="rc-fichas">${L.map(m => {
     const g = m.alvo.split(":")[0], on = AJ.escolhidos.has(m.alvo), ja = atual.get(m.alvo);
     return `<button type="button" class="rc-ficha" data-alvo="${esc(m.alvo)}" data-nome="${esc(m.nome)}" aria-pressed="${on}">${on ? ico("check") : ""}${esc(nomeMotivo(g, m.nome))}${ja ? ` <small>(já em ${ACAO[ja][1]})</small>` : ""}</button>`; }).join("")}</div></fieldset>`).join("")}</div>`;
   $("#dlg-ajuste-ok").textContent = "Aplicar"; $("#dlg-ajuste-ok").disabled = !AJ.escolhidos.size;
@@ -460,9 +460,9 @@ $("#dlg-ajuste").addEventListener("click", ev => {
   const b = ev.target.closest("button"); if(!b) return;
   if(b.dataset.acao){ AJ.acao = b.dataset.acao; renderAjuste(); }
   else if(b.dataset.alvo){
-    const {alvo, nome} = b.dataset, rolagem = $(".rf-motivos").scrollTop;
+    const {alvo, nome} = b.dataset, rolagem = $(".rc-ajuste-motivos").scrollTop;
     AJ.escolhidos.has(alvo) ? AJ.escolhidos.delete(alvo) : AJ.escolhidos.set(alvo, {alvo, nome});
-    renderAjuste(); $(".rf-motivos").scrollTop = rolagem; $(`#dlg-ajuste [data-alvo="${CSS.escape(alvo)}"]`)?.focus();
+    renderAjuste(); $(".rc-ajuste-motivos").scrollTop = rolagem; $(`#dlg-ajuste [data-alvo="${CSS.escape(alvo)}"]`)?.focus();
   }
 });
 $("#dlg-ajuste-voltar").onclick = () => { if(AJ.confirmar) AJ.confirmar = false; else { AJ.acao = null; AJ.escolhidos = new Map(); } renderAjuste(); };

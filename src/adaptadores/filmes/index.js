@@ -10,7 +10,7 @@ import { tmdb, compactarRec, procurarFilme, Catalogo, temChave } from './tmdb.js
 import { GN, PESOS, montarHistorico, montarPerfil, pontuar, aplicarAjustes, mesmaEquipe, montarLista } from './motor.js';
 import { ajustarPopularidade } from '../../motor/popularidade.js';
 import { Relacoes } from './movielens.js';
-import { Ajustes } from './ajustes.js';
+import { Ajustes } from '../../util/ajustes.js';
 
 export const MIDIA = 'filmes';
 const DIAS = (n) => n * 86400;
