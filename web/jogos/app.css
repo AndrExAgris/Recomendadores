@@ -22,5 +22,5 @@
 .rc-barra-acoes .aba { white-space: nowrap; }
 @media (max-width: 720px) {
   .rc-barra-acoes { flex-wrap: wrap; }
-  .rc-barra-acoes .abas { flex: 1 1 100%; overflow-x: auto; }
+  .rc-barra-acoes .abas { flex: 1 1 100%; overflow: auto hidden; scrollbar-width: none; }
 }
