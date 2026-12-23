@@ -2,7 +2,7 @@
 export USUARIO_ID := $(shell id -u)
 export GRUPO_ID := $(shell id -g)
 
-.PHONY: help up down restart clean update logs status testes
+.PHONY: help up down restart clean update logs status testes movielens avaliar-filmes
 
 help:
 	@echo "Recomendadores: comandos disponíveis"
@@ -14,6 +14,8 @@ help:
 	@echo "  make logs     - acompanha os logs do container em tempo real"
 	@echo "  make status   - mostra se o container está rodando"
 	@echo "  make testes   - roda os testes num container com Node 24"
+	@echo "  make movielens - gera uma vez as relações entre filmes do MovieLens (baixa 240 MB, uns 3 minutos)"
+	@echo "  make avaliar-filmes USUARIO=nome - mede o recomendador de filmes com as notas de um perfil importado"
 
 .env:
 	@cp .env.example .env
@@ -44,3 +46,11 @@ status:
 
 testes:
 	docker run --rm -v "$(CURDIR)":/app:ro -w /app node:24-alpine node --test 'testes/*.test.js'
+
+# Fica em dados/movielens/relacoes.json.gz; o servidor só lê, e percebe sozinho quando o arquivo muda.
+movielens: .env
+	@mkdir -p dados
+	docker compose run --rm --build --no-deps recomendadores node src/adaptadores/filmes/movielens.js
+
+avaliar-filmes: .env
+	docker compose run --rm --no-deps -v "$(CURDIR)/ferramentas":/app/ferramentas:ro recomendadores node ferramentas/avaliar-filmes.mjs "$(USUARIO)"
