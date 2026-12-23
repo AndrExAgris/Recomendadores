@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../open-design/componentes/open-design.css">
 <script src="../open-design/componentes/open-design.js"></script>
 <link rel="stylesheet" href="../comum/comum.css">
+<link rel="stylesheet" href="app.css">
 <body>
 <a class="pular-conteudo botao" href="#principal">Ir para o conteúdo</a>
 <div class="topo-site">
@@ -28,7 +29,7 @@
       <div class="lista-config" data-od-linha-aparencia="cfg-aparencia"></div>
       <div class="config-grupo"><span class="rotulo">Recomendações</span>
         <div class="lista-config">
-          <a class="linha-config" href="#ajustes" data-fecha-config data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l8 0"/><path d="M16 6l4 0"/><path d="M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg><span class="linha-texto"><span class="linha-titulo">Ajustes do recomendador</span><span class="linha-descricao">Pesos, diversidade, descoberta, curtas e avaliação</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></a>
+          <a class="linha-config" href="#ajustes" data-fecha-config data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l8 0"/><path d="M16 6l4 0"/><path d="M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg><span class="linha-texto"><span class="linha-titulo">Ajustes do recomendador</span><span class="linha-descricao">Seus pedidos, popularidade, watchlist e MovieLens</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></a>
         </div>
       </div>
       <div class="config-grupo"><span class="rotulo">Perfil do Letterboxd</span>
@@ -75,7 +76,7 @@
             </select></div>
           <div class="campo"><label class="rotulo" for="f-avg">Nota média mínima</label>
             <select class="selecao" id="f-avg" data-f="minAvg"><option value="0">Qualquer</option><option value="6">6 ou mais</option><option value="6.5">6,5 ou mais</option><option value="7">7 ou mais</option><option value="7.5">7,5 ou mais</option><option value="8">8 ou mais</option></select>
-            <span class="ajuda">Média de TMDB, IMDb, Metacritic e da crítica no Rotten Tomatoes, de 0 a 10.</span></div>
+            <span class="ajuda">Média do TMDB e do IMDb, de 0 a 10.</span></div>
         </div></details>
 
         <details class="rc-grupo" open><summary>Gêneros <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="rc-grupo-corpo">
@@ -83,34 +84,26 @@
           <div class="rc-fichas" id="f-genres"></div>
         </div></details>
 
-        <details class="rc-grupo" open><summary>Época e idioma <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="rc-grupo-corpo">
+        <details class="rc-grupo" open><summary>Época, idioma e país <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="rc-grupo-corpo">
           <div class="rc-duas">
             <div class="campo"><label class="rotulo" for="f-de">De</label><input class="entrada" id="f-de" type="number" inputmode="numeric" data-f="yFrom" placeholder="1970" min="1890" max="2035"></div>
             <div class="campo"><label class="rotulo" for="f-ate">Até</label><input class="entrada" id="f-ate" type="number" inputmode="numeric" data-f="yTo" placeholder="2026" min="1890" max="2035"></div>
           </div>
           <div class="rc-fichas" id="f-decades"></div>
           <div class="campo"><label class="rotulo" for="f-lang">Idioma original</label><select class="selecao" data-f="lang" id="f-lang"><option value="">Qualquer</option></select></div>
+          <div class="campo"><label class="rotulo" for="f-pais">País de produção</label><select class="selecao" data-f="ctry" id="f-pais"><option value="">Qualquer</option></select></div>
         </div></details>
 
         <details class="rc-grupo"><summary>Mostrar também <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="rc-grupo-corpo">
           <label class="escolha"><input type="checkbox" data-f="showWl"><span>O que está na sua watchlist</span></label>
-          <label class="escolha"><input type="checkbox" data-f="showSeen"><span>O que você já viu</span></label>
-          <label class="escolha"><input type="checkbox" data-f="showHidden"><span>O que você marcou como "não me interessa"</span></label>
-          <label class="escolha" id="opt-unrel"><input type="checkbox" data-f="unreleased"><span>Filmes ainda não lançados</span></label>
-        </div></details>
-
-        <details class="rc-grupo" id="sec-content" open><summary>O que conta no cálculo <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="rc-grupo-corpo">
-          <label class="escolha"><input type="checkbox" data-crit="autor"><span>Autoria<span class="ajuda">Direção, roteiro, produção, trilha e fotografia contam juntas, como uma assinatura.</span></span></label>
-          <label class="escolha"><input type="checkbox" data-crit="elenco"><span>Elenco</span></label>
-          <label class="escolha"><input type="checkbox" data-crit="kw"><span>Temas</span></label>
-          <label class="escolha"><input type="checkbox" data-crit="genero"><span>Gêneros</span></label>
         </div></details>
 
         <button type="button" class="botao botao-primario rc-fechar-filtros" id="closeSide" data-fechar-filtros><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg> Ver resultados</button>
       </aside>
 
       <div class="rc-resultados">
-        <div class="rc-cabecalho"><div><p class="rc-sobretitulo"><svg data-i="wand"></svg> Por conteúdo</p><h1 id="r-title"></h1><p id="r-lead"></p></div></div>
+        <div class="rc-cabecalho"><div><h1>Recomendações</h1><p>Filmes que agradaram quem gostou dos mesmos que você, mais o que você costuma gostar em direção, elenco, temas e gêneros. O botão Ajustar de cada filme muda a lista na hora.</p></div></div>
+        <div class="rf-modo"><div class="segmentado" role="radiogroup" aria-label="Quanto arriscar"><label title="Cerca de 9 apostas seguras e 1 descoberta em cada 10"><input type="radio" name="modo" value="garantida"><span>Garantida</span></label><label title="Cerca de 7 apostas seguras e 3 descobertas em cada 10"><input type="radio" name="modo" value="normal"><span>Normal</span></label><label title="Metade apostas seguras, metade descobertas"><input type="radio" name="modo" value="arriscada"><span>Arriscada</span></label></div><span class="ajuda">Mais à direita, mais descobertas: filmes fora do que você costuma ver.</span></div>
         <div class="rc-barra-acoes">
           <span class="rc-contagem" id="r-contagem"></span>
           <button type="button" class="botao rc-so-celular" id="openSide" data-abrir-filtros><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l8 0"/><path d="M16 6l4 0"/><path d="M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg> Filtros</button>
@@ -118,7 +111,6 @@
         </div>
         <p class="rc-resumo" id="rsub"></p>
         <div id="spot"></div>
-        <div id="franquia"></div>
         <div class="rc-lista" id="r-list"></div>
         <div class="rc-mais"><button type="button" class="botao" id="more" hidden><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg> Mostrar mais 30</button></div>
       </div>
@@ -131,55 +123,52 @@
   </section>
 
   <section class="view rc-ajustes" id="v-ajustes" hidden>
-    <div class="rc-cabecalho"><div><h1>Ajustes do recomendador</h1><p>Ficam salvos neste navegador. A Aparência fica na engrenagem.</p></div></div>
-    <section class="grupo-config"><h2 class="grupo-config-titulo">Pesos</h2>
+    <div class="rc-cabecalho"><div><h1>Ajustes do recomendador</h1><p>A Aparência fica na engrenagem.</p></div></div>
+    <section class="grupo-config"><h2 class="grupo-config-titulo">Seus pedidos</h2>
+        <p class="ajuda">O que você pediu no botão Ajustar. Fica num arquivo próprio no servidor e continua valendo depois de importar de novo.</p>
+        <div class="lista-config" id="aj-lista"></div>
+        <div class="rc-ajustes-acoes"><button class="botao" type="button" id="aj-resetar" hidden><svg data-i="trash"></svg> Apagar todos os pedidos</button></div></section>
+    <section class="grupo-config"><h2 class="grupo-config-titulo">Lista</h2>
         <div class="lista-config">
-          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="aj-pop">Popularidade</span><span class="linha-descricao">Filmes famosos tendem a pontuar mais só por serem famosos. Equilibrado tira metade dessa vantagem; Menos conhecidos tira toda.</span></span><div class="segmentado" role="radiogroup" aria-labelledby="aj-pop"><label><input type="radio" name="aj-pop" value="conhecidos" data-aj="popularidade"><span>Mais conhecidos</span></label><label><input type="radio" name="aj-pop" value="equilibrado" data-aj="popularidade"><span>Equilibrado</span></label><label><input type="radio" name="aj-pop" value="menos" data-aj="popularidade"><span>Menos conhecidos</span></label></div></div>
-          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-qualidade">Qualidade pública</label><span class="linha-descricao">Quanto a nota do público puxa a previsão. 1 é o ajuste calculado pelas suas notas.</span></span><output class="linha-valor" for="aj-qualidade" id="aj-qualidade-v"></output><input class="deslizante" type="range" id="aj-qualidade" data-aj="qualidade" min="0.5" max="1.5" step="0.1"></div>
-          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-bonus">Curtidas e favoritos</label><span class="linha-descricao">Bônus para filmes que você curtiu (+1) ou pôs nos favoritos do perfil (+1,5). 1 é o padrão.</span></span><output class="linha-valor" for="aj-bonus" id="aj-bonus-v"></output><input class="deslizante" type="range" id="aj-bonus" data-aj="bonus" min="0" max="2" step="0.1"></div>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="aj-pop">Popularidade</span><span class="linha-descricao">Filmes famosos tendem a pontuar mais. Equilibrado tira metade dessa vantagem; Menos conhecidos tira toda.</span></span><div class="segmentado" role="radiogroup" aria-labelledby="aj-pop"><label><input type="radio" name="aj-pop" value="conhecidos" data-op="popularidade"><span>Mais conhecidos</span></label><label><input type="radio" name="aj-pop" value="equilibrado" data-op="popularidade"><span>Equilibrado</span></label><label><input type="radio" name="aj-pop" value="menos" data-op="popularidade"><span>Menos conhecidos</span></label></div></div>
+          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="aj-wl">Watchlist</span><span class="linha-descricao">O que fazer com os filmes que já estão na sua watchlist.</span></span><div class="segmentado" role="radiogroup" aria-labelledby="aj-wl"><label><input type="radio" name="aj-wl" value="selo" data-op="watchlist"><span>Mostrar com selo</span></label><label><input type="radio" name="aj-wl" value="excluir" data-op="watchlist"><span>Tirar da lista</span></label></div></div>
+          <label class="linha-config"><svg data-i="clock"></svg><span class="linha-texto"><span class="linha-titulo">Mostrar curtas</span><span class="linha-descricao">Filmes com menos de 40 minutos</span></span><input class="interruptor" type="checkbox" role="switch" data-op="curtas"></label>
         </div></section>
-    <section class="grupo-config"><h2 class="grupo-config-titulo">Variedade</h2>
+    <section class="grupo-config"><h2 class="grupo-config-titulo">Usuários parecidos</h2>
         <div class="lista-config">
-          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-lambda">Diversidade</label><span class="linha-descricao">Mais à esquerda, mais variedade entre diretores, elencos e temas no topo da lista.</span></span><output class="linha-valor" for="aj-lambda" id="aj-lambda-v"></output><input class="deslizante" type="range" id="aj-lambda" data-aj="lambda" min="0.4" max="1" step="0.05"></div>
-          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-exploracao">Descoberta</label><span class="linha-descricao">Quantas das 20 primeiras vêm de fora dos gêneros e temas que você costuma ver.</span></span><output class="linha-valor" for="aj-exploracao" id="aj-exploracao-v"></output><input class="deslizante" type="range" id="aj-exploracao" data-aj="exploracao" min="0" max="0.5" step="0.05"></div>
-          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><label class="linha-titulo" for="aj-obscuridade">Obscuridade</label><span class="linha-descricao">Corte de popularidade pelo número de votos: percentil dos filmes que você viu. 0 desliga.</span></span><output class="linha-valor" for="aj-obscuridade" id="aj-obscuridade-v"></output><input class="deslizante" type="range" id="aj-obscuridade" data-aj="obscuridade" min="0" max="40" step="5"></div>
-          <label class="linha-config"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/><path d="M12 7v5l3 3"/></svg><span class="linha-texto"><span class="linha-titulo">Mostrar curtas</span><span class="linha-descricao">Filmes com menos de 40 minutos</span></span><input class="interruptor" type="checkbox" role="switch" data-aj="curtas"></label>
-          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="aj-wl">Watchlist</span><span class="linha-descricao">O que fazer com os filmes que já estão na sua watchlist.</span></span><div class="segmentado" role="radiogroup" aria-labelledby="aj-wl"><label><input type="radio" name="aj-wl" value="selo" data-aj="watchlist"><span>Mostrar com selo</span></label><label><input type="radio" name="aj-wl" value="excluir" data-aj="watchlist"><span>Tirar da lista</span></label></div></div>
+          <button class="linha-config" type="button" id="aj-movielens"><svg data-i="refresh"></svg><span class="linha-texto"><span class="linha-titulo">Gerar as relações do MovieLens</span><span class="linha-descricao" id="aj-ml-estado"></span></span></button>
         </div></section>
-    <section class="grupo-config"><h2 class="grupo-config-titulo">Seu feedback</h2>
-        <div class="lista-config">
-          <div class="linha-config"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v8a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1h3a4 4 0 0 0 4 -4v-1a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1 -2 2h-7a3 3 0 0 1 -3 -3"/></svg><span class="linha-texto"><span class="linha-titulo">Respostas salvas</span><span class="linha-descricao" id="aj-fb-resumo"></span></span></div>
-          <button class="linha-config linha-config-perigo" type="button" id="aj-fb-limpar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg><span class="linha-texto"><span class="linha-titulo">Limpar o feedback salvo</span><span class="linha-descricao">Apaga "já vi", "mais assim" e "não me interessa" deste perfil</span></span></button>
-        </div></section>
-    <section class="grupo-config"><h2 class="grupo-config-titulo">Avaliação</h2>
-        <div class="lista-config">
-          <button class="linha-config" type="button" id="aj-avaliar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6"/><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10"/><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14"/><path d="M4 20h14"/></svg><span class="linha-texto"><span class="linha-titulo">Medir a qualidade das recomendações</span><span class="linha-descricao">Acertos na watchlist, filmes bons escondidos de propósito e variedade de diretores. Leva alguns segundos.</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></button>
-        </div>
-      <div id="aj-resultados"></div></section>
-    <div class="rc-ajustes-acoes"><button class="botao" type="button" id="aj-padrao"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.06 13a9 9 0 1 0 .49 -4.087"/><path d="M3 4.001v5h5"/><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg> Voltar aos valores padrão</button></div>
   </section>
 
 </main>
 <div class="rc-veu" id="scrim" data-fechar-filtros></div>
-<footer class="rc-rodape"><p>Idealização e design: André</p></footer>
+<footer class="rc-rodape"><p>Idealização e design: André</p><p>Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Information courtesy of IMDb (<a href="https://www.imdb.com" target="_blank" rel="noopener">imdb.com</a>). Used with permission. Relações entre filmes: MovieLens (GroupLens). Rotten Tomatoes pelo OMDb.</p></footer>
 
 <dialog class="dialogo" id="dlg-limpar" aria-labelledby="dlg-limpar-titulo">
   <h2 id="dlg-limpar-titulo">Apagar este perfil do servidor?</h2>
-  <p>Os filmes importados e o feedback deste perfil saem do servidor. Para voltar, é só enviar o .zip de novo.</p>
+  <p>Os filmes importados e os seus pedidos no botão Ajustar saem do servidor. Para voltar, é só enviar o .zip de novo.</p>
   <div class="grupo-acoes">
     <button class="botao botao-terciario" type="button" data-od-fechar>Cancelar</button>
     <button class="botao botao-destrutivo botao-forte" type="button" id="dlg-confirmar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l16 0"/><path d="M10 11l0 6"/><path d="M14 11l0 6"/><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12"/><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"/></svg> Limpar perfil</button>
   </div>
 </dialog>
 
-<dialog class="dialogo" id="dlg-visto" aria-labelledby="dlg-visto-titulo">
-  <h2 id="dlg-visto-titulo">Já viu este filme?</h2>
-  <p>A nota entra no seu perfil e muda as recomendações. Sem nota, o filme só sai da lista.</p>
-  <div class="campo"><label for="dlg-visto-nota">Sua nota</label>
-    <select class="selecao" id="dlg-visto-nota"><option value="">Sem nota</option><option value="5">★★★★★ 5</option><option value="4.5">★★★★½ 4,5</option><option value="4">★★★★ 4</option><option value="3.5">★★★½ 3,5</option><option value="3">★★★ 3</option><option value="2.5">★★½ 2,5</option><option value="2">★★ 2</option><option value="1.5">★½ 1,5</option><option value="1">★ 1</option><option value="0.5">½ 0,5</option></select></div>
+<dialog class="dialogo rf-ajuste" id="dlg-ajuste" aria-labelledby="dlg-ajuste-titulo">
+  <h2 id="dlg-ajuste-titulo">Ajustar recomendações</h2>
+  <div id="dlg-ajuste-corpo"></div>
+  <div class="grupo-acoes">
+    <button class="botao botao-terciario" type="button" id="dlg-ajuste-voltar" hidden>Voltar</button>
+    <button class="botao botao-terciario" type="button" data-od-fechar>Cancelar</button>
+    <button class="botao botao-primario" type="button" id="dlg-ajuste-ok" hidden>Aplicar</button>
+  </div>
+</dialog>
+
+<dialog class="dialogo" id="dlg-resetar" aria-labelledby="dlg-resetar-titulo">
+  <h2 id="dlg-resetar-titulo">Apagar todos os pedidos?</h2>
+  <p>As recomendações voltam a sair só das suas notas, curtidas e favoritos. Não dá para desfazer.</p>
   <div class="grupo-acoes">
     <button class="botao botao-terciario" type="button" data-od-fechar>Cancelar</button>
-    <button class="botao botao-primario" type="button" id="dlg-visto-ok"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg> Marcar como visto</button>
+    <button class="botao botao-destrutivo botao-forte" type="button" id="dlg-resetar-ok"><svg data-i="trash"></svg> Apagar todos</button>
   </div>
 </dialog>
 

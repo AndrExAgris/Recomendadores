@@ -1,0 +1,8 @@
+/* Filmes: só o que é desta página (prefixo rf-). O resto vem do Open Design e de ../comum/comum.css. */
+.rf-modo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-3); }
+.rf-ajuste { width: min(560px, calc(100vw - 2 * var(--e-4))); }
+#dlg-ajuste-corpo { display: grid; gap: var(--e-3); }
+.rf-motivos { display: grid; gap: var(--e-3); max-height: min(52vh, 460px); overflow-y: auto; }
+.rf-motivos fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.rf-motivos legend { padding: 0; margin-bottom: var(--e-1); font: 500 14px/20px var(--font-interface); color: var(--texto); }
+.rc-rodape p { max-width: 80ch; margin-inline: auto; }

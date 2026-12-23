@@ -4,69 +4,26 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const esc = RC.esc;
+const esc = RC.esc, ico = RC.ico;
 const nk = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "");
 const fmt1 = n => Number(n).toFixed(1).replace(".", ",");
 const fmtN = n => Number(n || 0).toLocaleString("pt-BR");
 const stars = r => r ? "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "") : "";
 const listPt = a => a.length > 1 ? a.slice(0, -1).join(", ") + " e " + a[a.length - 1] : (a[0] || "");
-const today = () => new Date().toISOString().slice(0, 10);
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const yearOf = d => +(String(d || "").slice(0, 4)) || null;
-const DAY = 864e5;
 
-const ico = RC.ico;
-function fatal(m){ const e = new Error(m); e.fatal = true; return e; }
-async function fetchT(url, ms = 15000, opt = {}){
-  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-  try{ return await fetch(url, {...opt, signal:c.signal}); } finally{ clearTimeout(t); }
-}
-async function pool(items, n, fn, onProg){
-  let i = 0, done = 0, fe = null;
-  const run = async () => {
-    while(i < items.length && !fe){
-      const k = i++;
-      try{ await fn(items[k], k); }catch(e){ if(e.fatal) fe = e; else console.warn(e); }
-      done++; if(onProg) onProg(done / items.length, done, items.length);
-    }
-  };
-  await Promise.all(Array.from({length:Math.min(n, items.length)}, run));
-  if(fe) throw fe;
-}
-const ls = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
-};
-const ss = {
-  get(k, d){ try{ const v = sessionStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ sessionStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
-  del(k){ try{ sessionStorage.removeItem(k); }catch(e){} }
-};
-
-/* Cache de dados públicos dos filmes (IndexedDB). Só acelera; se falhar, tudo funciona sem ele. */
 /* ---------- constantes e estado ---------- */
-const GEN = [[28,"Ação"],[12,"Aventura"],[16,"Animação"],[35,"Comédia"],[80,"Crime"],[99,"Documentário"],[18,"Drama"],[10751,"Família"],[14,"Fantasia"],[36,"História"],[27,"Terror"],[10402,"Música"],[9648,"Mistério"],[10749,"Romance"],[878,"Ficção científica"],[10770,"Filme para TV"],[53,"Suspense"],[10752,"Guerra"],[37,"Faroeste"]];
-const GN = Object.fromEntries(GEN);
+let GEN = [], GN = {};
 const DECADES = [[0,1959,"Até 1959"],[1960,1969,"Anos 60"],[1970,1979,"Anos 70"],[1980,1989,"Anos 80"],[1990,1999,"Anos 90"],[2000,2009,"Anos 2000"],[2010,2019,"Anos 2010"],[2020,2039,"Anos 2020"]];
 const IMG = "https://image.tmdb.org/t/p/";
-const RT_SCORE = "Q108403393", RT_AVG = "Q108403540";
 const NUMF = new Set(["yFrom","yTo","minAvg"]);
-
-function defF(){
-  return {crit:{autor:true, elenco:true, kw:true, genero:true},
-    sort:"match", q:"", minAvg:0, genres:{}, yFrom:"", yTo:"", lang:"",
-    showWl:true, showSeen:false, showHidden:false, unreleased:true};
-}
+const defF = () => ({sort:"match", q:"", minAvg:0, genres:{}, yFrom:"", yTo:"", lang:"", ctry:"", showWl:true});
 const newR = () => ({cands:null, cmap:new Map(), list:[], shown:30, spot:null});
-const S = {
-  data:null, prof:null, feat:new Map(), featTried:new Set(), map:new Map(), ext:new Map(), extBusy:new Set(), extN:0,
-  rc:new Map(), hidden:new Set(), seenMap:new Map(), wlSet:new Set(), byId:new Map(),
-  F:defF(), mode:"user", R:{user:newR(), content:newR(), geral:newR()}, etok:0, motor:null, ajustes:null, feedback:null, hist:null
-};
+const S = {data:null, prof:null, hist:null, cont:null, feat:new Map(), rt:new Map(), F:defF(), R:newR(), ajustes:[], opcoes:null, resumo:null, pedido:0};
 
 /* ---------- status ---------- */
 function busy(msg, p){
-  const st = $("#estado"); st.hidden = false;
+  $("#estado").hidden = false;
   $("#estado-erro").hidden = true; $("#estado-prog").hidden = false;
   $("#status").textContent = msg;
   const pr = $("#prog");
@@ -80,8 +37,7 @@ function fail(e){
 }
 $("#closeBusy").onclick = () => { $("#estado").hidden = true; $("#estado-erro").hidden = true; };
 
-
-/* ---------- servidor: o navegador fala só com o backend (TMDB, Wikidata e IMDb são chamados de lá) ---------- */
+/* ---------- servidor: o navegador fala só com o backend (o TMDB e as outras fontes são chamados de lá) ---------- */
 async function api(caminho, opcoes = {}){
   let r;
   try{ r = await fetch("../api/filmes/" + caminho, opcoes); }catch(e){ throw new Error("O servidor não respondeu. Confira se o container está de pé."); }
@@ -90,23 +46,23 @@ async function api(caminho, opcoes = {}){
   return j;
 }
 const postar = (caminho, corpo) => api(caminho, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(corpo)});
-/* Tarefa longa no servidor (importar, recomendar, avaliar): acompanha o progresso até terminar. */
+const doUsuario = caminho => caminho + "?usuario=" + encodeURIComponent(S.data.user);
+/* Tarefa longa no servidor (importar, recomendar): acompanha o progresso até terminar. A primeira consulta é logo. */
 async function esperarTarefa(id, aoProgredir){
-  for(;;){
-    await sleep(500);
+  for(let espera = 150;; espera = 500){
+    await sleep(espera);
     const r = await fetch("../api/tarefa?id=" + encodeURIComponent(id)).then(x => x.json());
     if(r.estado === "pronta") return r.resultado;
     if(r.estado === "erro" || r.erro) throw new Error(r.erro || "A tarefa falhou.");
     if(aoProgredir) aoProgredir(r.mensagem, r.progresso);
   }
 }
-let CONFIG = {temChave:true, ajustesPadrao:{}, grupos:{}};
-let AJUSTES_PADRAO = {};
-const USUARIO_CHAVE = "rc-filmes-usuario";
+let CONFIG = {temChave:true, opcoesPadrao:{}, movielens:{}};
+const USUARIO_CHAVE = "rc-filmes-usuario", OPCOES_CHAVE = "rc-filmes-opcoes";
 /* "Sair do perfil" grava esta marca para a página não abrir sozinha o último perfil do servidor. */
 const SAIU_CHAVE = "rc-filmes-saiu";
-function lerAjustes(){ try{ return {...AJUSTES_PADRAO, ...JSON.parse(localStorage.getItem("rc-filmes-ajustes") || "{}")}; }catch(e){ return {...AJUSTES_PADRAO}; } }
-function gravarAjustes(a){ try{ localStorage.setItem("rc-filmes-ajustes", JSON.stringify(a)); }catch(e){} }
+function lerOpcoes(){ try{ return {...CONFIG.opcoesPadrao, ...JSON.parse(localStorage.getItem(OPCOES_CHAVE) || "{}")}; }catch(e){ return {...CONFIG.opcoesPadrao}; } }
+function gravarOpcoes(){ try{ localStorage.setItem(OPCOES_CHAVE, JSON.stringify(S.opcoes)); }catch(e){} }
 
 /* ---------- importação: o .zip vai inteiro para o servidor ---------- */
 async function importFiles(files){
@@ -115,81 +71,45 @@ async function importFiles(files){
   busy("Enviando a exportação…");
   const {tarefa} = await api("importar?nome=" + encodeURIComponent(f.name), {method:"POST", body:f});
   const {usuario} = await esperarTarefa(tarefa, busy);
-  localStorage.setItem(USUARIO_CHAVE, usuario);
   await carregarPerfil(usuario);
   go("perfil");
 }
-/* Perfil guardado no servidor: histórico, feedback, detalhes dos filmes e as obras já sem duplicatas. */
+/* Perfil guardado no servidor: histórico, ajustes, detalhes dos filmes e as obras já sem duplicatas. */
 async function carregarPerfil(usuario){
   busy("Carregando o perfil…");
   const P = await api("perfil?usuario=" + encodeURIComponent(usuario));
   localStorage.setItem(USUARIO_CHAVE, usuario); localStorage.removeItem(SAIU_CHAVE);
   for(const [id, ft] of Object.entries(P.feat)) S.feat.set(+id, ft);
-  const D = P.D;
-  S.data = D;
-  S.seenMap = new Map(D.films.filter(f => f.id).map(f => [f.id, f]));
-  S.wlSet = new Set(D.wl.filter(f => f.id).map(f => f.id));
-  S.R = {user:newR(), content:newR(), geral:newR()};
-  S.ajustes = lerAjustes();
-  S.feedback = P.feedback;
-  S.hidden = new Set(S.feedback.nao);
-  S.motor = null; S.cont = null;
-  S.hist = {obras:P.obras.filter(f => S.feat.has(f.id)).map(f => ({...f, ft:S.feat.get(f.id)})), media10:P.media10};
+  S.data = P.D; S.ajustes = P.ajustes; S.R = newR(); S.cont = null;
+  S.hist = {obras:P.obras.filter(f => S.feat.has(f.id)).map(f => ({...f, ft:S.feat.get(f.id)}))};
   buildProfile();
   unbusy();
 }
-async function recarregarPerfil(){ const ab = S.R; await carregarPerfil(S.data.user); S.R = ab; }
 
-/* ---------- motor: roda no servidor ---------- */
-async function garantirMotor(keep){
-  if(!S.motor){
-    const tok = S.motorTok = (S.motorTok || 0) + 1;
-    try{
-      busy("Começando…");
-      const {tarefa} = await postar("recomendar", {usuario:S.data.user, ajustes:S.ajustes, grupos:S.F.crit});
-      const r = await esperarTarefa(tarefa, busy);
-      if(tok !== S.motorTok) return;
-      for(const [id, ft] of Object.entries(r.feat)) S.feat.set(+id, ft);
-      for(const [id, e] of Object.entries(r.ext)) S.ext.set(+id, e);
-      const exp = c => { c.exp = (c.exp || []).map(x => ({...x, txt:`${x.rot}: <b>${esc(x.nome)}</b>`})); c.seen = null; return c; };
-      S.motor = {listas:Object.fromEntries(Object.entries(r.listas).map(([k, l]) => [k, l.map(exp)])), resumo:r.resumo, segundos:r.segundos};
-    }catch(e){ fail(e); return; }
-    for(const k of Object.keys(S.motor.listas)){
-      const R = S.R[k];
-      R.cands = S.motor.listas[k];
-      R.cands.forEach((c, i) => c.ord = i);
-      R.cmap = new Map(R.cands.map(c => [c.id, c]));
-    }
-    unbusy();
-  }
-  renderLangs(); applyFilters(keep);
-}
-function refazerMotor(){ S.motor = null; skeleton(); garantirMotor(); }
-/* Notas de outros sites (TMDB, IMDb, Rotten Tomatoes, Metacritic): as do topo vêm com as recomendações; o resto, sob demanda. */
-async function loadExt(ids){
-  ids = [...new Set(ids)].filter(id => !S.ext.has(id) && !S.extBusy.has(id));
-  if(!ids.length) return;
-  ids.forEach(id => S.extBusy.add(id)); S.extN++; renderRsub();
+/* ---------- recomendações: calculadas no servidor ---------- */
+/* suave: troca a lista sem esqueleto e sem voltar ao topo (depois de um ajuste ou de mudar o modo) */
+async function recomendar(suave = false){
+  const pedido = ++S.pedido;
+  if(!suave){ skeleton(); $("#more").hidden = true; }
+  $("#r-list").setAttribute("aria-busy", "true");
   try{
-    const r = await api("notas?ids=" + ids.join(","));
-    for(const [id, e] of Object.entries(r)) S.ext.set(+id, e);
-  }catch(e){ console.warn(e); }
-  ids.forEach(id => S.extBusy.delete(id)); S.extN--;
+    const {tarefa} = await postar("recomendar", {usuario:S.data.user, opcoes:S.opcoes});
+    const r = await esperarTarefa(tarefa, (m, p) => { if(pedido === S.pedido) busy(m, p); });
+    if(pedido !== S.pedido) return;
+    for(const [id, ft] of Object.entries(r.feat)) S.feat.set(+id, ft);
+    r.lista.forEach((c, i) => c.ord = i);
+    S.ajustes = r.ajustes;
+    S.resumo = {...r.resumo, segundos:r.segundos};
+    const antes = S.R;
+    S.R = {...newR(), cands:r.lista, cmap:new Map(r.lista.map(c => [c.id, c])), shown:suave ? antes.shown : 30};
+    unbusy();
+    renderListas(); applyFilters(true);
+  }catch(e){ if(pedido === S.pedido){ $("#r-list").removeAttribute("aria-busy"); fail(e); } }
 }
-async function enrichVisible(){
-  const R = R0(), tok = ++S.etok;
-  const ids = R.list.slice(0, R.shown).map(c => c.id);
-  if(R.spot && !ids.includes(R.spot)) ids.unshift(R.spot);
-  const miss = ids.filter(id => !S.ext.has(id));
-  if(miss.length){ await loadExt(miss); if(tok === S.etok){ ids.forEach(refreshCard); renderRsub(); } }
-}
-async function feedback(tipo, id, ligado, valor = null){
-  const r = await postar("feedback", {usuario:S.data.user, tipo, id, ligado, valor});
-  S.feedback = r.feedback;
-  return r;
-}
+/* A lista guardada na página não vale mais: refaz agora se ela está na tela, ou na próxima visita. */
+function refazer(){ if(!S.data) return; if($("#v-recs").hidden) S.R = newR(); else recomendar(true); }
 
-/* ---------- perfil de gosto (usado pelo perfil e pelos dois recomendadores) ---------- */
+/* ---------- perfil de gosto ---------- */
 function buildProfile(){
   /* Estatísticas do perfil, sem duplicatas (Henry Sugar e a coletânea contam como uma obra). */
   const obras = S.hist.obras;
@@ -226,7 +146,7 @@ function renderUpload(){
     <div class="rc-cabecalho"><div>
       <p class="rc-sobretitulo">${ico("movie")} Letterboxd + TMDB</p>
       <h1>Recomendador de filmes</h1>
-      <p>Lê a exportação do Letterboxd e prevê a nota que você daria a filmes que ainda não viu, pelo que você costuma gostar em direção, elenco, temas e gêneros, a partir da qualidade pública de cada filme.</p></div></div>
+      <p>Lê a exportação do Letterboxd e procura filmes que você ainda não viu: o que agradou quem gostou dos mesmos filmes que você, e o que você costuma gostar em direção, elenco, temas e gêneros.</p></div></div>
     ${CONFIG.temChave ? "" : RC.aviso("aviso", "Falta a chave do TMDB", "Coloque a chave em TMDB_API_KEY, no .env do servidor, e rode make restart.", "key")}
     <div class="vazio rc-envio" id="drop">
       ${ico("file-upload")}
@@ -278,7 +198,7 @@ function renderProfile(){
   const favs = t => [...P[t].values()].filter(e => e.w >= 2).sort((a, b) => b.w - a.w || b.avg - a.avg).slice(0, 10);
   const best = t => [...P[t].values()].filter(e => e.n >= 1).sort((a, b) => b.bay - a.bay || b.n - a.n).slice(0, 10);
   const tops = rated.filter(f => S.feat.get(f.id)?.p).sort((a, b) => b.r - a.r || (b.fav - a.fav) || (b.l - a.l) || (b.d || "").localeCompare(a.d || "")).slice(0, 16);
-  const semNota = S.hist.obras.filter(f => !f.r && !f.doFeedback).sort((a, b) => (b.est ?? -1) - (a.est ?? -1));
+  const semNota = S.hist.obras.filter(f => !f.r).sort((a, b) => (b.d || "").localeCompare(a.d || ""));
   const unres = films.filter(f => !f.id);
   const obras = S.hist.obras;
   /* Filmes registrados por ano (data do diário ou do registro no Letterboxd) */
@@ -349,40 +269,35 @@ function renderProfile(){
       <div class="rc-secao-cabeca"><h2>Conferência da importação</h2></div>
       <div class="rc-conferencia">
       <details class="painel rc-detalhe"><summary>${unres.length ? `${fmtN(unres.length)} ${unres.length > 1 ? "filmes não foram encontrados no TMDB e ficaram de fora" : "filme não foi encontrado no TMDB e ficou de fora"}` : "Todos os filmes foram encontrados no TMDB"}</summary>${unres.length ? `<p class="pequeno texto-2">Sem o TMDB não há gênero, elenco nem direção: eles não entram no perfil nem nas recomendações. Costuma ser curta, série ou título que o Letterboxd escreve diferente.</p><ul>${unres.slice(0, 300).map(f => `<li>${esc(f.n)}${f.y ? ` (${f.y})` : ""}</li>`).join("")}</ul>` : ""}</details>
-      <details class="painel rc-detalhe"><summary>${semNota.length ? `${fmtN(semNota.length)} ${semNota.length > 1 ? "filmes cadastrados sem nota usam uma nota estimada" : "filme cadastrado sem nota usa uma nota estimada"}` : "Nenhum filme cadastrado sem nota"}</summary><p class="pequeno texto-2">${semNota.length ? "A nota pública do TMDB, corrigida pela diferença média entre as suas notas e as do público. Sem votos suficientes (menos de 50), o filme não pesa no seu gosto." : "Todos os filmes vistos têm nota. Os que você marcar como vistos no Letterboxd sem dar nota aparecem aqui, com a nota estimada que o recomendador usa."}</p>${semNota.length ? `<ul>${semNota.slice(0, 400).map(f => `<li>${esc(S.feat.get(f.id)?.t || f.n)}${f.y ? ` (${f.y})` : ""}: ${f.est != null ? `★ ${fmt1(f.est)} estimada` : "sem estimativa"}</li>`).join("")}</ul>` : ""}</details>
+      <details class="painel rc-detalhe"><summary>${semNota.length ? `${fmtN(semNota.length)} ${semNota.length > 1 ? "filmes cadastrados sem nota contam como neutros" : "filme cadastrado sem nota conta como neutro"}` : "Nenhum filme cadastrado sem nota"}</summary><p class="pequeno texto-2">${semNota.length ? "Valem o mesmo que a sua média: contam como vistos e mostram o que você costuma ver, sem puxar o gosto para cima nem para baixo." : "Todos os filmes vistos têm nota. Os que você marcar como vistos no Letterboxd sem dar nota aparecem aqui e contam como neutros."}</p>${semNota.length ? `<ul>${semNota.slice(0, 400).map(f => `<li>${esc(S.feat.get(f.id)?.t || f.n)}${f.y ? ` (${f.y})` : ""}</li>`).join("")}</ul>` : ""}</details>
       </div>
     </section>`;
   $("#swap").onclick = () => $("#in-file").click();
 }
 
+/* Média do TMDB e do IMDb (as duas de 0 a 10), quando têm votos suficientes. */
 function avgOf(c){
-  const e = S.ext.get(c.id) || {}, v = [];
-  if(c.vc >= 30) v.push(c.va);
-  if(e.im && e.iv >= 50) v.push(e.im);
-  if(e.mc) v.push(e.mc / 10);
-  if(e.rta) v.push(e.rta);
+  const v = [];
+  if(c.va && c.vc >= 30) v.push(c.va);
+  if(c.im && c.iv >= 50) v.push(c.im);
   return v.length ? {v:v.reduce((a, b) => a + b, 0) / v.length, n:v.length} : null;
 }
 
 /* ---------- lista e filtros ---------- */
-const R0 = () => S.R[S.mode];
 function applyFilters(keep){
-  const R = R0(); if(!R.cands) return;
-  const F = S.F, q = nk(F.q), td = today();
-  let L = R.cands.filter(c => {
-    if(S.hidden.has(c.id) && !F.showHidden) return false;
-    if(S.feedback.visto[c.id] !== undefined && !F.showSeen) return false;
+  const R = S.R; if(!R.cands) return;
+  const F = S.F, q = nk(F.q);
+  const L = R.cands.filter(c => {
     if(c.wl && !F.showWl) return false;
-    if((S.mode === "user" || !F.unreleased) && (!c.d || c.d > td)) return false;
     for(const [g, v] of Object.entries(F.genres)){ const has = c.g.includes(+g); if(v === 1 && !has) return false; if(v === -1 && has) return false; }
     if(F.yFrom && (!c.y || c.y < F.yFrom)) return false;
     if(F.yTo && (!c.y || c.y > F.yTo)) return false;
     if(F.lang && c.l !== F.lang) return false;
+    if(F.ctry && !(c.ctry || []).includes(F.ctry)) return false;
     if(q && !nk(c.t).includes(q) && !nk(c.o).includes(q)) return false;
-    return true;
+    c.avg = avgOf(c);
+    return !F.minAvg || (c.avg && c.avg.v >= F.minAvg);
   });
-  L.forEach(c => c.avg = avgOf(c));
-  if(F.minAvg) L = L.filter(c => c.avg && c.avg.v >= F.minAvg);
   const by = {match:(a, b) => a.ord - b.ord, avg:(a, b) => (b.avg?.v ?? -1) - (a.avg?.v ?? -1) || a.ord - b.ord,
     new:(a, b) => (b.d || "").localeCompare(a.d || ""), old:(a, b) => (a.d || "9").localeCompare(b.d || "9")};
   L.sort(by[F.sort] || by.match);
@@ -390,89 +305,74 @@ function applyFilters(keep){
   if(!keep) R.shown = 30;
   renderResults();
 }
-function renderRsub(){
-  const R = R0(), parts = [];
-  if(R.cands && S.motor){
-    const n = R.list.length, G = S.motor.resumo;
-    const base = S.mode === "user" ? `a partir de ${fmtN(G.pos)} filmes de que você gostou e ${fmtN(G.neg)} de que não gostou; cada um precisa vir de pelo menos dois deles`
-      : `a partir de ${fmtN(G.pos)} filmes de que você gostou, ${fmtN(G.pessoas)} pessoas e ${fmtN(G.temas)} temas de maior peso`;
-    parts.push(`<span>${base[0].toUpperCase() + base.slice(1)}.</span>`);
-    parts.push(`<span>Sua nota prevista parte da qualidade pública (${fmt1(G.beta)} × nota do público, calibrado pelas suas ${fmtN(G.usados)} notas) e sobe ou desce pelo que você costuma gostar. Corte de popularidade: ${fmtN(G.corte)} votos. Calculado no servidor em ${fmt1(S.motor.segundos)} s.</span>`);
-  }
-  if(S.extN > 0) parts.push(`<span>Buscando notas do IMDb, Rotten Tomatoes e Metacritic…</span>`);
-  $("#rsub").innerHTML = parts.join("");
-  $("#r-contagem").textContent = R.cands ? `${fmtN(R.list.length)} ${R.list.length === 1 ? "filme" : "filmes"}` : "";
-}
 function rate(src, val, t){ return `<span class="rc-nota" title="${esc(t || src)}"><small>${src}</small> ${val}</span>`; }
 function ratesHTML(c){
-  const e = S.ext.get(c.id), out = [];
+  const out = [], rt = S.rt.get(c.id);
   if(c.vc) out.push(rate("TMDB", fmt1(c.va), `Média no TMDB, ${fmtN(c.vc)} votos`));
-  if(e?.im) out.push(rate("IMDb", fmt1(e.im), `Média no IMDb, ${fmtN(e.iv)} votos`));
-  if(e?.rt != null) out.push(rate("Rotten Tomatoes", e.rt + "%", "Críticas positivas no Rotten Tomatoes" + (e.rta ? `, nota média ${fmt1(e.rta)}` : "")));
-  else if(e?.rta) out.push(rate("Rotten Tomatoes", fmt1(e.rta), "Nota média da crítica no Rotten Tomatoes"));
-  if(e?.mc) out.push(rate("Metacritic", e.mc, "Metascore, de 0 a 100"));
-  if(!e && S.extBusy.has(c.id)) out.push(`<span class="rc-nota" data-esperando>carregando notas</span>`);
+  if(c.im) out.push(rate("IMDb", fmt1(c.im), `Média no IMDb, ${fmtN(c.iv)} votos`));
+  if(rt != null) out.push(rate("Rotten Tomatoes", rt + "%", "Críticas positivas no Rotten Tomatoes, pelo OMDb"));
   return out.join("");
 }
+/* Rotten Tomatoes: só dos filmes na tela, depois que a lista já apareceu. */
+async function carregarRotten(){
+  if(!CONFIG.temOmdb) return;
+  const ids = S.R.list.slice(0, S.R.shown).map(c => c.id).filter(id => !S.rt.has(id)).slice(0, 60);
+  if(!ids.length) return;
+  ids.forEach(id => S.rt.set(id, null));
+  try{
+    const r = await api("rotten?ids=" + ids.join(","));
+    for(const [id, v] of Object.entries(r)) if(v != null){ S.rt.set(+id, v); $$(`.rc-obra[data-id="${id}"] .rc-notas`).forEach(el => el.innerHTML = ratesHTML(S.R.cmap.get(+id))); }
+  }catch(e){ console.warn(e); }
+}
+/* Por que recomendei: cada motivo que o motor devolveu vira uma frase. */
+const ACAO = {mais:["thumb-up", "mais"], menos:["thumb-down", "menos"], nenhuma:["ban", "nenhuma"]};
+function nomeMotivo(tipo, nome){ return tipo === "genero" ? GN[nome] || nome : tipo === "pais" ? paisNome(nome) : tipo === "idioma" ? langName(nome) : nome; }
+function motivo(x){
+  const filmes = () => listPt(x.filmes.map(f => `<b>${esc(f.n)}</b>${f.fav ? " (favorito)" : f.l ? " (curtido)" : f.r ? ` (${stars(f.r)})` : ""}`));
+  const alvo = String(x.alvo || "").split(":")[0];
+  const txt = {
+    ajuste:() => `Você pediu <b>${ACAO[x.acao][1]}</b> ${alvo === "filme" ? "filmes como" : "de"} <b>${esc(nomeMotivo(alvo, x.nome))}</b>`,
+    vizinhos:() => `Quem gostou de ${filmes()} costuma gostar deste`,
+    apoio:() => `Recomendado no TMDB para quem gostou de ${filmes()}`,
+    caracteristica:() => `${x.rot}: <b>${esc(nomeMotivo(x.grupo, x.nome))}</b> <em>${x.vistos} filmes vistos, ${x.v > 0 ? "acima" : "abaixo"} da sua média</em>`,
+    habito:() => x.v > 0 ? "Do tipo que você mais vê: gênero, época, país e idioma" : "Foge do que você costuma ver em gênero, época, país ou idioma",
+    qualidade:() => "Bem avaliado pelo público",
+    watchlist:() => "Está na sua watchlist",
+  }[x.tipo]();
+  return `<li data-sinal="${x.v > 0 ? "mais" : "menos"}">${ico(x.icone)}<span>${txt}</span></li>`;
+}
 function card(c){
-  const ft = S.feat.get(c.id), hid = S.hidden.has(c.id), td = today();
-  const avg = c.avg || avgOf(c);
+  const ft = S.feat.get(c.id), avg = c.avg || avgOf(c);
   const gen = c.g.map(g => GN[g]).filter(Boolean).slice(0, 3);
   const dur = ft?.rt ? `${Math.floor(ft.rt / 60)}h${String(ft.rt % 60).padStart(2, "0")}` : "";
   const meta = [gen.join(", "), dur, ft?.dir?.length ? "de " + listPt(ft.dir.map(d => d[1])) : ""].filter(Boolean).join("; ");
-  const flags = [];
-  const tag = (ic, txt) => `<span class="etiqueta" data-cor="secundaria">${ico(ic)} ${esc(txt)}</span>`;
-  if(c.wl) flags.push(tag("bookmark", "Na sua watchlist"));
-  if(c.seen) flags.push(tag("eye", "Você já viu" + (c.seen.r ? " (" + stars(c.seen.r) + ")" : "")));
-  if(hid) flags.push(tag("eye-off", "Ocultado"));
-  if(c.d > td) flags.push(tag("clock", "Ainda não lançado"));
-  else if(!c.d) flags.push(tag("help-circle", "Sem data de lançamento"));
-  const linhas = [];
-  if(c.primeiroDe) linhas.push(`<li>${ico("books")}<span>Primeiro filme da franquia de <b>${esc(c.primeiroDe)}</b>, que o recomendador escolheu</span></li>`);
-  if(c.apoio){
-    const nomes = (c.deQuem || []).slice(0, 3).map(f => `<b>${esc(f.n)}</b>${f.fav ? " (favorito)" : f.l ? " (curtido)" : f.r ? ` (${stars(f.r)})` : ""}`);
-    linhas.push(`<li>${ico("movie")}<span>Parecido com ${c.apoio === 1 ? "um" : c.apoio} dos seus filmes${nomes.length ? `: ${listPt(nomes)}${c.apoio > 3 ? " e outros" : ""}` : ""}</span></li>`);
-  }
-  for(const x of c.exp || []) linhas.push(`<li data-sinal="${x.v > 0 ? "mais" : "menos"}">${ico(x.icone)}<span>${x.txt} <strong>(${x.v > 0 ? "+" : "−"}${fmt1(Math.abs(x.v))})</strong>${x.por ? ` <em>${esc(x.por)}</em>` : ""}</span></li>`);
-  linhas.push(`<li>${ico("star")}<span>Qualidade pública <b>${fmt1(c.q)}</b>${c.pen > 0.05 ? ` <strong>(−${fmt1(c.pen)})</strong>` : ""} <em>(${fmtN(c.vc)} votos no TMDB)</em></span></li>`);
-  const why = `<ul class="rc-motivos">${linhas.join("")}</ul>`;
-  if(c.faixa === "descoberta") flags.unshift(tag("compass", "Descoberta"));
-  if(c.faixa === "bolha") flags.unshift(tag("world-search", "Fora da sua bolha"));
-  return `<article class="painel rc-obra"${hid ? " data-oculto" : ""} data-id="${c.id}">
+  const tag = (ic, txt, dica = "") => `<span class="etiqueta" data-cor="secundaria"${dica ? ` title="${dica}"` : ""}>${ico(ic)} ${txt}</span>`;
+  const flags = [c.descoberta && tag("compass", "Descoberta", "Fora do que você costuma ver ou pouco conhecido, mas com motivo para combinar com você"), c.wl && tag("bookmark", "Na sua watchlist")].filter(Boolean);
+  const ajustado = S.ajustes.some(a => a.alvo === "filme:" + c.id || a.filme?.id === c.id);
+  return `<article class="painel rc-obra" data-id="${c.id}">
     <a class="rc-capa" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${c.p ? `<img src="${IMG}w185${c.p}" alt="" loading="lazy">` : `<span>${esc(c.t)}</span>`}</a>
     <div class="rc-obra-corpo">
       <div class="rc-obra-topo">
         <div><h3>${esc(c.t)}${c.y ? `<span class="rc-ano">${c.y}</span>` : ""}</h3>
           ${c.o && nk(c.o) !== nk(c.t) ? `<p class="rc-original">${esc(c.o)}</p>` : ""}</div>
-        <div class="rc-pontos"><span title="Nota que o recomendador prevê para você, de 0 a 5">${(() => { const p = clamp((S.mode === "user" ? c.b - c.pen + S.ajustes.alfa * c.cfz * 0.5 : c.pred) / 2, 0.5, 5); return `<b${p > S.prof.mean ? " data-acima" : ""}>★ ${fmt1(p)}</b>`; })()}prevista</span>${avg ? `<span title="Média de ${avg.n} ${avg.n === 1 ? "fonte" : "fontes"}, de 0 a 10"><strong>${fmt1(avg.v)}</strong>nota média</span>` : ""}</div>
+        <div class="rc-pontos"><span title="Quanto combina com você, em relação à melhor sugestão da lista (100)"><b>${c.compat}</b>compatibilidade</span>${avg ? `<span title="Média de ${avg.n === 1 ? "1 fonte" : "TMDB e IMDb"}, de 0 a 10"><strong>${fmt1(avg.v)}</strong>nota média</span>` : ""}</div>
       </div>
       ${meta ? `<p class="rc-obra-meta">${esc(meta)}</p>` : ""}
       <div class="rc-notas">${ratesHTML(c)}</div>
       ${flags.length ? `<div class="rc-etiquetas">${flags.join("")}</div>` : ""}
-      ${why}
+      ${c.exp.length ? `<ul class="rc-motivos" aria-label="Por que recomendei">${c.exp.map(motivo).join("")}</ul>` : ""}
       ${ft?.ov ? `<details class="rc-sinopse"><summary>Sinopse${ft.cast.length ? " e elenco" : ""}</summary><p>${esc(ft.ov)}</p>${ft.cast.length ? `<p class="pequeno">Com ${esc(listPt(ft.cast.slice(0, 4).map(p => p[1])))}.</p>` : ""}</details>` : ""}
       <div class="rc-acoes">
         <a class="botao" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener">${ico("external-link")} Abrir no Letterboxd</a>
-        <button type="button" class="botao botao-terciario" data-fb="visto" data-id="${c.id}">${ico("eye")} Já vi</button>
-        <button type="button" class="botao botao-terciario" data-fb="mais" data-id="${c.id}" aria-pressed="${S.feedback.mais.includes(c.id)}">${ico("thumb-up")} Mais assim</button>
-        <button type="button" class="botao botao-terciario" data-fb="nao" data-id="${c.id}">${ico(hid ? "eye" : "thumb-down")} ${hid ? "Mostrar de novo" : "Não me interessa"}</button>
+        <button type="button" class="botao botao-terciario" data-ajustar="${c.id}" aria-haspopup="dialog" aria-pressed="${ajustado}">${ico("adjustments-horizontal")} Ajustar</button>
       </div>
     </div></article>`;
 }
-function refreshCard(id){
-  const c = R0().cmap.get(id); if(!c) return;
-  c.avg = avgOf(c);
-  $$(`.rc-obra[data-id="${id}"]`).forEach(el => {
-    const open = el.querySelector("details")?.open;
-    el.outerHTML = card(c);
-    if(open) $$(`.rc-obra[data-id="${id}"] details`).forEach(x => x.open = true);
-  });
-}
 function renderSpot(){
-  const R = R0(), c = R.spot ? R.cmap.get(R.spot) : null;
+  const R = S.R, c = R.spot ? R.cmap.get(R.spot) : null;
   $("#spot").innerHTML = c ? `<div class="rc-sorteio"><div class="rc-sorteio-topo"><h2>${ico("dice-5")} Sorteado entre as melhores sugestões</h2><div class="linha"><button type="button" class="botao" data-act="again">${ico("dice-5")} Sortear outro</button><button type="button" class="botao botao-terciario" data-act="closespot">Fechar sorteio</button></div></div>${card(c)}</div>` : "";
 }
-function renderFranquia(){ $("#franquia").innerHTML = ""; }   // virou a aba Continuações
+
 /* ---------- continuações (coleções do TMDB) ---------- */
 async function renderContinuacoes(){
   const box = $("#cont-corpo");
@@ -483,7 +383,6 @@ async function renderContinuacoes(){
     try{
       const {tarefa} = await postar("continuacoes", {usuario:S.data.user});
       S.cont = await esperarTarefa(tarefa, busy);
-      for(const [id, e] of Object.entries(S.cont.ext || {})) S.ext.set(+id, e);
       unbusy();
     }catch(e){ fail(e); box.innerHTML = ""; return; }
     finally{ S.contBusy = false; }
@@ -498,59 +397,122 @@ async function renderContinuacoes(){
 }
 const fmtDia = d => new Date(d + "T12:00:00").toLocaleDateString("pt-BR", {day:"numeric", month:"short", year:"numeric"});
 function renderResults(){
-  const R = R0(), L = R.list, box = $("#r-list");
+  const R = S.R, L = R.list, box = $("#r-list"), r = S.resumo;
   box.removeAttribute("aria-busy");
-  renderRsub(); renderSpot(); renderFranquia();
+  $("#r-contagem").textContent = `${fmtN(L.length)} ${L.length === 1 ? "filme" : "filmes"}`;
+  $("#rsub").innerHTML = r ? `<span>${fmtN(r.candidatos)} candidatos comparados com os seus ${fmtN(r.vistos)} filmes, em ${fmt1(r.segundos)} s.</span>${r.movielens ? "" : `<span>Sem o arquivo do MovieLens: as recomendações melhoram bastante com ele. Gere nas configurações, em Ajustes do recomendador.</span>`}` : "";
+  renderSpot();
   const vazio = (ic, a, b) => `<div class="vazio">${ico(ic)}<strong>${a}</strong><span class="pequeno">${b}</span></div>`;
-  if(!R.cands.length) box.innerHTML = vazio("star", "Nenhuma recomendação ainda", "As recomendações saem das suas notas, curtidas e favoritos. Confira se a exportação tem o ratings.csv e envie de novo.");
-  else if(!L.length) box.innerHTML = `<div class="vazio">${ico("filter-off")}<strong>Nada passou pelos filtros</strong><span class="pequeno">Afrouxe os gêneros, a época ou a nota média mínima.</span><button type="button" class="botao botao-primario" data-act="reset">${ico("filter-off")} Limpar filtros</button></div>`;
-  else box.innerHTML = L.slice(0, R.shown).map(c => card(c)).join("");
+  if(!R.cands.length) box.innerHTML = vazio("star", "Nenhuma recomendação ainda", "As recomendações saem das suas notas, curtidas e favoritos. Confira se a exportação tem o ratings.csv, ou se algum ajuste está bloqueando tudo.");
+  else if(!L.length) box.innerHTML = `<div class="vazio">${ico("filter-off")}<strong>Nada passou pelos filtros</strong><span class="pequeno">Afrouxe os gêneros, a época, o país ou a nota média mínima.</span><button type="button" class="botao botao-primario" data-act="reset">${ico("filter-off")} Limpar filtros</button></div>`;
+  else box.innerHTML = L.slice(0, R.shown).map(card).join("");
   $("#more").hidden = L.length <= R.shown;
-  enrichVisible();
+  carregarRotten();
 }
 function skeleton(){
   const one = `<div class="painel rc-esqueleto" aria-hidden="true"><span class="esqueleto esqueleto-capa"></span><div class="pilha"><span class="esqueleto esqueleto-texto" style="width:55%"></span><span class="esqueleto esqueleto-texto" style="width:35%"></span><span class="esqueleto esqueleto-texto" style="width:80%"></span><span class="esqueleto esqueleto-texto" style="width:65%"></span></div></div>`;
-  const box = $("#r-list"); box.setAttribute("aria-busy", "true"); box.innerHTML = one.repeat(3);
+  $("#r-list").innerHTML = one.repeat(3); $("#spot").innerHTML = ""; $("#rsub").textContent = ""; $("#r-contagem").textContent = "";
 }
+
+/* ---------- botão Ajustar: 1. o que eu quero; 2. o motivo, com os dados do filme ---------- */
+const PEDIDO = {
+  mais:["Mais recomendações", "Aumenta o peso do que você escolher. A lista continua variada."],
+  menos:["Menos recomendações", "Diminui o peso, sem bloquear."],
+  nenhuma:["Nenhuma recomendação", "Bloqueia de vez o que você escolher."],
+};
+const AMPLOS = new Set(["genero", "epoca", "pais"]);
+const AJ = {filme:null, acao:null, escolhidos:new Map(), confirmar:false};
+function motivosDoFilme(c){
+  const ft = S.feat.get(c.id), decada = Math.floor((ft.y || 0) / 10) * 10, l = (g, L) => (L || []).map(([id, nome]) => ({alvo:g + ":" + id, nome}));
+  return [
+    ["Este filme", [{alvo:"filme:" + c.id, nome:c.t}]],
+    ["Direção", l("diretor", ft.dir)], ["Roteiro", l("roteirista", ft.wri)], ["Elenco", l("ator", ft.cast)],
+    ["Gênero", l("genero", ft.g.filter(g => GN[g]).map(g => [g, GN[g]]))], ["Tema", l("tema", ft.kw)],
+    ["Franquia", ft.coll ? l("franquia", [ft.coll]) : []], ["Época", ft.y ? [{alvo:"epoca:" + decada, nome:"Anos " + decada}] : []],
+    ["País", l("pais", (ft.ctry || []).map(x => [x, x]))],
+  ].filter(([, L]) => L.length);
+}
+function abrirAjuste(id){
+  AJ.filme = S.R.cmap.get(id); if(!AJ.filme) return;
+  AJ.acao = null; AJ.escolhidos = new Map(); AJ.confirmar = false;
+  renderAjuste(); OpenDesign.abrirDialogo("dlg-ajuste");
+}
+function renderAjuste(){
+  const c = AJ.filme, box = $("#dlg-ajuste-corpo"), amplos = [...AJ.escolhidos.values()].filter(m => AMPLOS.has(m.alvo.split(":")[0]));
+  $("#dlg-ajuste-titulo").textContent = AJ.acao ? PEDIDO[AJ.acao][0] : "Ajustar recomendações";
+  $("#dlg-ajuste-voltar").hidden = !AJ.acao; $("#dlg-ajuste-ok").hidden = !AJ.acao;
+  if(!AJ.acao){
+    box.innerHTML = `<p>O que você quer a partir de <b>${esc(c.t)}</b>?</p><div class="lista-config">${Object.entries(PEDIDO).map(([k, [t, d]]) =>
+      `<button type="button" class="linha-config" data-acao="${k}">${ico(ACAO[k][0])}<span class="linha-texto"><span class="linha-titulo">${t}</span><span class="linha-descricao">${d}</span></span>${ico("chevron-right")}</button>`).join("")}</div>`;
+    return;
+  }
+  if(AJ.confirmar){
+    box.innerHTML = `<p>Isso tira da lista <b>todos</b> os filmes de ${listPt(amplos.map(m => `<b>${esc(nomeMotivo(m.alvo.split(":")[0], m.nome))}</b>`))}. Dá para desfazer nos ajustes do recomendador.</p>`;
+    $("#dlg-ajuste-ok").textContent = "Bloquear tudo isso"; $("#dlg-ajuste-ok").disabled = false; return;
+  }
+  const atual = new Map(S.ajustes.map(a => [a.alvo, a.acao]));
+  box.innerHTML = `<p>Por causa de quê? Dá para marcar mais de um.</p><div class="rf-motivos">${motivosDoFilme(c).map(([rot, L]) => `<fieldset><legend>${rot}</legend><div class="rc-fichas">${L.map(m => {
+    const g = m.alvo.split(":")[0], on = AJ.escolhidos.has(m.alvo), ja = atual.get(m.alvo);
+    return `<button type="button" class="rc-ficha" data-alvo="${esc(m.alvo)}" data-nome="${esc(m.nome)}" aria-pressed="${on}">${on ? ico("check") : ""}${esc(nomeMotivo(g, m.nome))}${ja ? ` <small>(já em ${ACAO[ja][1]})</small>` : ""}</button>`; }).join("")}</div></fieldset>`).join("")}</div>`;
+  $("#dlg-ajuste-ok").textContent = "Aplicar"; $("#dlg-ajuste-ok").disabled = !AJ.escolhidos.size;
+}
+$("#dlg-ajuste").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if(!b) return;
+  if(b.dataset.acao){ AJ.acao = b.dataset.acao; renderAjuste(); }
+  else if(b.dataset.alvo){
+    const {alvo, nome} = b.dataset, rolagem = $(".rf-motivos").scrollTop;
+    AJ.escolhidos.has(alvo) ? AJ.escolhidos.delete(alvo) : AJ.escolhidos.set(alvo, {alvo, nome});
+    renderAjuste(); $(".rf-motivos").scrollTop = rolagem; $(`#dlg-ajuste [data-alvo="${CSS.escape(alvo)}"]`)?.focus();
+  }
+});
+$("#dlg-ajuste-voltar").onclick = () => { if(AJ.confirmar) AJ.confirmar = false; else { AJ.acao = null; AJ.escolhidos = new Map(); } renderAjuste(); };
+$("#dlg-ajuste-ok").onclick = async () => {
+  const motivos = [...AJ.escolhidos.values()], amplo = motivos.some(m => AMPLOS.has(m.alvo.split(":")[0]));
+  if(AJ.acao === "nenhuma" && amplo && !AJ.confirmar){ AJ.confirmar = true; renderAjuste(); return; }
+  OpenDesign.fecharDialogo("dlg-ajuste");
+  const antes = new Map(S.ajustes.map(a => [a.alvo, a]));
+  try{
+    S.ajustes = await postar("ajustes", {usuario:S.data.user, acao:AJ.acao, motivos, filme:{id:AJ.filme.id, t:AJ.filme.t}});
+    S.cont = null; refazer();
+    OpenDesign.toast({texto:"Ajuste guardado. A lista já conta com ele.", acao:{rotulo:"Desfazer", ao:async () => {
+      try{
+        for(const m of motivos){ const a = antes.get(m.alvo); S.ajustes = a ? await postar("ajustes", {usuario:S.data.user, acao:a.acao, motivos:[{alvo:a.alvo, nome:a.nome}], filme:a.filme}) : await api(doUsuario("ajustes") + "&alvo=" + encodeURIComponent(m.alvo), {method:"DELETE"}); }
+        S.cont = null; refazer();
+      }catch(e){ fail(e); }
+    }}});
+  }catch(e){ fail(e); }
+};
+
 /* ---------- barra lateral ---------- */
 function renderGenres(){
   $("#f-genres").innerHTML = GEN.filter(([id]) => id !== 10770).map(([id, n]) => {
     const v = S.F.genres[id] || 0, est = v === 1 ? "incluir" : v === -1 ? "excluir" : "";
-    const ic = v === 1 ? `${ico("check")}` : v === -1 ? `${ico("ban")}` : "";
-    return `<button type="button" class="rc-ficha" data-g="${id}" data-estado="${est}" aria-label="${n}${v === 1 ? ", exigido" : v === -1 ? ", excluído" : ""}">${ic}${n}</button>`;
+    return `<button type="button" class="rc-ficha" data-g="${id}" data-estado="${est}" aria-label="${n}${v === 1 ? ", exigido" : v === -1 ? ", excluído" : ""}">${v === 1 ? ico("check") : v === -1 ? ico("ban") : ""}${n}</button>`;
   }).join("");
 }
 function renderDecades(){
   $("#f-decades").innerHTML = DECADES.map(([a, b, l]) => {
     const on = (a ? +S.F.yFrom === a : !S.F.yFrom) && +S.F.yTo === b;
-    return `<button type="button" class="rc-ficha" data-dec="${a}-${b}" data-estado="${on ? "incluir" : ""}" aria-pressed="${on}">${on ? `${ico("check")}` : ""}${l}</button>`;
+    return `<button type="button" class="rc-ficha" data-dec="${a}-${b}" data-estado="${on ? "incluir" : ""}" aria-pressed="${on}">${on ? ico("check") : ""}${l}</button>`;
   }).join("");
 }
-function renderLangs(){
-  const cnt = {};
-  (R0().cands || []).forEach(c => { if(c.l) cnt[c.l] = (cnt[c.l] || 0) + 1; });
-  const langs = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
-  if(S.F.lang && !cnt[S.F.lang]) langs.push([S.F.lang, 0]);
-  $("#f-lang").innerHTML = `<option value="">Qualquer</option>` + langs.map(([l, n]) => `<option value="${esc(l)}">${esc(langName(l))} (${n})</option>`).join("");
-  $("#f-lang").value = S.F.lang;
+/* idioma e país: só os que existem na lista, com a contagem */
+function renderListas(){
+  for(const [campo, id, valores, nome] of [["lang", "#f-lang", c => c.l ? [c.l] : [], langName], ["ctry", "#f-pais", c => c.ctry || [], paisNome]]){
+    const cnt = new Map(RC.contar(S.R.cands || [], valores));
+    if(S.F[campo] && !cnt.has(S.F[campo])) cnt.set(S.F[campo], 0);
+    $(id).innerHTML = `<option value="">Qualquer</option>` + [...cnt].map(([k, n]) => `<option value="${esc(k)}">${esc(nome(k))} (${n})</option>`).join("");
+    $(id).value = S.F[campo];
+  }
 }
 function syncFilters(){
   $$("#side [data-f]").forEach(el => { const v = S.F[el.dataset.f]; if(el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; });
-  $$("#side [data-crit]").forEach(el => el.checked = S.F.crit[el.dataset.crit] !== false);
-  $("#sec-content").hidden = S.mode === "user";
-  $("#opt-unrel").hidden = S.mode === "user";
+  $$('[name="modo"]').forEach(el => el.checked = el.value === S.opcoes.modo);
   renderGenres(); renderDecades();
 }
-let bt = null, ft = null;
+let ft = null;
 $("#side").addEventListener("input", ev => {
-  const el = ev.target;
-  if(el.dataset.crit){
-    S.F.crit[el.dataset.crit] = el.checked;
-    clearTimeout(bt); bt = setTimeout(refazerMotor, 300);
-    return;
-  }
-  if(!el.dataset.f) return;
-  const k = el.dataset.f;
+  const el = ev.target, k = el.dataset.f; if(!k) return;
   let v = el.type === "checkbox" ? el.checked : el.value;
   if(NUMF.has(k)) v = v === "" ? "" : +v;
   S.F[k] = v;
@@ -565,178 +527,112 @@ $("#side").addEventListener("click", ev => {
     if(v) F.genres[id] = v; else delete F.genres[id];
     renderGenres(); applyFilters();
   }else if(b.dataset.dec){
-    const [a, z] = b.dataset.dec.split("-").map(Number);
-    const on = b.dataset.estado === "incluir";
+    const [a, z] = b.dataset.dec.split("-").map(Number), on = b.dataset.estado === "incluir";
     F.yFrom = on || !a ? "" : a; F.yTo = on ? "" : z;
     $('[data-f="yFrom"]').value = F.yFrom; $('[data-f="yTo"]').value = F.yTo;
     renderDecades(); applyFilters();
   }
 });
-$("#resetF").onclick = () => {
-  const d = defF(), keepK = ["crit"];
-  keepK.forEach(k => d[k] = S.F[k]);
-  S.F = d; syncFilters(); applyFilters();
-};
-$("#more").onclick = () => { R0().shown += 30; renderResults(); };
+$("#resetF").onclick = () => { S.F = defF(); syncFilters(); applyFilters(); };
+$("#more").onclick = () => { S.R.shown += 30; renderResults(); };
+$$('[name="modo"]').forEach(el => el.onchange = () => { S.opcoes.modo = el.value; gravarOpcoes(); recomendar(true); });
 
 function surprise(){
-  const R = R0(), top = R.list.slice(0, 25).filter(c => c.id !== R.spot);
+  const R = S.R, top = R.list.slice(0, 25).filter(c => c.id !== R.spot);
   if(!top.length) return;
   R.spot = top[Math.floor(Math.random() * top.length)].id;
-  renderSpot(); enrichVisible();
+  renderSpot();
   $("#spot").scrollIntoView({block:"start", behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"});
 }
 $("#surprise").onclick = surprise;
 $("#v-recs").addEventListener("click", ev => {
   const b = ev.target.closest("button"); if(!b) return;
-  const R = R0();
-  if(b.dataset.fb){
-    const id = +b.dataset.id, fb = S.feedback;
-    if(b.dataset.fb === "visto"){ S.vistoId = id; $("#dlg-visto-nota").value = ""; OpenDesign.abrirDialogo("dlg-visto"); return; }
-    if(b.dataset.fb === "mais"){
-      const i = fb.mais.indexOf(id);
-      feedback("mais", id, i < 0).catch(fail);
-      OpenDesign.toast({texto: i >= 0 ? "Tirado das referências." : "Vai servir de referência nas próximas recomendações.", acao: {rotulo: "Recalcular agora", ao: refazerMotor}});
-      b.setAttribute("aria-pressed", String(i < 0));
-      return;
-    }
-    if(b.dataset.fb === "nao"){
-      const i = fb.nao.indexOf(id);
-      if(i >= 0){ fb.nao.splice(i, 1); S.hidden.delete(id); } else { fb.nao.push(id); S.hidden.add(id); }
-      feedback("nao", id, i < 0).catch(fail);
-      if(b.closest("#spot")) R.spot = null;
-      applyFilters(true);
-      if(i < 0) OpenDesign.toast({texto: "Não vai mais aparecer. Os temas e pessoas dele pesam um pouco menos.", acao: {rotulo: "Desfazer", ao: () => { S.hidden.delete(id); feedback("nao", id, false).then(() => applyFilters(true)).catch(fail); }}});
-      return;
-    }
-  }else if(b.dataset.act === "again") surprise();
-  else if(b.dataset.act === "closespot"){ R.spot = null; renderSpot(); }
+  if(b.dataset.ajustar) abrirAjuste(+b.dataset.ajustar);
+  else if(b.dataset.act === "again") surprise();
+  else if(b.dataset.act === "closespot"){ S.R.spot = null; renderSpot(); }
   else if(b.dataset.act === "reset") $("#resetF").click();
 });
 
-/* ---------- arquivos, tema, rotas ---------- */
+/* ---------- arquivos e rotas ---------- */
 async function takeFiles(files){ if(!files || !files.length) return; try{ await importFiles([...files]); }catch(e){ fail(e); } }
 $("#in-file").onchange = ev => { const f = [...ev.target.files]; ev.target.value = ""; takeFiles(f); };
 
-const TXT = {
-  content:["Recomendações", "Só por conteúdo. Sua nota prevista: a qualidade pública, calibrada pelas suas notas, mais o que você costuma gostar em autoria, elenco, temas e gêneros. Pessoas com poucos filmes pesam pouco. Filmes que você viu sem dar nota contam com a nota pública como estimativa."]
-};
-const MODO = {conteudo:"content"};
 function go(v){ if(location.hash === "#" + v) route(); else location.hash = "#" + v; }
 function route(){
   let v = location.hash.slice(1) || "perfil";
-  if(v === "usuarios" || v === "geral") v = "conteudo";   // abas que saíram (só por conteúdo desde 15/12/2026)
   if(!["perfil","conteudo","continuacoes","ajustes"].includes(v)) v = "perfil";
-  if(v === "continuacoes" && !S.data) v = "perfil";
-  if(MODO[v] && !S.data) v = "perfil";
+  if(!S.data && (v === "conteudo" || v === "continuacoes")) v = "perfil";
   delete document.body.dataset.filtrosAbertos;
   $("#v-perfil").hidden = v !== "perfil";
-  $("#v-recs").hidden = !MODO[v];
+  $("#v-recs").hidden = v !== "conteudo";
   $("#v-ajustes").hidden = v !== "ajustes";
   $("#v-continuacoes").hidden = v !== "continuacoes";
   $$(".topo-site .aba").forEach(a => {
     a.dataset.v === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
-    const off = !S.data && (!!MODO[a.dataset.v] || a.dataset.v === "continuacoes");
-    off ? a.setAttribute("aria-disabled", "true") : a.removeAttribute("aria-disabled");
+    !S.data && a.dataset.v !== "perfil" ? a.setAttribute("aria-disabled", "true") : a.removeAttribute("aria-disabled");
   });
   window.scrollTo(0, 0);
   if(v === "perfil"){ S.data ? renderProfile() : renderUpload(); return; }
   if(v === "ajustes"){ renderAjustes(); return; }
   if(v === "continuacoes"){ renderContinuacoes(); return; }
-  S.mode = MODO[v];
-  const R = R0();
-  $("#r-title").textContent = TXT[S.mode][0];
-  $("#r-lead").textContent = TXT[S.mode][1];
   syncFilters();
-  if(R.cands){ renderLangs(); applyFilters(true); }
-  else{ skeleton(); $("#rsub").textContent = ""; $("#spot").innerHTML = ""; $("#franquia").innerHTML = ""; $("#more").hidden = true; garantirMotor(); }
+  if(S.R.cands){ renderListas(); applyFilters(true); } else recomendar();
 }
 const fecharConfig = () => { $("#config").hidden = true; $('[data-od-alternar="config"]').setAttribute("aria-expanded", "false"); };
+function descarregar(){ localStorage.removeItem(USUARIO_CHAVE); S.data = S.prof = S.hist = S.cont = null; S.ajustes = []; S.R = newR(); S.pedido++; go("perfil"); }
 $("#cfg-import").onclick = () => { fecharConfig(); $("#in-file").click(); };
 $("#cfg-limpar").onclick = () => { fecharConfig(); OpenDesign.abrirDialogo("dlg-limpar"); };
-$("#cfg-sair").onclick = () => {
-  fecharConfig();
-  localStorage.removeItem(USUARIO_CHAVE); localStorage.setItem(SAIU_CHAVE, "1");
-  S.data = null; S.prof = null; S.motor = null; S.cont = null; S.R = {user:newR(), content:newR(), geral:newR()};
-  go("perfil");
-};
-$("#dlg-confirmar").onclick = () => {
+$("#cfg-sair").onclick = () => { fecharConfig(); localStorage.setItem(SAIU_CHAVE, "1"); descarregar(); };
+$("#dlg-confirmar").onclick = async () => {
   OpenDesign.fecharDialogo("dlg-limpar");
-  const u = S.data?.user;
-  (u ? api("perfil?usuario=" + encodeURIComponent(u), {method:"DELETE"}) : Promise.resolve()).catch(fail);
-  localStorage.removeItem(USUARIO_CHAVE);
-  S.data = null; S.prof = null; S.motor = null; S.cont = null; S.R = {user:newR(), content:newR(), geral:newR()};
-  go("perfil");
+  if(S.data) try{ await api(doUsuario("perfil"), {method:"DELETE"}); }catch(e){ fail(e); return; }
+  descarregar();
 };
-/* ---------- ajustes do recomendador ---------- */
-const FMT_AJ = {alfa: v => fmt1(v), qualidade: v => fmt1(v) + "×", bonus: v => fmt1(v) + "×", lambda: v => String(Math.round(v * 100)) + "%", exploracao: v => `${Math.round(20 * v / 3)} de 20`, obscuridade: v => v ? `percentil ${v}` : "desligado"};
+
+/* ---------- página de ajustes ---------- */
+const TIPO = {filme:"Filme", diretor:"Direção", roteirista:"Roteiro", ator:"Elenco", genero:"Gênero", tema:"Tema", franquia:"Franquia", epoca:"Época", pais:"País"};
 function renderAjustes(){
-  if(!S.ajustes) S.ajustes = lerAjustes();
-  const A = S.ajustes;
-  $$("#v-ajustes [data-aj]").forEach(el => {
-    const k = el.dataset.aj;
-    if(el.type === "checkbox") el.checked = !!A[k];
-    else if(el.type === "radio") el.checked = el.value === A[k];
-    else { el.value = A[k]; const o = $(`#aj-${k}-v`); if(o) o.textContent = FMT_AJ[k](A[k]); }
-  });
-  const fb = S.data ? (S.feedback || {visto:{}, mais:[], nao:[]}) : null;
-  $("#aj-fb-resumo").textContent = fb ? `${Object.keys(fb.visto).length} marcados como vistos, ${fb.mais.length} "mais assim", ${fb.nao.length} "não me interessa".` : "Importe um perfil para usar.";
-  $("#aj-avaliar").disabled = !S.data;
-  OpenDesign.atualizarDeslizantes($("#v-ajustes"));
-  renderAvaliacoes();
+  $$("#v-ajustes [data-op]").forEach(el => { const v = S.opcoes[el.dataset.op]; el.checked = el.type === "checkbox" ? !!v : el.value === v; });
+  const L = [...S.ajustes].reverse();
+  $("#aj-lista").innerHTML = !S.data ? `<p class="linha-config texto-2">Importe um perfil para usar os ajustes.</p>`
+    : !L.length ? `<p class="linha-config texto-2">Nenhum ajuste ainda. Use o botão Ajustar em qualquer filme recomendado.</p>`
+    : L.map(a => { const g = a.alvo.split(":")[0]; return `<div class="linha-config">${ico(ACAO[a.acao][0])}<span class="linha-texto"><span class="linha-titulo">${PEDIDO[a.acao][0]}: ${esc(nomeMotivo(g, a.nome))}</span><span class="linha-descricao">${TIPO[g]}${a.filme && g !== "filme" ? `, a partir de ${esc(a.filme.t)}` : ""}</span></span><button type="button" class="botao" data-desfazer="${esc(a.alvo)}">Desfazer</button></div>`; }).join("");
+  $("#aj-resetar").hidden = !L.length;
+  const m = CONFIG.movielens;
+  $("#aj-ml-estado").textContent = m.existe ? `${fmtN(m.filmes)} filmes, gerado em ${new Date(m.criado).toLocaleDateString("pt-BR")}. Gerar de novo baixa 240 MB e leva alguns minutos.` : "Ainda não foi gerado neste servidor. Baixa 240 MB, treina em alguns minutos e apaga os dados brutos.";
 }
-function renderAvaliacoes(){
-  const H = JSON.parse(localStorage.getItem("rc-filmes-avaliacoes") || "[]");
-  if(!H.length){ $("#aj-resultados").innerHTML = ""; return; }
-  const abas = [["content", "Recomendações"]];
-  const linhas = H.slice(0, 4).map(r => `<tr><td>${new Date(r.quando).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"})}<br><span class="pequeno texto-2">λ ${fmt1(r.ajustes.lambda)}, bônus ${fmt1(r.ajustes.bonus)}, popularidade ${esc(r.ajustes.popularidade || "")}</span></td>${abas.map(([k]) => `<td class="numero">${r[k].watchlist}/${r.watchlistTotal}</td><td class="numero">${r[k].holdoutTop50}/${r.holdoutTotal}<br><span class="pequeno texto-2">posição ${r[k].holdoutPosicaoMedia ?? "n/d"}</span></td><td class="numero">${r[k].diretores}</td>`).join("")}</tr>`).join("");
-  $("#aj-resultados").innerHTML = `<div class="tabela-envolucro rc-avaliacao"><table class="tabela"><thead><tr><th rowspan="2">Medição</th>${abas.map(([, n]) => `<th colspan="3">${n}</th>`).join("")}</tr><tr>${abas.map(() => `<th class="numero">Watchlist no top 50</th><th class="numero">Escondidos no top 50</th><th class="numero">Diretores no top 20</th>`).join("")}</tr></thead><tbody>${linhas}</tbody></table></div>
-    <p class="ajuda">Watchlist: quantos dos filmes que você quer ver aparecem entre os 50 primeiros. Escondidos: 15% dos filmes com nota 4 ou mais (ou curtidos) saem do perfil de propósito, e conta quantos o recomendador reencontra. As 4 medições mais recentes, para comparar ajustes.</p>`;
-}
-$("#v-ajustes").addEventListener("input", ev => {
-  const el = ev.target, k = el.dataset.aj; if(!k) return;
-  const A = S.ajustes;
-  A[k] = el.type === "checkbox" ? el.checked : el.type === "radio" ? el.value : +el.value;
-  const o = $(`#aj-${k}-v`); if(o) o.textContent = FMT_AJ[k](A[k]);
-  gravarAjustes(A);
-  if(S.data){ S.motor = null; S.R = {user:newR(), content:newR(), geral:newR()}; }
+$("#v-ajustes").addEventListener("change", ev => {
+  const el = ev.target, k = el.dataset.op; if(!k) return;
+  S.opcoes[k] = el.type === "checkbox" ? el.checked : el.value;
+  gravarOpcoes(); refazer();
 });
-$("#aj-padrao").onclick = () => { S.ajustes = {...AJUSTES_PADRAO}; gravarAjustes(S.ajustes); if(S.data){ S.motor = null; S.R = {user:newR(), content:newR(), geral:newR()}; } renderAjustes(); OpenDesign.toast({texto: "Ajustes de volta ao padrão."}); };
-$("#aj-fb-limpar").onclick = async () => {
-  if(!S.data) return;
-  try{ await api("feedback?usuario=" + encodeURIComponent(S.data.user), {method:"DELETE"}); }catch(e){ fail(e); return; }
-  S.feedback = {visto:{}, mais:[], nao:[]}; S.hidden = new Set();
-  await recarregarPerfil(); S.motor = null; S.R = {user:newR(), content:newR(), geral:newR()}; renderAjustes();
-  OpenDesign.toast({texto: "Feedback apagado."});
+$("#aj-lista").addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-desfazer]"); if(!b) return;
+  try{ S.ajustes = await api(doUsuario("ajustes") + "&alvo=" + encodeURIComponent(b.dataset.desfazer), {method:"DELETE"}); S.cont = null; refazer(); renderAjustes(); }catch(e){ fail(e); }
+});
+$("#aj-resetar").onclick = () => OpenDesign.abrirDialogo("dlg-resetar");
+$("#dlg-resetar-ok").onclick = async () => {
+  OpenDesign.fecharDialogo("dlg-resetar");
+  try{ S.ajustes = await api(doUsuario("ajustes"), {method:"DELETE"}); S.cont = null; refazer(); renderAjustes(); OpenDesign.toast({texto:"Todos os ajustes foram apagados."}); }catch(e){ fail(e); }
 };
-$("#aj-avaliar").onclick = async () => {
-  const b = $("#aj-avaliar"); b.disabled = true; b.setAttribute("aria-busy", "true");
+$("#aj-movielens").onclick = async () => {
+  const b = $("#aj-movielens"); b.disabled = true;
   try{
-    const {tarefa} = await postar("avaliar", {usuario:S.data.user, ajustes:S.ajustes});
-    const res = await esperarTarefa(tarefa, (m, p) => busy("Avaliação: " + m, p));
-    const hist = JSON.parse(localStorage.getItem("rc-filmes-avaliacoes") || "[]");
-    hist.unshift(res); localStorage.setItem("rc-filmes-avaliacoes", JSON.stringify(hist.slice(0, 8)));
-    unbusy(); renderAvaliacoes();
-  }
-  catch(e){ fail(e); }
-  finally{ b.disabled = false; b.removeAttribute("aria-busy"); }
-};
-$("#dlg-visto-ok").onclick = async () => {
-  const id = S.vistoId, nota = +$("#dlg-visto-nota").value || null;
-  OpenDesign.fecharDialogo("dlg-visto");
-  S.hidden.add(id); applyFilters(true);
-  try{ await feedback("visto", id, true, nota); await recarregarPerfil(); }catch(e){ fail(e); }
-  OpenDesign.toast({texto: nota ? "Nota guardada. Ela entra nas próximas recomendações." : "Tirado das recomendações.", acao: {rotulo: "Recalcular agora", ao: refazerMotor}});
+    const {tarefa} = await postar("movielens", {});
+    CONFIG.movielens = await esperarTarefa(tarefa, busy);
+    unbusy(); refazer(); renderAjustes(); OpenDesign.toast({texto:"Relações do MovieLens prontas."});
+  }catch(e){ fail(e); }
+  finally{ b.disabled = false; }
 };
 
 window.addEventListener("hashchange", route);
 (async () => {
   try{
     CONFIG = await api("config");
-    AJUSTES_PADRAO = CONFIG.ajustesPadrao;
+    GEN = CONFIG.generos; GN = Object.fromEntries(GEN); S.opcoes = lerOpcoes();
     /* sem perfil neste navegador: usa o último importado no servidor (o perfil fica lá) */
     const u = localStorage.getItem(USUARIO_CHAVE) || (localStorage.getItem(SAIU_CHAVE) ? "" : (await fetch("../api/perfis").then(r => r.json()).catch(() => ({}))).filmes?.usuario);
-    if(u) await carregarPerfil(u).catch(e => { localStorage.removeItem(USUARIO_CHAVE); unbusy(); });
+    if(u) await carregarPerfil(u).catch(() => { localStorage.removeItem(USUARIO_CHAVE); unbusy(); });
   }catch(e){ fail(e); }
   route();
 })();
