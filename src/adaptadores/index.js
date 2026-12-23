@@ -15,8 +15,8 @@ export const MIDIAS_PAGINA = Object.freeze([
     descricao: 'Lê a sua lista pública de mangás do AniList, com perfil e gosto próprios, separados dos animes.',
     recursos: ['Perfil de leitura com notas e gêneros', 'Recomendações dos usuários do AniList', 'Novidades das obras que você completou'] },
   { id: 'jogos', nome: 'Jogos', fonte: 'Steam + SteamSpy + Wikidata', icone: 'device-gamepad-2', cor: 'teal', fase: 5, chaves: ['steam'],
-    descricao: 'Lê a biblioteca pública da Steam. O gosto sai das tags dos jogos que você tem; as horas jogadas só reforçam.',
-    recursos: ['Perfil com tags, horas e conquistas', 'Jogos que combinam com as suas tags e a lista de desejos', 'Continuações das séries pelo Wikidata'] },
+    descricao: 'Lê a biblioteca pública da Steam. Compara o seu tempo e as suas conquistas com os dos outros jogadores.',
+    recursos: ['Perfil de jogador por dimensão', 'Jogos para você e pelo que você joga agora', 'Continuações das séries pelo Wikidata'] },
 ]);
 
 /** id da mídia da página → adaptador (conferido pelo contrato). */

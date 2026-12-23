@@ -1,10 +1,12 @@
 /**
- * Jogos: Steam e SteamSpy chamados pelo servidor (porte do servidor.py do recomendador-steam antigo, repositório
- * Projetos). O gosto e a pontuação continuam na página (web/jogos/app.js), como no antigo; aqui ficam as chamadas,
- * o cache (no SQLite, com as mesmas validades) e as continuações pelo Wikidata (novas, 15/12/2026).
+ * Jogos: as chamadas à Steam, à loja, ao SteamSpy e ao Wikidata, com o cache (no SQLite).
  *
- * Da Steam vêm biblioteca, conquistas, tags e avaliações; do SteamSpy, o tempo médio de jogo e os jogos por tag.
- * A chave da Steam fica só no .env do servidor (STEAM_API_KEY).
+ *   API da Steam   biblioteca, tempo total e das últimas 2 semanas, última partida, conquistas (com data e raridade)
+ *   Loja           tags, empresas, franquia, categorias, lançamento, preço, idiomas e avaliações
+ *   SteamSpy       tempo médio e mediano de cada jogo, um pedido por segundo
+ *   Wikidata       séries e continuações
+ *
+ * A API não dá a data de aquisição nem o número de sessões. A chave fica só no .env do servidor (STEAM_API_KEY).
  */
 import { chave } from '../../config.js';
 import { lerCache, gravarCache } from '../../banco.js';
@@ -12,12 +14,16 @@ import { sleep, buscarComPrazo, emParalelo } from '../../util/comum.js';
 
 const STEAM = 'https://api.steampowered.com';
 const SPY = 'https://steamspy.com/api.php';
-const LOJA_BUSCA = 'https://store.steampowered.com/api/storesearch/';
 const WIKIDATA = 'https://query.wikidata.org/sparql';
 const AGENTE = 'Recomendadores/0.1 (uso pessoal)';
 const HORA = 3600, DIA = 24 * HORA;
 const RE_ID64 = /^7656119\d{10}$/;
-const PAGINAS_SPY = 6;
+const PAGINAS_CATALOGO = 12;      // de 1.000 jogos: os mais populares da loja
+const ORDEM_POPULARES = 30;       // a ordem da loja que melhor cobre os jogos muito jogados, inclusive os gratuitos (testadas 7)
+const LOTE_CONQUISTAS = 100;      // jogos por pedido na varredura das conquistas
+const PORTUGUES = 22;             // português do Brasil, nos idiomas da loja
+/** Itens da biblioteca que não são jogos. */
+export const RUIDO = /soundtrack|\bost\b|\bdemo\b|playtest|dedicated server|\bsdk\b|artbook|wallpaper engine|public testing/i;
 
 export const erro = (status, msg) => Object.assign(new Error(msg), { status });
 
@@ -67,7 +73,7 @@ async function spy(params) {
   return dados;
 }
 
-/* ---------------------------------------------------------------- Steam Family: nome base e catálogo de versões */
+/* ---------------------------------------------------------------- nome base, para juntar edições do mesmo jogo */
 const RE_EDICAO = /\b(special|definitive|enhanced|anniversary|legendary|complete|ultimate|deluxe|royal|gold|premium|director'?s cut|game of the year|goty|remastered|remaster|remake|redux|hd|vr|legacy|classic|edition|collection|bundle|\d+(st|nd|rd|th) anniversary)\b/g;
 
 /** 'The Elder Scrolls V: Skyrim Special Edition' → 'the elder scrolls v skyrim'. */
@@ -77,15 +83,18 @@ export function nomeBase(nome) {
   return n.replace(/\s+/g, ' ').trim();
 }
 
+/** O que pedir da ficha de cada jogo. Nomes em inglês (a chave das tags), descrição na língua do contexto. */
+const CONTEXTO = { language: 'brazilian', country_code: 'BR', steam_realm: 1 };
+const FICHA = { include_tag_count: 20, include_reviews: true, include_basic_info: true, include_release: true, include_platforms: true, include_supported_languages: true, include_assets: true };
+
 const q = (b) => b?.value?.split('/').pop() || null;
 
-export class Jogos {
+export class Steam {
   constructor(db) {
     this.db = db;
-    this.indice = null; this.indiceQuando = 0;
-    this.nomesTags = null;
+    this.tags = {}; this.fichas = new Map(); this.populares = null; this.popularesEm = 0;
   }
-  cache(cat, k, seg) { return lerCache(this.db, `steam:${cat}:${k}`); }
+  cache(cat, k) { return lerCache(this.db, `steam:${cat}:${k}`); }
   guardar(cat, k, v, seg) { gravarCache(this.db, `steam:${cat}:${k}`, v, seg); }
   apagar(cat, k) { this.db.prepare('DELETE FROM cache WHERE chave = ?').run(`steam:${cat}:${k}`); }
 
@@ -99,8 +108,6 @@ export class Jogos {
     this.guardar('wd', chaveCache, linhas, 7 * DIA);
     return linhas;
   }
-
-  estado() { return { chave: chave('steam').trim().length > 0 }; }
 
   async resolver(entrada) {
     entrada = String(entrada || '').trim().replace(/\/+$/, '');
@@ -127,137 +134,74 @@ export class Jogos {
     return { nome: p.personaname || '', avatar: p.avatarfull || '', link: p.profileurl || '', publico: p.communityvisibilitystate === 3 };
   }
 
+  /** A biblioteca: [{ id, nome, min, min2 (últimas 2 semanas), ultimo (0 = a Steam não informou), icone, familia }]. */
   async jogos(sid, fresco) {
-    if (!fresco) { const c = this.cache('jogos', sid); if (c) return c; }
+    if (!fresco) { const c = this.cache('biblioteca', sid); if (c) return c; }
     const { dados } = await steam('/IPlayerService/GetOwnedGames/v1/', { steamid: sid, include_appinfo: 1, include_played_free_games: 1 });
     const r = dados?.response || {};
     if (!r.games) throw erro(403, 'A Steam não mostrou os jogos. Deixe "Detalhes de jogos" como Público em Perfil > Editar perfil > Configurações de privacidade.');
-    const jogos = r.games.map((g) => ({ id: g.appid, nome: g.name || `App ${g.appid}`, min: g.playtime_forever || 0, icone: g.img_icon_url || '', ultimo: g.rtime_last_played || 0 }));
-    jogos.push(...await this.jogosFamilia(sid, new Set(jogos.map((j) => j.id))));
+    const jogo = (g) => ({ id: g.appid, nome: g.name || `App ${g.appid}`, min: g.playtime_forever || 0, min2: g.playtime_2weeks || 0, icone: g.img_icon_url || '', ultimo: g.rtime_last_played > 365 * DIA ? g.rtime_last_played : 0 });
+    const jogos = r.games.map(jogo);
+    jogos.push(...await this.jogosFamilia(sid, new Set(jogos.map((j) => j.id)), jogo));
     const res = { jogos };
-    this.guardar('jogos', sid, res, 30 * 60);
+    this.guardar('biblioteca', sid, res, 30 * 60);
     return res;
   }
 
-  /* A biblioteca compartilhada da família só sai por uma API que exige a sessão logada. Com a chave dá para pegar
-     os jogos das últimas duas semanas (incluem os emprestados) e as conquistas de qualquer jogo. Os mais antigos
-     entram por uma lista que a pessoa preenche. */
-  lerFamilia(sid) { return this.cache('familia', String(sid).replace(/\D/g, '')) || []; }
+  /* A lista da família só sai por uma API que exige a sessão logada. Com a chave dá para pegar os jogos emprestados
+     de três jeitos: os das últimas duas semanas, os que têm conquista feita (a varredura) e os que a pessoa inclui. */
+  lerFamilia(sid) { return this.cache('familia', sid) || []; }
   salvarFamilia(sid, texto) {
-    sid = String(sid || '');
-    if (!/^\d{17}$/.test(sid)) throw erro(400, 'Carregue o perfil antes de salvar os jogos do Steam Family.');
     const ids = [];
     for (const m of String(texto || '').matchAll(/(?:app\/)?(\d{2,8})/g)) { const n = +m[1]; if (!ids.includes(n)) ids.push(n); }
     this.guardar('familia', sid, ids.slice(0, 300), 3650 * DIA);
-    this.apagar('jogos', sid);
+    this.guardar('familia-fora', sid, (this.cache('familia-fora', sid) || []).filter((i) => !ids.includes(i)), 3650 * DIA);
+    this.apagar('biblioteca', sid);
     return { ids: ids.slice(0, 300) };
   }
+  /** "Não joguei este": sai da lista e a varredura não o traz de volta. */
+  tirarDaFamilia(sid, id) {
+    this.guardar('familia', sid, this.lerFamilia(sid).filter((i) => i !== id), 3650 * DIA);
+    this.guardar('familia-fora', sid, [...new Set([...(this.cache('familia-fora', sid) || []), id])], 3650 * DIA);
+    this.apagar('biblioteca', sid);
+  }
+  /** Quando foi a última varredura e quantos jogos ela achou, ou null. */
+  varredura(sid) { const v = this.cache('varredura', sid); return v ? { quando: v.quando, achados: v.ids.length, testados: v.testados } : null; }
 
-  async jogosFamilia(sid, possuidos) {
-    const extras = new Map();
+  async jogosFamilia(sid, possuidos, jogo) {
+    const extras = new Map(), fora = new Set(this.cache('familia-fora', sid) || []);
     const { dados } = await steam('/IPlayerService/GetRecentlyPlayedGames/v1/', { steamid: sid, count: 0 });
-    for (const g of dados?.response?.games || []) {
-      if (possuidos.has(g.appid)) continue;
-      extras.set(g.appid, { id: g.appid, nome: g.name || `App ${g.appid}`, min: g.playtime_forever || 0, icone: g.img_icon_url || '', ultimo: 0, familia: true });
-    }
-    const manuais = this.lerFamilia(sid).filter((i) => !possuidos.has(i) && !extras.has(i));
-    if (manuais.length) {
-      const itens = await this.itens(manuais);
-      for (const i of manuais) extras.set(i, { id: i, nome: itens[i]?.nome || `App ${i}`, min: 0, icone: '', ultimo: 0, familia: true, manual: true });
-    }
+    for (const g of dados?.response?.games || []) if (!possuidos.has(g.appid) && !fora.has(g.appid)) extras.set(g.appid, { ...jogo(g), familia: 'recente' });
+    const incluir = (ids, como) => { for (const i of ids) if (!possuidos.has(i) && !extras.has(i) && !fora.has(i)) extras.set(i, { id: i, nome: '', min: 0, min2: 0, icone: '', ultimo: 0, familia: como }); };
+    incluir(this.lerFamilia(sid), 'manual');
+    incluir(this.cache('varredura', sid)?.ids || [], 'conquistas');
+    const semNome = [...extras.values()].filter((j) => !j.nome);
+    if (semNome.length) { const d = await this.detalhes(semNome.map((j) => j.id)); for (const j of semNome) j.nome = d.get(j.id)?.n || `App ${j.id}`; }
     return [...extras.values()];
   }
 
-  async buscarLoja(termo) {
-    const c = this.cache('loja-busca', termo);
-    if (c !== undefined) return c;
-    const { status, dados } = await baixarJson(`${LOJA_BUSCA}?${new URLSearchParams({ term: termo, l: 'english', cc: 'BR' })}`, { tentativas: 2, prazo: 15000, rotulo: 'loja busca' });
-    const itens = status === 200 ? (dados?.items || []).filter((i) => i.type === 'app').map((i) => ({ id: i.id, nome: i.name || '' })) : [];
-    if (status === 200) this.guardar('loja-busca', termo, itens, 30 * DIA);
-    return itens;
-  }
-
-  async catalogoWikidata() {
-    const c = this.cache('catalogo', 'wikidata');
-    if (c !== undefined) return c;
-    const consulta = 'SELECT ?id ?nome WHERE { ?i wdt:P1733 ?id . ?i rdfs:label ?nome . FILTER(LANG(?nome) = "en") }';
-    const { status, dados } = await baixarJson(`${WIKIDATA}?${new URLSearchParams({ query: consulta, format: 'json' })}`, { tentativas: 2, prazo: 90000, rotulo: 'wikidata catálogo' });
-    const itens = [];
-    for (const b of dados?.results?.bindings || []) { const i = b.id?.value || ''; if (/^\d+$/.test(i)) itens.push([+i, b.nome?.value || '']); }
-    if (status === 200 && itens.length) this.guardar('catalogo', 'wikidata', itens, 30 * DIA);
-    return itens;
-  }
-
-  /** Em segundo plano: as páginas do SteamSpy que faltam, uma por minuto (limite deles). */
-  async baixarPaginasSpy() {
-    for (let p = 0; p < PAGINAS_SPY; p++) {
-      if (this.cache('catalogo', 'spy-' + p) !== undefined) continue;
-      try {
-        const { status, dados } = await baixarJson(`${SPY}?${new URLSearchParams({ request: 'all', page: p })}`, { tentativas: 2, prazo: 60000, rotulo: 'steamspy all ' + p });
-        if (status === 200 && dados && typeof dados === 'object') {
-          this.guardar('catalogo', 'spy-' + p, Object.entries(dados).filter(([k]) => /^\d+$/.test(k)).map(([k, v]) => [+k, v.name || '']), 30 * DIA);
-          this.indice = null;
-        }
-      } catch (e) { console.warn('SteamSpy, página do catálogo:', e.message); }
-      await sleep(61000);
-    }
-  }
-
-  /** Índice nome base → [[appid, nome]], das listas que já estiverem guardadas. */
-  async catalogo() {
-    if (this.indice && Date.now() - this.indiceQuando < HORA * 1000) return this.indice;
-    let itens = [];
-    for (let p = 0; p < PAGINAS_SPY; p++) itens = itens.concat(this.cache('catalogo', 'spy-' + p) || []);
-    try { itens = itens.concat(await this.catalogoWikidata()); } catch { /* segue sem */ }
-    const indice = new Map();
-    for (const [appid, nome] of itens) {
-      const b = nomeBase(nome);
-      if (b.length < 4) continue;
-      const l = indice.get(b) || indice.set(b, []).get(b);
-      if (!l.some(([a]) => a === appid)) l.push([appid, nome]);
-    }
-    this.indice = indice; this.indiceQuando = Date.now();
-    return indice;
-  }
-
-  async temConquista(sid, appid) {
-    const k = `${sid}-${appid}`, c = this.cache('sondagem', k);
-    if (c !== undefined) return c;
-    const { status, dados } = await steam('/ISteamUserStats/GetPlayerAchievements/v1/', { steamid: sid, appid });
-    const lista = dados?.playerstats?.achievements || [];
-    const feitas = status === 200 ? lista.filter((a) => a.achieved).length : 0;
-    this.guardar('sondagem', k, feitas, DIA);
-    return feitas;
-  }
-
-  /** Jogos fora da biblioteca com conquistas (jogados pelo Steam Family): outras versões dos jogos que você tem. */
-  async inferidos(sid, fresco) {
-    if (!RE_ID64.test(sid)) throw erro(400, 'SteamID inválido.');
-    const c = this.cache('inferidos', sid);
-    if (c !== undefined && !fresco) return c;
-    const { dados } = await steam('/IPlayerService/GetOwnedGames/v1/', { steamid: sid, include_appinfo: 1, include_played_free_games: 1 });
-    const jogos = dados?.response?.games || [];
-    const possuidos = new Set(jogos.map((g) => g.appid));
-    const bases = new Map();
-    for (const g of jogos.slice().sort((a, b) => (b.playtime_forever || 0) - (a.playtime_forever || 0))) {
-      const b = nomeBase(g.name);
-      if (b.length >= 4 && !bases.has(b)) bases.set(b, g.appid);
-    }
-    const nomesBase = [...bases.keys()].slice(0, 300);
-    const candidatos = new Map();
-    const indice = await this.catalogo();
-    for (const b of nomesBase) for (const [appid, nome] of indice.get(b) || []) if (!possuidos.has(appid)) candidatos.set(appid, nome);
-    const topo = nomesBase.slice(0, 100);
-    const achadosLoja = [];
-    await emParalelo(topo, 6, async (b, i) => { achadosLoja[i] = await this.buscarLoja(b).catch(() => []); });
-    topo.forEach((b, i) => { for (const it of achadosLoja[i] || []) if (!possuidos.has(it.id) && nomeBase(it.nome) === b && !candidatos.has(it.id)) candidatos.set(it.id, it.nome); });
-    const lista = [...candidatos].slice(0, 120);
-    const feitas = [];
-    await emParalelo(lista, 6, async ([appid], i) => { feitas[i] = await this.temConquista(sid, appid).catch(() => 0); });
-    const achados = lista.map(([id, nome], i) => ({ id, nome, min: 0, icone: '', ultimo: 0, familia: true, inferido: true, feitas: feitas[i] })).filter((j) => j.feitas);
-    const res = { jogos: achados, testados: lista.length, bases: nomesBase.length };
-    this.guardar('inferidos', sid, res, 6 * HORA);
-    return res;
+  /**
+   * Procura conquistas feitas em jogos fora da biblioteca, 100 por pedido: os jogados pela Família Steam. Também
+   * aparecem os devolvidos e os de fim de semana grátis; jogo sem nenhuma conquista feita não tem como aparecer.
+   */
+  async varrerConquistas(sid, ids, progresso) {
+    const { dados } = await steam('/IPlayerService/GetOwnedGames/v1/', { steamid: sid, include_played_free_games: 1 });
+    const possuidos = new Set((dados?.response?.games || []).map((g) => g.appid));
+    const alvo = ids.filter((i) => !possuidos.has(i)), lotes = [], achados = new Set();
+    for (let i = 0; i < alvo.length; i += LOTE_CONQUISTAS) lotes.push(alvo.slice(i, i + LOTE_CONQUISTAS));
+    let falhas = 0;
+    await emParalelo(lotes, 8, async (lote) => {
+      const params = { steamid: sid, language: 'english', max_achievements: 1 };
+      lote.forEach((x, i) => { params[`appids[${i}]`] = x; });
+      const r = await steam('/IPlayerService/GetTopAchievementsForGames/v1/', params).catch(() => null);
+      if (r?.status !== 200) { falhas++; return; }
+      for (const g of r.dados?.response?.games || []) if (g.achievements?.length) achados.add(g.appid);
+    }, (p, d) => progresso?.(`Procurando conquistas em jogos fora da biblioteca: ${Math.min(d * LOTE_CONQUISTAS, alvo.length)} de ${alvo.length}`, p));
+    if (falhas > lotes.length / 4) throw erro(502, 'A Steam recusou parte das consultas. Tente de novo em alguns minutos.');
+    if (falhas) for (const i of this.cache('varredura', sid)?.ids || []) achados.add(i);   // incompleta: o que já se sabia fica
+    this.guardar('varredura', sid, { ids: [...achados], testados: alvo.length, quando: Date.now() }, 3650 * DIA);
+    this.apagar('biblioteca', sid);
+    return { achados: achados.size, testados: alvo.length };
   }
 
   async globais(appid) {
@@ -266,91 +210,114 @@ export class Jogos {
     const { dados } = await steam('/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/', { gameid: appid }, false);
     const res = {};
     for (const a of dados?.achievementpercentages?.achievements || []) { const p = parseFloat(a.percent); if (a.name && Number.isFinite(p)) res[a.name] = p; }
-    this.guardar('globais', appid, res, 7 * DIA);
+    this.guardar('globais', appid, res, 30 * DIA);
     return res;
   }
 
-  async conquistas(sid, appid, fresco) {
+  /** { tem, total, lista: [{ f: feita, p: % dos jogadores que têm, t: quando }] }. familia: o jogo não está na conta. */
+  async conquistas(sid, appid, fresco, familia) {
     const k = `${sid}-${appid}`;
-    if (!fresco) { const c = this.cache('conquistas', k); if (c) return c; }
+    if (!fresco) { const c = this.cache('conquistas2', k); if (c) return c; }
     const { status, dados } = await steam('/ISteamUserStats/GetPlayerAchievements/v1/', { steamid: sid, appid });
     const ps = dados?.playerstats || {}, lista = ps.achievements;
-    let res;
-    if (status !== 200 || !lista?.length) {
-      if (/not public/i.test(ps.error || '')) throw erro(403, 'As conquistas estão privadas. Deixe "Detalhes de jogos" como Público.');
-      res = { tem: false };
-    } else {
+    let res = { tem: false };
+    if (status === 200 && lista?.length) {
       const glob = await this.globais(appid);
-      res = { tem: true, total: lista.length, lista: lista.map((a) => ({ f: a.achieved || 0, p: glob[a.apiname] ?? null })) };
-    }
-    this.guardar('conquistas', k, res, 6 * HORA);
+      res = { tem: true, total: lista.length, lista: lista.map((a) => ({ f: a.achieved || 0, p: glob[a.apiname] ?? null, t: a.achieved ? a.unlocktime || 0 : 0 })) };
+    } else if (familia) {
+      // muitos jogos fora da conta respondem "perfil privado" aqui, mas a consulta da varredura traz as feitas (sem data)
+      const r = await steam('/IPlayerService/GetTopAchievementsForGames/v1/', { steamid: sid, language: 'english', max_achievements: 1000, 'appids[0]': appid });
+      const g = r.dados?.response?.games?.[0], feitas = g?.achievements || [];
+      if (feitas.length) res = { tem: true, total: g.total_achievements, lista: Array.from({ length: Math.max(g.total_achievements, feitas.length) }, (_, i) => feitas[i] ? { f: 1, p: parseFloat(feitas[i].player_percent_unlocked) || null, t: 0 } : { f: 0, p: null, t: 0 }) };
+    } else if (/not public/i.test(ps.error || '')) throw erro(403, 'As conquistas estão privadas. Deixe "Detalhes de jogos" como Público.');
+    this.guardar('conquistas2', k, res, 6 * HORA);
     return res;
   }
 
-  async spy(appid) {
-    const c = this.cache('spy', appid);
+  /** Tempo de jogo dos outros jogadores: { media, mediana }, em minutos. */
+  async tempos(appid) {
+    const c = this.cache('tempos', appid);
     if (c) return c;
-    const d = await spy({ request: 'appdetails', appid });
-    const tags = d.tags && !Array.isArray(d.tags) ? d.tags : {};
-    const res = { nome: d.name || '', pos: d.positive || 0, neg: d.negative || 0, donos: d.owners || '', media: d.average_forever || 0, mediana: d.median_forever || 0, tags };
-    this.guardar('spy', appid, res, 7 * DIA);
+    const antigo = this.cache('spy', appid);      // guardado antes de 23/12/2026
+    const d = antigo || await spy({ request: 'appdetails', appid });
+    const res = { media: d.media ?? d.average_forever ?? 0, mediana: d.mediana ?? d.median_forever ?? 0 };
+    this.guardar('tempos', appid, res, 30 * DIA);
     return res;
   }
 
-  /** Nomes das tags da loja (id → nome em inglês, igual ao SteamSpy). */
-  async lerNomesTags() {
-    if (this.nomesTags) return this.nomesTags;
-    let c = this.cache('geral', 'taglist-english');
+  /** Nomes das tags da loja (id → nome). O inglês é a chave em todo o projeto; o português é só para mostrar. */
+  async nomesTags(lingua = 'english') {
+    if (this.tags[lingua]) return this.tags[lingua];
+    let c = this.cache('geral', 'taglist-' + lingua);
     if (!c) {
-      try {
-        const { dados } = await steam('/IStoreService/GetTagList/v1/', { language: 'english' });
-        c = Object.fromEntries((dados?.response?.tags || []).filter((t) => t.tagid && t.name).map((t) => [String(t.tagid), t.name]));
-        if (Object.keys(c).length) this.guardar('geral', 'taglist-english', c, 30 * DIA);
-      } catch { c = {}; }
+      const { dados } = await steam('/IStoreService/GetTagList/v1/', { language: lingua });
+      c = Object.fromEntries((dados?.response?.tags || []).filter((t) => t.tagid && t.name).map((t) => [String(t.tagid), t.name]));
+      if (!Object.keys(c).length) throw erro(502, 'A Steam não mandou a lista de tags. Tente de novo em alguns minutos.');
+      this.guardar('geral', 'taglist-' + lingua, c, 30 * DIA);
     }
-    if (Object.keys(c).length) this.nomesTags = c;
-    return c || {};
+    return this.tags[lingua] = c;
+  }
+  /** Tag em inglês → em português. */
+  async tagsEmPortugues() {
+    const [en, pt] = await Promise.all([this.nomesTags(), this.nomesTags('brazilian')]);
+    return Object.fromEntries(Object.entries(en).map(([id, n]) => [n, pt[id] || n]));
   }
 
-  /** Tags e avaliações da loja, 50 jogos por pedido à Steam. */
-  async itens(idsEntrada) {
-    const ids = [...new Set(idsEntrada.map(Number).filter((x) => Number.isInteger(x) && x > 0))].slice(0, 500);
-    const res = {}, faltam = [];
-    for (const i of ids) { const c = this.cache('item', i); if (c !== undefined) res[i] = c; else faltam.push(i); }
-    if (!faltam.length) return res;
-    const nomes = await this.lerNomesTags();
-    for (let k = 0; k < faltam.length; k += 50) {
-      const lote = faltam.slice(k, k + 50);
-      const entrada = { ids: lote.map((appid) => ({ appid })), context: { language: 'english', country_code: 'BR', steam_realm: 1 }, data_request: { include_tag_count: 20, include_reviews: true } };
-      const { status, dados } = await steam('/IStoreBrowseService/GetItems/v1/', { input_json: JSON.stringify(entrada) });
-      if (status !== 200) continue;
-      for (const it of dados?.response?.store_items || []) {
-        const appid = it.appid || it.id;
-        if (!appid) continue;
-        const tags = {};
-        for (const t of it.tags || []) { const nome = nomes[String(t.tagid)]; if (nome) tags[nome] = t.weight || 1; }
-        if (!Object.keys(tags).length && it.tagids) it.tagids.forEach((tid, pos) => { const nome = nomes[String(tid)]; if (nome) tags[nome] = it.tagids.length - pos; });
-        const rev = it.reviews?.summary_filtered || {};
-        const cont = parseInt(rev.review_count || 0, 10), positivas = Math.round(cont * parseFloat(rev.percent_positive || 0) / 100);
-        const item = { nome: it.name || '', tags, pos: positivas, neg: cont - positivas };
-        res[appid] = item;
-        if (Object.keys(tags).length || item.nome) this.guardar('item', appid, item, 7 * DIA);
+  /** Item da loja no formato do motor (motor.js), só com o que é usado. null se não é um jogo com ficha. */
+  async lerItem(it) {
+    const nomes = await this.nomesTags(), b = it.basic_info || {}, r = it.reviews?.summary_filtered || {}, preco = it.best_purchase_option;
+    if (!it.appid || !it.name) return null;
+    const n = r.review_count || 0, pos = Math.round(n * (r.percent_positive || 0) / 100), lista = (l) => (l || []).map((x) => x.name).filter(Boolean);
+    return {
+      id: it.appid, n: it.name, tags: Object.fromEntries((it.tags || []).filter((t) => nomes[t.tagid]).map((t) => [nomes[t.tagid], t.weight || 1])),
+      cat: it.categories?.supported_player_categoryids || [], dev: lista(b.developers), pub: lista(b.publishers), fr: lista(b.franchises),
+      pos, neg: n - pos, d: it.release?.original_release_date || it.release?.steam_release_date || 0, desc: b.short_description || '',
+      plat: ['windows', 'mac', 'steamos_linux'].filter((x) => it.platforms?.[x]), pt: (it.supported_languages || []).some((l) => l.elanguage === PORTUGUES && l.supported),
+      preco: it.is_free ? 'Gratuito' : preco?.formatted_final_price || '', desconto: preco?.discount_pct || 0,
+      adulto: (it.content_descriptorids || []).some((x) => x === 3 || x === 4),
+      ...(it.assets?.header ? { img: it.assets.asset_url_format.replace('${FILENAME}', it.assets.header) } : {}),
+    };
+  }
+
+  /** Os jogos mais populares da loja, com a ficha completa. Renovado a cada 7 dias (uns 10 segundos). */
+  async catalogo(progresso) {
+    if (this.populares && Date.now() - this.popularesEm < 6 * HORA * 1000) return this.populares;
+    await this.nomesTags();
+    const paginas = [];
+    await emParalelo(Array.from({ length: PAGINAS_CATALOGO }, (_, i) => i), 4, async (p) => {
+      let c = this.cache('catalogo', p);
+      if (!c) {
+        const entrada = { query: { start: p * 1000, count: 1000, sort: ORDEM_POPULARES, filters: { released_only: true, type_filters: { include_games: true } } }, context: CONTEXTO, data_request: FICHA };
+        const { status, dados } = await steam('/IStoreQueryService/Query/v1/', { input_json: JSON.stringify(entrada) });
+        c = status === 200 ? (await Promise.all((dados?.response?.store_items || []).map((it) => this.lerItem(it)))).filter(Boolean) : [];
+        if (c.length) this.guardar('catalogo', p, c, 7 * DIA);
       }
-    }
-    return res;
+      paginas[p] = c;
+    }, (p) => progresso?.('Lendo os jogos mais populares da loja', p));
+    const lista = paginas.flat().filter(Boolean);
+    if (!lista.length) throw erro(502, 'A loja da Steam não respondeu. Tente de novo em alguns minutos.');
+    this.populares = new Map(lista.map((j) => [j.id, j])); this.popularesEm = Date.now();
+    return this.populares;
   }
 
-  async tag(tag) {
-    const c = this.cache('tag', tag);
-    if (c) return c;
-    const d = await spy({ request: 'tag', tag });
-    const jogos = [];
-    for (const v of Object.values(d)) {
-      const pos = parseInt(v.positive || 0, 10), neg = parseInt(v.negative || 0, 10);
-      if (Number.isFinite(pos) && Number.isFinite(neg) && pos + neg >= 30) jogos.push([+v.appid, v.name || '', pos, neg]);
+  /** A ficha de cada jogo: Map(id → jogo). Os que não estão no catálogo são pedidos à loja, 50 por vez. */
+  async detalhes(ids, progresso) {
+    const res = new Map(), faltam = [], cat = this.populares;
+    for (const i of new Set(ids)) {
+      const j = cat?.get(i) || this.fichas.get(i) || this.cache('ficha', i);
+      if (j) { res.set(i, j); this.fichas.set(i, j); } else if (j === undefined) faltam.push(i);
     }
-    const res = { jogos };
-    this.guardar('tag', tag, res, 7 * DIA);
+    const lotes = [];
+    for (let k = 0; k < faltam.length; k += 50) lotes.push(faltam.slice(k, k + 50));
+    if (lotes.length) await this.nomesTags();
+    await emParalelo(lotes, 4, async (lote) => {
+      const entrada = { ids: lote.map((appid) => ({ appid })), context: CONTEXTO, data_request: FICHA };
+      const { status, dados } = await steam('/IStoreBrowseService/GetItems/v1/', { input_json: JSON.stringify(entrada) });
+      if (status !== 200) return;
+      const vieram = new Map();
+      for (const it of dados?.response?.store_items || []) { const j = await this.lerItem(it); if (j) vieram.set(j.id, j); }
+      for (const i of lote) { const j = vieram.get(i) || null; this.guardar('ficha', i, j, (j ? 30 : 7) * DIA); if (j) { this.fichas.set(i, j); res.set(i, j); } }
+    }, (p) => progresso?.('Lendo as fichas dos jogos na loja', p));
     return res;
   }
 
@@ -436,8 +403,8 @@ export class Jogos {
       });
     }
     // nomes e avaliações da loja (o rótulo do Wikidata pode faltar ou estar em outra língua)
-    const itens = await this.itens(out.map((c) => c.id));
-    for (const c of out) { const it = itens[c.id]; if (it?.nome) c.nome = it.nome; c.pos = it?.pos || 0; c.neg = it?.neg || 0; }
+    const fichas = await this.detalhes(out.map((c) => c.id));
+    for (const c of out) { const f = fichas.get(c.id); if (f) c.nome = f.n; c.pos = f?.pos || 0; c.neg = f?.neg || 0; }
     const lancados = out.filter((c) => c.lancado).sort((a, b) => b.data.localeCompare(a.data));
     const anunciados = out.filter((c) => !c.lancado).sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999'));
     return { lancados, anunciados, series: series.length };

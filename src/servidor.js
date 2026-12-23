@@ -58,7 +58,7 @@ export function montarRotas(db) {
     for (const p of db.prepare('SELECT midia, usuario, importado FROM perfis ORDER BY importado DESC').all()) out[p.midia] ||= { usuario: p.usuario, importado: p.importado };
     return out;
   };
-  Object.assign(ROTAS, rotasFilmes(db, config.dados), rotasAnimes(db), rotasJogos(db));
+  Object.assign(ROTAS, rotasFilmes(db, config.dados), rotasAnimes(db), rotasJogos(db, config.dados));
 }
 
 /* Páginas que reusam o HTML de outra: a de mangás é a mesma dos animes (ela vê o tipo pelo endereço). */

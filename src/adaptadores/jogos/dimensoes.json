@@ -1,0 +1,95 @@
+{
+  "_ajuda": "Cada tag da Steam (nome em inglês) pertence a uma dimensão do perfil. Para mudar, mova a tag de uma lista para outra e reinicie o servidor. peso: quanto a dimensão conta (1 = normal). Tags que não estão em nenhuma lista não contam. Uma tag repetida vale só na primeira lista.",
+  "dimensoes": {
+    "gameplay": {
+      "nome": "Tipo de gameplay", "icone": "device-gamepad", "peso": 1,
+      "tags": [
+        "2D Fighter", "3D Fighter", "2D Platformer", "3D Platformer", "4X", "Action", "Action RTS", "Action-Adventure",
+        "Adventure", "Agriculture", "Arcade", "Archery", "Arena Shooter", "Auto Battler", "Automation", "Automobile Sim",
+        "BMX", "Baseball", "Base Building", "Basketball", "Beat 'em up", "Bikes", "Billiards", "Board Game",
+        "Boomer Shooter", "Bowling", "Boxing", "Building", "Bullet Heaven", "Bullet Hell", "Card Battler", "Card Game",
+        "Character Action Game", "Chess", "City Builder", "Clicker", "Cleaning", "Collectathon", "Colony Sim", "Combat",
+        "Combat Flight Simulator", "Combat Racing", "Cooking", "Cricket", "Cycling", "Dating Sim", "Deckbuilding", "Decorating",
+        "Destruction", "Dice", "Driving", "Escape Room", "FPS", "Falling Blocks", "Farming", "Farming Sim",
+        "Fighting", "Fishing", "Flight", "Football (American)", "Football (Soccer)", "Gambling", "God Game", "Golf",
+        "Grand Strategy", "Hack and Slash", "Hacking", "Hero Shooter", "Hidden Object", "Hobby Sim", "Hockey", "Hunting",
+        "Idler", "Immersive Sim", "Job Simulator", "Life Sim", "Logic", "Looter Shooter", "MOBA", "Mahjong",
+        "Management", "Martial Arts", "Match 3", "Medical Sim", "Mini Golf", "Minigames", "Mining", "Motocross",
+        "Musou", "Offroad", "On-Rails Shooter", "Organizing", "Otome", "Outbreak Sim", "Parkour", "Physics",
+        "Pinball", "Platformer", "Point & Click", "Poker", "Political Sim", "Pool", "Precision Platformer", "Programming",
+        "Puzzle", "Puzzle Platformer", "RTS", "Racing", "Rail Shooter", "Real Time Tactics", "Resource Management", "Rhythm",
+        "Roguelike Deckbuilder", "Rugby", "Runner", "Sailing", "Shoot 'Em Up", "Shooter", "Shop Keeper", "Simulation",
+        "Skateboarding", "Skating", "Skiing", "Sniper", "Snooker", "Snowboarding", "Sokoban", "Solitaire",
+        "Space Sim", "Spectacle fighter", "Spelling", "Sports", "Stealth", "Strategy", "Survival", "Survival Horror",
+        "Swordplay", "Tabletop", "Tactical", "Tennis", "Third-Person Shooter", "Top-Down Shooter", "Tower Defense", "Trading",
+        "Trading Card Game", "Trivia", "Turn-Based Combat", "Turn-Based Strategy", "Turn-Based Tactics", "Twin Stick Shooter", "Typing", "Vehicular Combat",
+        "Visual Novel", "Volleyball", "Walking Simulator", "Wargame", "Word Game", "Wrestling"
+      ]
+    },
+    "estrutura": {
+      "nome": "Estrutura", "icone": "category", "peso": 1,
+      "tags": [
+        "Action Roguelike", "Boss Rush", "Choose Your Own Adventure", "Dungeon Crawler", "Episodic", "Exploration", "Extraction Shooter", "Grid-Based Movement",
+        "Hex Grid", "Level Editor", "Linear", "Metroidvania", "Moddable", "Mystery Dungeon", "Nonlinear", "Open World",
+        "Open World Survival Craft", "Perma Death", "Procedural Generation", "Replay Value", "Roguelike", "Roguelite", "Sandbox", "Score Attack",
+        "Short", "Side Scroller", "Souls-like", "Time Attack", "Traditional Roguelike"
+      ]
+    },
+    "progressao": {
+      "nome": "Progressão", "icone": "chart-bar", "peso": 1,
+      "tags": [
+        "Action RPG", "CRPG", "Character Customization", "Choices Matter", "Class-Based", "Crafting", "Creature Collector", "Economy",
+        "Gun Customization", "Incremental", "Inventory Management", "JRPG", "Loot", "MMORPG", "Multiple Endings", "Party-Based RPG",
+        "RPG", "Strategy RPG", "Tactical RPG"
+      ]
+    },
+    "experiencia": {
+      "nome": "Experiência", "icone": "masks-theater", "peso": 1,
+      "tags": [
+        "Addictive", "Atmospheric", "Casual", "Cinematic", "Comedy", "Conversation", "Cozy", "Cute",
+        "Dark", "Dark Comedy", "Dark Humor", "Dialogue Heavy", "Difficult", "Dynamic Narration", "Emotional", "Epic",
+        "Family Friendly", "Fast-Paced", "Funny", "Great Soundtrack", "Immersive", "Intentionally Awkward Controls", "Interactive Fiction", "Jump Scare",
+        "Lore-Rich", "Mystery", "Narrative", "Nostalgia", "Philosophical", "Psychological", "Quick-Time Events", "Real-Time",
+        "Real-Time with Pause", "Relaxing", "Satire", "Story Rich", "Surreal", "Text-Based", "Thriller", "Time Management",
+        "Turn-Based", "Unforgiving", "Wholesome"
+      ]
+    },
+    "social": {
+      "nome": "Social", "icone": "users", "peso": 1,
+      "tags": [
+        "4 Player Local", "Asymmetric VR", "Asynchronous Multiplayer", "Battle Royale", "Co-op", "Co-op Campaign", "Competitive", "Local Co-Op",
+        "Local Multiplayer", "Massively Multiplayer", "Multiplayer", "Online Co-Op", "Party", "Party Game", "PvE", "PvP",
+        "Singleplayer", "Social Deduction", "Split Screen", "Team-Based", "eSports"
+      ]
+    },
+    "tema": {
+      "nome": "Tema e ambientação", "icone": "world", "peso": 1,
+      "tags": [
+        "ATV", "Aliens", "Alternate History", "Animals", "Artificial Intelligence", "Assassin", "Assassins", "Based On A Novel",
+        "Birds", "Blood", "Capitalism", "Capybaras", "Cats", "Cold War", "Conspiracy", "Crime",
+        "Cult", "Cyberpunk", "Dark Fantasy", "Demons", "Detective", "Dinosaurs", "Diplomacy", "Dog",
+        "Dogs", "Dragons", "Dwarf", "Dwarves", "Dystopian ", "Elf", "Elves", "Espionage",
+        "Faith", "Fantasy", "Female Protagonist", "Fox", "Foxes", "Futuristic", "Gore", "Gothic",
+        "Heist", "Historical", "Horror", "Horses", "Investigation", "Jet", "LGBTQ+", "Lemmings",
+        "Lovecraftian", "Magic", "Mars", "Mechs", "Medieval", "Military", "Modern", "Motorbike",
+        "Mythology", "Nature", "Naval", "Naval Combat", "Ninja", "Noir", "Pirates", "Post-apocalyptic",
+        "Psychedelic", "Psychological Horror", "Robots", "Romance", "Rome", "Samurai", "Sci-fi", "Science",
+        "Silent Protagonist", "Snow", "Space", "Spaceships", "Steampunk", "Submarine", "Superhero", "Supernatural",
+        "Tanks", "Time Manipulation", "Time Travel", "Trains", "Transhumanism", "Transportation", "Underground", "Underwater",
+        "Vampires", "Vikings", "Villain Protagonist", "Violent", "War", "Werewolves", "Western", "Wolves",
+        "World War I", "World War II", "Wuxia", "Xianxia", "Zombies", "Zoo"
+      ]
+    },
+    "visual": {
+      "nome": "Câmera e visual", "icone": "camera", "peso": 1,
+      "tags": [
+        "1980s", "1990's", "2.5D", "2D", "3D", "6DOF", "Abstract", "Anime",
+        "Beautiful", "Bullet Time", "Cartoon", "Cartoony", "Colorful", "Comic Book", "FMV", "First-Person",
+        "Hand-drawn", "Isometric", "Minimalist", "Old School", "Pixel Graphics", "Realistic", "Retro", "Stylized",
+        "Third Person", "Top-Down", "VR", "Voxel"
+      ]
+    }
+  },
+  "genericas": ["Singleplayer", "Indie", "Casual", "Action", "Adventure", "2D", "3D", "Atmospheric", "Great Soundtrack", "Colorful", "Cute", "Funny", "Family Friendly", "Multiplayer", "Stylized", "Beautiful", "Cartoony"],
+  "idle": ["Idler", "Clicker", "Incremental"]
+}

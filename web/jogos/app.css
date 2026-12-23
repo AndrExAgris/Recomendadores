@@ -1,8 +1,7 @@
 /* Jogos: só o que é desta página. O resto vem de ../comum/comum.css. */
 .rs-conq { min-width: 9rem; }
-.rs-reforco { color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
-#painel-tags .linha { margin-top: var(--e-3); }
-#perfil-graficos .rc-barra-rotulo { max-width: 12rem; }
+#painel-jogados .linha { margin-top: var(--e-3); }
+#perfil-graficos .rc-barra-rotulo, #perfil-dimensoes .rc-barra-rotulo { max-width: 12rem; }
 .rc-barra-acoes .abas { flex: 1; min-width: 0; }
 .tabela .numero { white-space: nowrap; }
 
@@ -19,3 +18,9 @@
 .rj-info { margin-left: auto; }
 .rj-dialogo-gosto { max-width: 40rem; }
 .rj-dialogo-gosto ol { display: grid; gap: var(--e-3); margin: var(--e-4) 0; padding-left: var(--e-5); }
+.rj-grade { margin-top: var(--e-3); }
+.rc-barra-acoes .aba { white-space: nowrap; }
+@media (max-width: 720px) {
+  .rc-barra-acoes { flex-wrap: wrap; }
+  .rc-barra-acoes .abas { flex: 1 1 100%; overflow-x: auto; }
+}

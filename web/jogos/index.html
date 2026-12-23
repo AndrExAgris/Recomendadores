@@ -24,6 +24,7 @@
     <a class="aba" data-od-navega href="#perfil" data-vista="perfil"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg> Perfil</a>
     <a class="aba" data-od-navega href="#recomendacoes" data-vista="recomendacoes"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21l15 -15l-3 -3l-15 15l3 3"/><path d="M15 6l3 3"/><path d="M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"/><path d="M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2"/></svg> Recomendações</a>
     <a class="aba" data-od-navega href="#continuacoes" data-vista="continuacoes"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14"/><path d="M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14"/><path d="M5 8h4"/><path d="M9 16h4"/><path d="M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041"/><path d="M14 9l4 -1"/><path d="M16 16l3.923 -.98"/></svg> Continuações</a>
+    <a class="aba" data-od-navega href="#ajustes" data-vista="ajustes"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 6l8 0"/><path d="M16 6l4 0"/><path d="M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 12l2 0"/><path d="M10 12l10 0"/><path d="M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M4 18l11 0"/><path d="M19 18l1 0"/></svg> Ajustes</a>
   </nav>
   <div class="flutuante menu-configuracoes" id="config" data-od-painel data-od-telas role="dialog" aria-label="Configurações" hidden>
     <div class="config-cabecalho"><button class="botao botao-terciario botao-icone" type="button" data-od-voltar data-od-voltar-auto hidden aria-label="Voltar" title="Voltar"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l14 0"/><path d="M5 12l6 6"/><path d="M5 12l6 -6"/></svg></button><h2 data-od-titulo-tela>Configurações</h2></div>
@@ -31,16 +32,13 @@
       <div class="lista-config" data-od-linha-aparencia="cfg-aparencia"></div>
       <div class="config-grupo"><span class="rotulo">Recomendações</span>
         <div class="lista-config">
-          <button class="linha-config" type="button" data-abrir-gosto><svg data-i="info-circle"></svg><span class="linha-texto"><span class="linha-titulo">Como o gosto é calculado</span><span class="linha-descricao">Peso das tags, tempo de jogo e tags que contam contra</span></span></button>
+          <button class="linha-config" type="button" data-abrir-gosto><svg data-i="info-circle"></svg><span class="linha-texto"><span class="linha-titulo">Como o gosto é calculado</span><span class="linha-descricao">Tempo comparado com o dos outros jogadores, conquistas e tipos de jogo</span></span></button>
           <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="c-qtd">Quantidade</span></span>
             <div class="segmentado" role="radiogroup" aria-labelledby="c-qtd"><label><input type="radio" name="qtd" value="24"><span>24</span></label><label><input type="radio" name="qtd" value="48"><span>48</span></label><label><input type="radio" name="qtd" value="96"><span>96</span></label></div></div>
-          <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="c-analise">Jogos analisados</span><span class="linha-descricao">Quantos candidatos são comparados com o seu gosto antes de escolher os melhores.</span></span>
-            <div class="segmentado" role="radiogroup" aria-labelledby="c-analise"><label><input type="radio" name="analise" value="100"><span>100</span></label><label><input type="radio" name="analise" value="250"><span>250</span></label><label><input type="radio" name="analise" value="500"><span>500</span></label></div></div>
         </div>
       </div>
       <div class="config-grupo"><span class="rotulo">Dados</span>
         <div class="lista-config">
-          <button class="linha-config" type="button" id="botao-familia"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M8 21v-1a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v1"/><path d="M15 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M17 10h2a2 2 0 0 1 2 2v1"/><path d="M5 5a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M3 13v-1a2 2 0 0 1 2 -2h2"/></svg><span class="linha-texto"><span class="linha-titulo">Jogos do Steam Family</span><span class="linha-descricao">Emprestados que você jogou há mais de duas semanas</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></button>
           <button class="linha-config" type="button" id="botao-sair"><svg data-i="logout"></svg><span class="linha-texto"><span class="linha-titulo">Sair do perfil</span><span class="linha-descricao">Descarrega o perfil da Steam para carregar outro</span></span></button>
         </div>
       </div>
@@ -65,7 +63,7 @@
       <div class="rc-cabecalho"><div>
         <p class="rc-sobretitulo"><svg data-i="device-gamepad-2"></svg> Steam + SteamSpy + Wikidata</p>
         <h1>Recomendador de jogos</h1>
-        <p>Lê a sua biblioteca pública da Steam. O gosto sai das tags dos jogos que você tem; as horas jogadas só reforçam. Daí saem jogos que você não tem, as continuações das suas séries e os jogos da biblioteca que você nunca abriu, do que mais combina para o que menos combina.</p>
+        <p>Lê a sua biblioteca pública da Steam e compara o tempo que você jogou com o dos outros jogadores de cada jogo. Daí saem o seu perfil de jogador, os jogos que combinam com ele, os que combinam com o que você joga agora e as continuações das suas séries. A primeira carga leva 1 a 2 minutos.</p>
       </div></div>
       <div class="painel rc-entrada">
         <div class="campo">
@@ -91,22 +89,24 @@
         </div>
       </section>
 
-      <div id="aviso-fase2" hidden></div>
       <div class="grade-auto rc-metricas" id="perfil-metricas"></div>
       <section class="rc-secao">
-        <div class="rc-secao-cabeca"><h2>O que você joga</h2><button class="botao botao-terciario rj-info" type="button" data-abrir-gosto><svg data-i="info-circle"></svg> Como o gosto é calculado</button></div>
+        <div class="rc-secao-cabeca"><h2>Seu perfil de jogador</h2><button class="botao botao-terciario rj-info" type="button" data-abrir-gosto><svg data-i="info-circle"></svg> Como é calculado</button></div>
+        <div class="rc-modo" id="perfil-qual"><div class="segmentado" role="radiogroup" aria-label="Qual interesse mostrar"><label><input type="radio" name="qual" value="historico" checked><span>De sempre</span></label><label><input type="radio" name="qual" value="atual"><span>O que você joga agora</span></label></div><span class="ajuda" id="perfil-qual-ajuda"></span></div>
+        <div class="rc-linhas" id="perfil-dimensoes"></div>
+      </section>
+      <section class="rc-secao">
+        <div class="rc-secao-cabeca"><h2>Tempo e conquistas</h2></div>
         <div class="rc-linhas" id="perfil-graficos"></div>
       </section>
 
       <section class="rc-secao">
         <div class="abas" role="tablist" aria-label="Detalhes do perfil">
-          <button class="aba" role="tab" id="aba-tags" aria-controls="painel-tags" aria-selected="true">Peso das tags</button>
-          <button class="aba" role="tab" id="aba-jogados" aria-controls="painel-jogados" aria-selected="false" tabindex="-1">Mais jogados</button>
+          <button class="aba" role="tab" id="aba-jogados" aria-controls="painel-jogados" aria-selected="true">Interesse por jogo</button>
           <button class="aba" role="tab" id="aba-quase" aria-controls="painel-quase" aria-selected="false" tabindex="-1">Quase completos <span class="aba-contagem" id="contagem-quase"></span></button>
           <button class="aba" role="tab" id="aba-nunca" aria-controls="painel-nunca" aria-selected="false" tabindex="-1">Nunca jogados <span class="aba-contagem" id="contagem-nunca"></span></button>
         </div>
-        <div class="pilha" role="tabpanel" id="painel-tags" aria-labelledby="aba-tags"></div>
-        <div role="tabpanel" id="painel-jogados" aria-labelledby="aba-jogados" hidden></div>
+        <div class="pilha" role="tabpanel" id="painel-jogados" aria-labelledby="aba-jogados"></div>
         <div role="tabpanel" id="painel-quase" aria-labelledby="aba-quase" hidden></div>
         <div role="tabpanel" id="painel-nunca" aria-labelledby="aba-nunca" hidden></div>
       </section>
@@ -155,6 +155,27 @@
               <option value="5000">5.000</option>
             </select>
           </div>
+          <div class="campo">
+            <label class="rotulo" for="filtro-anos">Lançamento</label>
+            <select class="selecao" id="filtro-anos">
+              <option value="0">Qualquer</option>
+              <option value="2">Últimos 2 anos</option>
+              <option value="5">Últimos 5 anos</option>
+              <option value="10">Últimos 10 anos</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label class="rotulo" for="filtro-preco">Preço</label>
+            <select class="selecao" id="filtro-preco">
+              <option value="">Qualquer</option>
+              <option value="gratis">Gratuitos</option>
+              <option value="30">Até R$ 30</option>
+              <option value="60">Até R$ 60</option>
+              <option value="120">Até R$ 120</option>
+              <option value="oferta">Em promoção</option>
+            </select>
+          </div>
+          <label class="escolha"><input type="checkbox" id="filtro-pt"><span>Só em português do Brasil</span></label>
         </div></div>
         <button type="button" class="botao botao-primario rc-fechar-filtros" data-fechar-filtros><svg data-i="check"></svg> Ver resultados</button>
       </aside>
@@ -162,14 +183,14 @@
 
       <div class="rc-resultados">
         <div class="rc-cabecalho"><div>
-          <p class="rc-sobretitulo"><svg data-i="tags"></svg> Pelas tags do seu gosto</p>
           <h1>Recomendações</h1>
-          <p>Jogos que você não tem, com as tags que mais pesam no seu gosto, pesados pela nota das avaliações.</p>
+          <p>Jogos que você não tem, comparados com aqueles a que você mais se dedicou. O botão Ajustar de cada jogo muda a lista na hora.</p>
         </div></div>
-        <div id="recs-espera" hidden></div>
+        <div class="rc-modo"><div class="segmentado" role="radiogroup" aria-label="Quanto arriscar"><label title="Cerca de 9 apostas seguras e 1 descoberta em cada 10"><input type="radio" name="modo" value="garantida"><span>Garantida</span></label><label title="Cerca de 7 apostas seguras e 3 descobertas em cada 10"><input type="radio" name="modo" value="normal"><span>Normal</span></label><label title="Metade apostas seguras, metade descobertas"><input type="radio" name="modo" value="arriscada"><span>Arriscada</span></label></div><span class="ajuda">Mais à direita, mais descobertas: jogos pouco conhecidos ou fora do seu costume, com motivo para combinar.</span></div>
         <div class="rc-barra-acoes">
           <div class="abas" role="tablist" aria-label="Lista de recomendações">
             <button class="aba" role="tab" id="aba-recs" aria-controls="painel-recs" aria-selected="true">Para você <span class="aba-contagem" id="contagem-recs"></span></button>
+            <button class="aba" role="tab" id="aba-agora" aria-controls="painel-agora" aria-selected="false" tabindex="-1">Baseado no que você joga agora <span class="aba-contagem" id="contagem-agora"></span></button>
             <button class="aba" role="tab" id="aba-desejos" aria-controls="painel-desejos" aria-selected="false" tabindex="-1">Da lista de desejos <span class="aba-contagem" id="contagem-desejos"></span></button>
           </div>
           <button class="botao rc-so-celular" type="button" data-abrir-filtros aria-controls="filtros"><svg data-i="adjustments-horizontal"></svg> Filtros</button>
@@ -177,6 +198,7 @@
         <div id="progresso-recs" hidden></div>
         <div id="erro-recs" hidden></div>
         <div role="tabpanel" id="painel-recs" aria-labelledby="aba-recs"></div>
+        <div role="tabpanel" id="painel-agora" aria-labelledby="aba-agora" hidden></div>
         <div role="tabpanel" id="painel-desejos" aria-labelledby="aba-desejos" hidden></div>
       </div>
     </div>
@@ -194,13 +216,35 @@
     <div class="rc-pagina-corpo" id="painel-cont"></div>
   </section>
 
+  <!-- ======================== AJUSTES ======================== -->
+  <section class="rc-ajustes" id="vista-ajustes" data-vista-painel="ajustes" hidden>
+    <div class="rc-cabecalho"><div><h1>Ajustes do recomendador</h1><p>A Aparência fica na engrenagem.</p></div></div>
+    <div id="progresso-ajustes" hidden></div>
+    <div id="erro-ajustes" hidden></div>
+    <section class="grupo-config"><h2 class="grupo-config-titulo">Seus pedidos</h2>
+      <p class="ajuda">O que você pediu no botão Ajustar. Fica num arquivo próprio no servidor e continua valendo depois de atualizar o perfil.</p>
+      <div class="lista-config" id="aj-lista"></div>
+      <div class="rc-ajustes-acoes"><button class="botao" type="button" id="aj-resetar" hidden><svg data-i="trash"></svg> Apagar todos os pedidos</button></div></section>
+    <section class="grupo-config"><h2 class="grupo-config-titulo">Família Steam</h2>
+      <p class="ajuda">Jogos que você jogou sem ter na conta. A Steam não deixa listar a biblioteca da família, então a busca procura conquistas suas em uns 13 mil jogos. Ela também acha jogos devolvidos e de fim de semana grátis, e não acha os que ficaram sem nenhuma conquista: esses, inclua à mão.</p>
+      <div class="lista-config">
+        <button class="linha-config" type="button" id="aj-varrer"><svg data-i="search"></svg><span class="linha-texto"><span class="linha-titulo">Procurar jogos da família</span><span class="linha-descricao" id="aj-varredura"></span></span></button>
+        <button class="linha-config" type="button" id="botao-familia"><svg data-i="pencil"></svg><span class="linha-texto"><span class="linha-titulo">Incluir jogos à mão</span><span class="linha-descricao">Pelo link da loja</span></span></button>
+      </div>
+      <div class="lista-config" id="aj-familia"></div></section>
+    <section class="grupo-config"><h2 class="grupo-config-titulo">Jogadores parecidos</h2>
+      <div class="lista-config">
+        <button class="linha-config" type="button" id="aj-bibliotecas"><svg data-i="refresh"></svg><span class="linha-texto"><span class="linha-titulo">Gerar as relações entre jogos</span><span class="linha-descricao" id="aj-bib-estado"></span></span></button>
+      </div></section>
+  </section>
+
 </main>
 
-<footer class="rc-rodape"><p>Idealização e design: André</p></footer>
+<footer class="rc-rodape"><p>Idealização e design: André</p><p>Dados da Steam, do SteamSpy e do Wikidata. Relações entre jogos: Steam Video Game and Bundle Data (Kang e McAuley, UCSD). Este projeto não é ligado à Valve.</p></footer>
 
 <dialog class="dialogo" id="dlg-familia" aria-labelledby="dlg-familia-titulo">
   <h2 id="dlg-familia-titulo">Jogos do Steam Family</h2>
-  <p>Jogos emprestados entram sozinhos quando você jogou nas últimas duas semanas ou tem conquistas numa versão de um jogo da sua biblioteca (o Skyrim original, se você tem a Special Edition). Para outros, cole o link da loja (ou o número do app), um por linha. Contam como jogados pelas suas conquistas.</p>
+  <p>Para os jogos que a busca não achou. Cole o link da loja (ou o número do app), um por linha. Se não houver conquistas, contam com um interesse moderado.</p>
   <div class="campo"><label for="campo-familia">Links ou números dos jogos</label>
     <textarea class="area-texto" id="campo-familia" rows="6" placeholder="https://store.steampowered.com/app/1145360/"></textarea>
     <span class="ajuda" id="ajuda-familia">Fica salvo só neste servidor.</span></div>
@@ -211,15 +255,35 @@
 </dialog>
 
 <dialog class="dialogo rj-dialogo-gosto" id="dlg-gosto" aria-labelledby="t-como">
-  <h2 id="t-como">Como o gosto é calculado</h2>
+  <h2 id="t-como">Como o perfil é calculado</h2>
   <ol>
-            <li><b>Cada tag ganha peso pela frequência na sua biblioteca.</b> Quanto mais jogos seus têm a tag, mais ela pesa; a mais frequente vale 100. Uma tag que aparece num jogo só fica fraca, mas continua positiva (nunca menos de <span data-const="minimo"></span>). Todos os jogos contam, jogados ou não: ter o jogo já mostra interesse.</li>
-            <li><b>O tempo de jogo só soma.</b> Um jogo em que você jogou mais que o dobro do seu normal (a sua mediana de horas) reforça as tags dele: a tag mais reforçada pelas suas horas ganha +<span data-const="bonus"></span>, e as outras, na proporção. Jogar pouco nunca tira peso de nenhuma tag.</li>
-            <li><b>Tags da Steam que não aparecem em nenhum jogo seu contam contra</b> (<span data-const="ausente"></span>). Um jogo cheio delas cai na lista.</li>
-            <li><b>Tags genéricas</b>, como Indie, Singleplayer e Action, aparecem em quase tudo e valem <span data-const="generica"></span>% da conta.</li>
-            <li><b>Cada recomendação</b> é a média dos pesos das tags do jogo, ajustada pela nota das avaliações na Steam e pelo controle de popularidade.</li>
-          </ol>
+    <li><b>Horas não são nota.</b> O seu tempo em cada jogo é comparado com o dos outros jogadores (média e mediana do SteamSpy) e vira um percentil: 90 quer dizer que você jogou mais que 90% deles. Assim, 5 horas num jogo curto valem mais que 5 horas num jogo de 100.</li>
+    <li><b>Conquistas somam.</b> Contam a quantidade e a raridade. Nos jogos da Família Steam, em que as horas não aparecem, elas são o indicador principal.</li>
+    <li><b>Jogos idle</b> ficam abertos sozinhos: o tempo deles vale 30%.</li>
+    <li><b>Nunca aberto ou largado cedo é neutro:</b> não conta nem a favor nem contra.</li>
+    <li><b>O interesse atual</b> usa as últimas 2 semanas e a última vez que você jogou, e cai pela metade a cada 45 dias.</li>
+    <li><b>O perfil</b> junta as características dos jogos a que você se dedicou, em dimensões: gameplay, estrutura, progressão, experiência, social, tema e visual. As que quase todo jogo tem pesam menos.</li>
+    <li><b>Cada recomendação</b> soma quem jogou os mesmos jogos que você, o quanto as características combinam e a nota das avaliações.</li>
+  </ol>
   <div class="grupo-acoes"><button class="botao botao-primario" type="button" data-fechar-gosto>Entendi</button></div>
+</dialog>
+<dialog class="dialogo rc-ajuste-dialogo" id="dlg-ajuste" aria-labelledby="dlg-ajuste-titulo">
+  <h2 id="dlg-ajuste-titulo">Ajustar recomendações</h2>
+  <div id="dlg-ajuste-corpo"></div>
+  <div class="grupo-acoes">
+    <button class="botao botao-terciario" type="button" id="dlg-ajuste-voltar" hidden>Voltar</button>
+    <button class="botao botao-terciario" type="button" data-od-fechar>Cancelar</button>
+    <button class="botao botao-primario" type="button" id="dlg-ajuste-ok" hidden>Aplicar</button>
+  </div>
+</dialog>
+
+<dialog class="dialogo" id="dlg-resetar" aria-labelledby="dlg-resetar-titulo">
+  <h2 id="dlg-resetar-titulo">Apagar todos os pedidos?</h2>
+  <p>As recomendações voltam a sair só do que você jogou. Não dá para desfazer.</p>
+  <div class="grupo-acoes">
+    <button class="botao botao-terciario" type="button" data-od-fechar>Cancelar</button>
+    <button class="botao botao-destrutivo botao-forte" type="button" id="dlg-resetar-ok"><svg data-i="trash"></svg> Apagar todos</button>
+  </div>
 </dialog>
 <script src="../comum/icones.js"></script>
 <script src="../comum/comum.js"></script>
