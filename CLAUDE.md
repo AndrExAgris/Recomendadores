@@ -64,12 +64,24 @@ Não edite `web/open-design/`: mudança no design system é feita no repositóri
 
 Algoritmo, pesos e medidas em `docs/filmes.md`. Vale no lugar das decisões anteriores sobre filmes.
 
-- Motor próprio em `src/adaptadores/filmes/motor.js`: vizinhos do MovieLens, conteúdo, hábito e qualidade na mesma escala. O motor comum (`src/motor/`) ficou como estava e serve animes e jogos.
+- Motor próprio em `src/adaptadores/filmes/motor.js`: vizinhos do MovieLens, conteúdo, hábito e qualidade na mesma escala. O motor comum (`src/motor/`) ficou como estava e serve os animes; o ajuste de popularidade serve a todos.
 - Sinal novo só fica se melhorar a medida (`make avaliar-filmes`); diferença de 0,02 ou menos não é melhora. Já testados e tirados: semântico e preferência aprendida em pares.
 - Visto sem nota é neutro; nota do diário, resenhas e reassistidas são ignoradas; identificação exata no TMDB. Nenhuma regra por título nem bloqueio por década.
 - MovieLens só por `make movielens` ou pelo botão; o servidor nunca baixa nem treina sozinho. O arquivo gerado não vai no Git (licença).
 - Um botão só por filme (Ajustar), com mais, menos ou nenhuma, em `dados/ajustes/`, fora do banco e do cache.
 - Notas: TMDB e IMDb entram na média; Rotten Tomatoes só aparece (OMDb, chave opcional). Não coletar notas do Letterboxd.
+
+## Decisões (23/12/2026): jogos refeitos
+
+Algoritmo, pesos, medidas e limites em `docs/jogos.md`. Vale no lugar das decisões anteriores sobre jogos (gosto por tags na página, tag ausente negativa, popularidade multiplicativa).
+
+- O gosto e a pontuação saíram da página: motor próprio no servidor (`src/adaptadores/jogos/motor.js`), com a estrutura do de filmes.
+- Horas não são nota: valem pelo percentil entre os jogadores do jogo (SteamSpy). Nunca aberto ou largado cedo é neutro, nunca negativo. Tempo de jogo idle pesa menos (30%).
+- Conquistas são o sinal principal dos jogos da Família Steam, achados pela varredura de conquistas. Casos de teste do André: Plague Inc., Kingdoms and Castles, Cult of the Lamb, WorldBox, Potion Craft e Leaf Blower Revolution (o Goat Simulator não tem conquista feita e entra à mão).
+- Recomendação principal pelo interesse histórico; "Baseado no que você joga agora" pelo atual.
+- A tabela de tags por dimensão é `dimensoes.json`, para editar à mão.
+- Sinal novo só fica se melhorar a medida (`make avaliar-jogos`). Já testados e tirados: embeddings, preferência em pares, semelhança jogo a jogo e os "parecidos" da loja.
+- Base de bibliotecas só por `make bibliotecas` ou pelo botão; o arquivo gerado não vai no Git. Sem IGDB.
 
 ## Estrutura
 
@@ -84,16 +96,18 @@ src/motor/index.js         motor comum (escala −1 a 1, pesos por resíduo, bas
 src/motor/rodar.js         rodarMotor: as etapas em ordem para uma fonte de candidatos, uma lista por visão
 src/motor/popularidade.js  ajuste de popularidade (Mais conhecidos, Equilibrado, Menos conhecidos)
 src/motor/franquias.js     união de conjuntos para franquias e séries
-src/util/                  zip, csv, emParalelo, buscarComPrazo, tarefas em segundo plano (a página consulta /api/tarefa)
+src/util/                  ease.js (relações entre itens, filmes e jogos), ajustes.js (botão Ajustar), zip, csv, emParalelo, buscarComPrazo, tarefas em segundo plano (a página consulta /api/tarefa)
 src/adaptadores/filmes/    Letterboxd + TMDB (motor.js: a conta; tmdb.js: catálogo com cache; movielens.js: treino e leitura das
-                           relações; ajustes.js: botão Ajustar; notas.js: IMDb e Rotten Tomatoes)
-src/adaptadores/jogos/     Steam, SteamSpy e Wikidata (steam.js: chamadas, cache, catálogo de versões para o Steam Family, continuações)
+                           relações; notas.js: IMDb e Rotten Tomatoes)
+src/adaptadores/jogos/     Steam, loja, SteamSpy e Wikidata (steam.js: dados e cache; interesse.js: dedicação a cada jogo; motor.js: a conta;
+                           bibliotecas.js: treino das relações; dimensoes.json: tags por dimensão)
 src/adaptadores/animes/    AniList (anilist.js: fila única com 2,2 s × custo entre consultas e 429), gosto por franquias, Novidades,
                            dublagem e Dublapédia (dublapedia.js), visão por conteúdo (conteudo.js)
 src/rotas/<mídia>.js       rotas /api/<mídia>/… e o registro do adaptador
 web/comum/                 base das páginas (comum.css, comum.js, icones.js)
 web/<mídia>/               index.html, app.js e app.css de cada mídia (o JS fora do HTML desde 17/12/2026)
 ferramentas/avaliar-filmes.mjs   mede o motor de filmes escondendo 20% das notas (make avaliar-filmes)
+ferramentas/avaliar-jogos.mjs    mede o motor de jogos escondendo 20% da biblioteca (make avaliar-jogos)
 ferramentas/comparar-animes.mjs  paridade: roda o código antigo sem mudanças e o novo com os mesmos dados
 web/                       página (Open Design em web/open-design/)
 testes/                    node:test (make testes roda no Node 24 do Docker; o Node local pode ser mais velho)

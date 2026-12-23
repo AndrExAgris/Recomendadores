@@ -55,6 +55,8 @@ Precisa do Docker com o plugin Compose. Na pasta do projeto:
 | Rodar os testes | `make testes` | `docker run --rm -v "$PWD":/app:ro -w /app node:24-alpine node --test 'testes/*.test.js'` |
 | Gerar as relações do MovieLens (filmes) | `make movielens` | `docker compose run --rm recomendadores node src/adaptadores/filmes/movielens.js` |
 | Medir o recomendador de filmes | `make avaliar-filmes USUARIO=nome` | |
+| Gerar as relações entre jogos | `make bibliotecas` | `docker compose run --rm recomendadores node src/adaptadores/jogos/bibliotecas.js` |
+| Medir o recomendador de jogos | `make avaliar-jogos PERFIL=nome` | |
 
 O `make up` cria o `.env` a partir do `.env.example` se ele não existir e roda o container com o seu usuário, para a pasta `dados/` ser sua. Sem o make, o container usa o usuário 1000; se o seu for outro, rode `USUARIO_ID=$(id -u) GRUPO_ID=$(id -g) docker compose up -d --build`.
 
@@ -63,6 +65,8 @@ Sem Docker: Node.js 24 ou mais novo e `npm start` (não há dependências para i
 ### Filmes: gere as relações do MovieLens uma vez
 
 As recomendações de filmes ficam bem melhores com as relações entre filmes do [MovieLens](https://grouplens.org/datasets/movielens/32m/). Rode `make movielens` uma vez (ou use o botão em Ajustes do recomendador, na página de filmes): baixa 240 MB, treina em uns 3 minutos, guarda um arquivo de 2 MB em `dados/movielens/` e apaga o resto. Usa uns 500 MB de memória enquanto treina. O servidor nunca faz isso sozinho; sem o arquivo, recomenda só pelos outros sinais.
+
+Nos jogos, o mesmo papel é das bibliotecas públicas do [Steam Video Game and Bundle Data](https://cseweb.ucsd.edu/~jmcauley/datasets.html#steam_data) (UCSD). Rode `make bibliotecas` uma vez, ou use o botão em Ajustes. Baixa 74 MB. Detalhes em `docs/jogos.md`.
 
 O arquivo não vem no repositório por causa da licença do MovieLens (uso não comercial, com as mesmas condições para dados derivados). Para levá-lo a outro servidor seu, copie `dados/movielens/relacoes.json.gz`.
 
@@ -76,7 +80,7 @@ Tudo fica numa porta só, a **8150**. Na própria máquina, abra `http://localho
 | `/filmes/` | Filmes: envie o `.zip` exportado do Letterboxd (Settings → Import & Export → Export your data) |
 | `/animes/` | Animes: digite o seu usuário do AniList. Abas Por usuários, Por conteúdo e Novidades |
 | `/mangas/` | Mangás: digite o seu usuário do AniList. Abas Recomendações e Novidades |
-| `/jogos/` | Jogos: o link do seu perfil da Steam (perfil e "Detalhes de jogos" públicos). Abas Perfil, Recomendações e Continuações |
+| `/jogos/` | Jogos: o link do seu perfil da Steam (perfil e "Detalhes de jogos" públicos). Abas Perfil, Recomendações, Continuações e Ajustes |
 | `/api/saude` | Responde `{"ok":true}` quando o servidor está de pé |
 
 Para mudar a porta, troque o primeiro número em `ports` no `docker-compose.yml` (por exemplo `"9000:8150"`).
@@ -93,7 +97,7 @@ Para mudar a porta, troque o primeiro número em `ports` no `docker-compose.yml`
 Cada mídia tem visões separadas, sem misturar métodos:
 
 - **Filmes**: o que agradou quem gostou dos mesmos filmes que você (MovieLens), mais o seu gosto por direção, roteiro, elenco, temas, gêneros, época e país, com um peso pequeno para a nota pública. Três modos (Garantida, Normal e Arriscada) dizem quantas descobertas entram, e o botão Ajustar de cada filme pede mais, menos ou nenhuma recomendação por filme, pessoa, tema, gênero, franquia, época ou país. As medidas estão em [`docs/filmes.md`](docs/filmes.md).
-- **Por conteúdo** (animes e jogos): o seu gosto por autoria, elenco, estúdios, staff, temas, tags e gêneros, medido pelas suas notas (nos jogos, pelas tags da sua biblioteca, com as horas como reforço), mais a nota pública calibrada pelas suas.
+- **Por conteúdo** (animes e jogos): o seu gosto por autoria, elenco, estúdios, staff, temas, tags e gêneros, medido pelas suas notas (nos jogos, pelo tempo e pelas conquistas comparados com os dos outros jogadores), mais a nota pública calibrada pelas suas.
 - **Por usuários** (animes e mangás): as recomendações que os usuários do AniList fizeram para as obras de que você gostou.
 - **Popularidade**: um controle igual em todas as mídias. "Equilibrado" (padrão) tira metade da vantagem que a fama dá a uma obra; "Menos conhecidos" tira toda; "Mais conhecidos" não tira nada.
 - **Continuações** ficam numa aba própria: as recomendações trazem franquias novas pela primeira obra. Filmes pelas coleções do TMDB, animes e mangás pelas relações do AniList, jogos pelo Wikidata (série e "seguido por").
