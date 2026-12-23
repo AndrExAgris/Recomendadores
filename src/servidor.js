@@ -14,7 +14,7 @@ import { rotasJogos } from './rotas/jogos.js';
 import { lerTarefa } from './util/tarefas.js';
 import { ADAPTADORES, MIDIAS_PAGINA } from './adaptadores/index.js';
 
-export const VERSAO = '0.1.0';
+export const VERSAO = '0.2.0';
 const WEB = fileURLToPath(new URL('../web/', import.meta.url));
 const TIPOS = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -58,7 +58,7 @@ export function montarRotas(db) {
     for (const p of db.prepare('SELECT midia, usuario, importado FROM perfis ORDER BY importado DESC').all()) out[p.midia] ||= { usuario: p.usuario, importado: p.importado };
     return out;
   };
-  Object.assign(ROTAS, rotasFilmes(db), rotasAnimes(db), rotasJogos(db));
+  Object.assign(ROTAS, rotasFilmes(db, config.dados), rotasAnimes(db), rotasJogos(db));
 }
 
 /* Páginas que reusam o HTML de outra: a de mangás é a mesma dos animes (ela vê o tipo pelo endereço). */

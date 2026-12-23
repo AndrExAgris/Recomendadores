@@ -16,6 +16,8 @@ export const config = {
 const chaves = {
   tmdb: ambiente.TMDB_API_KEY || '',
   steam: ambiente.STEAM_API_KEY || '',
+  /** Opcional: só para a nota do Rotten Tomatoes nos filmes. */
+  omdb: ambiente.OMDB_API_KEY || '',
 };
 
 /** Valor de uma chave, só para os adaptadores usarem no servidor. */

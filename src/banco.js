@@ -1,6 +1,6 @@
 /**
  * Banco SQLite (node:sqlite, embutido no Node 24): obras canônicas, ids externos, registros importados,
- * perfis, feedback e o cache dos dados públicos. Nunca guarda chave de API nem login.
+ * perfis e o cache dos dados públicos. Nunca guarda chave de API nem login.
  */
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -45,15 +45,6 @@ CREATE TABLE IF NOT EXISTS registros (
   data TEXT,
   extras TEXT NOT NULL DEFAULT '{}',
   PRIMARY KEY (midia, usuario, obra)
-);
--- Respostas da pessoa às recomendações: visto (com nota), mais (mais assim), nao (não me interessa).
-CREATE TABLE IF NOT EXISTS feedback (
-  midia TEXT NOT NULL,
-  usuario TEXT NOT NULL,
-  obra INTEGER NOT NULL,
-  tipo TEXT NOT NULL,
-  valor REAL,
-  PRIMARY KEY (midia, usuario, obra, tipo)
 );
 CREATE TABLE IF NOT EXISTS cache (
   chave TEXT PRIMARY KEY,

@@ -6,8 +6,8 @@ import { validarAdaptador } from './contrato.js';
 
 export const MIDIAS_PAGINA = Object.freeze([
   { id: 'filmes', nome: 'Filmes', fonte: 'Letterboxd + TMDB', icone: 'movie', cor: 'wine', fase: 3, chaves: ['tmdb'],
-    descricao: 'Lê a exportação do Letterboxd e prevê a nota que você daria a filmes que ainda não viu, pelo que você costuma gostar em direção, elenco, temas e gêneros.',
-    recursos: ['Perfil com notas, gêneros, décadas, diretores e elenco', 'Recomendações por conteúdo, com nota prevista e o porquê', 'Continuações das coleções que você começou'] },
+    descricao: 'Lê a exportação do Letterboxd e procura filmes que você ainda não viu: o que agradou quem gostou dos mesmos que você e o que você costuma gostar em direção, elenco e temas.',
+    recursos: ['Perfil com notas, gêneros, décadas, diretores e elenco', 'Recomendações com o porquê, em três modos, e um botão para ajustar a lista', 'Continuações das coleções que você começou'] },
   { id: 'animes', nome: 'Animes', fonte: 'AniList', icone: 'device-tv', cor: 'violet', fase: 4, chaves: [],
     descricao: 'Lê a sua lista pública de animes do AniList. Só a lista de animes conta: o que você leu em mangá não muda nada aqui.',
     recursos: ['Por usuários: o que quem tem gosto parecido recomenda', 'Por conteúdo: estúdios, staff, tags e gêneros', 'Novidades, continuações e filtro de dublagem'] },
