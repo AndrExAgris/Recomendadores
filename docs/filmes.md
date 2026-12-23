@@ -35,9 +35,11 @@ Perfil do André: 406 filmes identificados com nota, 20% escondidos em cada uma 
 | Mais populares | 26% | 0,25 | 0,33 | 0,31 | 0,62 |
 | Motor antigo | 8% | 0,08 | 0,10 | 0,11 | 0,78 |
 | **Motor novo** | **51%** | **0,34** | **0,45** | **0,49** | **0,77** |
-| Lista do modo Garantida | 46% | 0,33 | 0,42 | 0,46 | |
-| Lista do modo Normal | 39% | 0,29 | 0,43 | 0,45 | |
-| Lista do modo Arriscada | 28% | 0,27 | 0,38 | 0,39 | |
+| Lista do modo Garantida* | 44% | 0,34 | 0,43 | 0,46 | |
+| Lista do modo Normal* | 40% | 0,27 | 0,41 | 0,43 | |
+| Lista do modo Arriscada* | 33% | 0,23 | 0,37 | 0,37 | |
+
+\* Medidas com a versão final das listas e outro sorteio das rodadas (o do `make avaliar-filmes`), em que o motor sozinho faz 49%, 0,36, 0,44, 0,48 e 0,76.
 
 Nos "bons acima dos ruins" o novo empata com o antigo: a diferença cabe na variação entre as rodadas.
 
