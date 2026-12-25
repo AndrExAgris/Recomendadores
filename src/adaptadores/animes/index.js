@@ -64,6 +64,19 @@ export class Animes {
     if (r) { v.r = r; v.at = Date.now(); }
     this.nos.set(n.id, v); mudados.add(n.id);
   }
+  gravarNos(ids) { for (const id of ids) gravarCache(this.db, 'al:no:' + id, this.nos.get(id), DIAS(365)); }
+  /** Os ids da mesma franquia ligados a uma obra (m.relations), guardando os nós que faltam. */
+  relacoesDe(m, mudados) {
+    const r = [];
+    for (const ed of m.relations?.edges || []) {
+      const n = ed.node;
+      if (!n || !FRANQ_REL.has(ed.relationType) || n.type !== m.type) continue;
+      this.carregarNos([n.id]);
+      if (!this.nos.get(n.id)) this.guardarNo(n, null, mudados);
+      r.push(n.id);
+    }
+    return r;
+  }
   async carregarRelacoes(ids, msg, progresso) {
     ids = [...new Set(ids)];
     this.carregarNos(ids);
@@ -74,19 +87,11 @@ export class Animes {
       const d = await gql(FRANQ_Q, { ids: lote, p: lote.length });
       const achados = new Set();
       for (const m of d.Page.media) {
-        const r = [];
-        for (const ed of m.relations?.edges || []) {
-          const n = ed.node;
-          if (!n || !FRANQ_REL.has(ed.relationType) || n.type !== m.type) continue;
-          this.carregarNos([n.id]);
-          if (!this.nos.get(n.id)) this.guardarNo(n, null, mudados);
-          r.push(n.id);
-        }
-        this.guardarNo(m, r, mudados); achados.add(m.id);
+        this.guardarNo(m, this.relacoesDe(m, mudados), mudados); achados.add(m.id);
       }
       lote.forEach((id) => { if (!achados.has(id)) { const v = this.nos.get(id) || {}; v.r = []; v.at = Date.now(); this.nos.set(id, v); mudados.add(id); } });
     }, (i, t) => progresso?.(`${msg} (${i} de ${t})…`, i / t));
-    emTransacao(this.db, () => { for (const id of mudados) gravarCache(this.db, 'al:no:' + id, this.nos.get(id), DIAS(365)); });
+    emTransacao(this.db, () => this.gravarNos(mudados));
   }
 
   /* ---------- importar: perfil, listas e favoritos (sempre frescos, como no antigo) ---------- */
@@ -299,16 +304,11 @@ export class Animes {
     return ids;
   }
 
-  /** A primeira obra (por data, preferindo série de TV) da franquia k que você não viu. */
-  primeiraDaFranquia(t, k, raiz, padrao, lista) {
-    const VIST = (id) => VISTO.has(lista.get(id)?.status);
-    const membros = [...this.nos.keys()].filter((id) => raiz(id) === k && (this.nos.get(id)?.t || t) === t && !VIST(id));
-    if (!membros.length) return padrao;
-    const mes = (id) => { const d = this.nos.get(id)?.d || 0; return d ? Math.floor(d / 10000) * 12 + Math.floor(d / 100) % 100 : 1e9; };
-    const rank = (id) => FORMATO_RANK[this.nos.get(id)?.f] ?? 9;
-    const o = membros.sort((a, b) => (mes(a) - mes(b)) || (rank(a) - rank(b)));
-    if (rank(o[0]) <= 2) return o[0];
-    return o.find((id) => rank(id) <= 2 && mes(id) - mes(o[0]) <= 18) || o[0];
+  /** De várias obras da mesma franquia, a primeira por data, preferindo série de TV a um filme ou OVA de até 18 meses antes. */
+  primeiraDe(obras) {
+    const mes = (m) => m.startDate?.year ? m.startDate.year * 12 + (m.startDate.month || 0) : 1e9, rank = (m) => FORMATO_RANK[m.format] ?? 9;
+    const o = [...obras].sort((a, b) => (mes(a) - mes(b)) || (rank(a) - rank(b)));
+    return rank(o[0]) <= 2 ? o[0] : o.find((m) => rank(m) <= 2 && mes(m) - mes(o[0]) <= 18) || o[0];
   }
 
   titulo(m) { return m?.title?.english || m?.title?.romaji || m?.title?.native || ''; }
@@ -340,7 +340,7 @@ export class Animes {
     const segundos = () => Math.round((Date.now() - inicio) / 100) / 10;
     if (opcoes.visao === 'conteudo') {
       if (t !== 'ANIME') throw Object.assign(new Error('A visão por conteúdo é só dos animes.'), { status: 400 });
-      const cands = await recomendarConteudo(this, P, t, seeds, opcoes, progresso);
+      const cands = await recomendarConteudo(this, P, t, seeds, opcoes, resumo.media, progresso);
       return { cands, base: resumo, pos, segundos: segundos(), visao: 'conteudo' };
     }
     const recs = await this.recomendacoesDe(t, seeds.map((s) => s.id), progresso);

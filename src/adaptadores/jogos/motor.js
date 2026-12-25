@@ -93,6 +93,11 @@ export const PESOS = {
   comVizinhos: { vizinhos: 0.9, conteudo: 0.2, qualidade: 0.2 },
   semVizinhos: { conteudo: 0.6, qualidade: 0.3, popular: 0.3 },
 };
+/**
+ * Empurrão, em desvios, para os jogos que o arquivo de relações não conhece. O arquivo para em 2017 e só o melhor
+ * vizinho chega ao topo por ele: sem isto, quase todo o começo da lista era de jogo antigo (docs/jogos.md).
+ */
+const FORA_DO_ARQUIVO = 0.5;
 const SINAIS = ['vizinhos', 'conteudo', 'habito', 'qualidade', 'popular'];
 const PESO_EMPRESA = 0.5, Q_VOTOS = 200, Q_MEDIA = 0.75;
 export const avaliacoes = (jg) => (jg.pos || 0) + (jg.neg || 0);
@@ -169,7 +174,7 @@ export function pontuar(P, candidatos, vizinhos) {
   // jogo fora do arquivo: a conta sem vizinhos, levada para a mesma média e o mesmo espalhamento da outra
   if (conhecidos.length >= 30) {
     const a = estatistica(conhecidos.map((c) => c.sem)), b = estatistica(conhecidos.map((c) => c.base));
-    for (const c of cs) if (!c.conhecido) c.base = b.m + (c.sem - a.m) / a.d * b.d;
+    for (const c of cs) if (!c.conhecido) c.base = b.m + ((c.sem - a.m) / a.d + FORA_DO_ARQUIVO) * b.d;
   } else for (const c of cs) c.base = c.sem;
   return cs;
 }

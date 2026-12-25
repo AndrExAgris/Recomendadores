@@ -20,3 +20,4 @@ O `.env.example` já estava com uma mudança não commitada (espaços no fim de 
 | # | Área | O que mudou | Próxima |
 | --- | --- | --- | --- |
 | 1 | Filmes, recomendação | 25 variantes de peso e 5 de montagem da lista testadas nos dois perfis: nenhuma ganha, ficaram as atuais. Piso de qualidade das descobertas sobe (sai o obscuro). Nova medida `make avaliar-animes`; as medidas usam o código da pasta, não o da imagem | Animes por conteúdo |
+| 2 | Jogos, recomendação | Jogos fora da base de bibliotecas (de 2018 em diante) ganham meio desvio: o topo deixa de ser quase só de antes de 2018. "Prologue" e "benchmark" não são recomendados. Testados e deixados de fora: limite menor nos vizinhos, mais peso de conteúdo, outros pesos | Animes e mangás por usuários |

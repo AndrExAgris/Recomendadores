@@ -86,6 +86,9 @@ export const RECS_Q = `query($ids:[Int],$p:Int,$r:Int){Page(page:1,perPage:$p){m
 export const OBRAS_Q = `query($ids:[Int],$p:Int){Page(page:1,perPage:$p){media(id_in:$ids){${CAMPOS_OBRA}}}}`;
 export const FRANQ_Q = `query($ids:[Int],$p:Int){Page(page:1,perPage:$p){media(id_in:$ids){id type format startDate{year month day}
   relations{edges{relationType(version:2) node{id type format startDate{year month day}}}}}}}`;
+/** Uma página do catálogo dos animes mais vistos, com as franquias (visão por conteúdo). */
+export const CATALOGO_Q = `query($p:Int){Page(page:$p,perPage:50){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false,format_not:MUSIC){${CAMPOS_OBRA}
+  relations{edges{relationType(version:2) node{id type format startDate{year month day}}}}}}}`;
 export const REL_Q = `query($ids:[Int],$p:Int){Page(page:1,perPage:$p){media(id_in:$ids){id relations{edges{relationType(version:2)
   node{id type format status siteUrl episodes chapters ${T} coverImage{large} startDate{year month day}
   nextAiringEpisode{episode airingAt}}}}}}}`;

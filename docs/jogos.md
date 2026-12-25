@@ -46,7 +46,7 @@ A lista da família só sai com a sessão logada. Com a chave dá para perguntar
 
 ## Relações entre jogos
 
-`make bibliotecas` (ou o botão em Ajustes) baixa 74 MB do Steam Video Game and Bundle Data (Kang e McAuley, UCSD), treina e apaga os dados brutos. O modelo é o mesmo dos filmes (EASE, `src/util/ease.js`), com 64 mil bibliotecas e "jogou 1 hora ou mais". São 2.184 jogos, quase todos lançados até 2017; os mais novos dependem dos outros sinais. O arquivo fica em `dados/bibliotecas/` e não vai no repositório.
+`make bibliotecas` (ou o botão em Ajustes) baixa 74 MB do Steam Video Game and Bundle Data (Kang e McAuley, UCSD), treina e apaga os dados brutos. O modelo é o mesmo dos filmes (EASE, `src/util/ease.js`), com 64 mil bibliotecas e "jogou 1 hora ou mais". São 2.184 jogos, quase todos lançados até 2017; os mais novos dependem dos outros sinais e levam um empurrão de meio desvio (25/12/2026): sem ele, só 8% dos 20 primeiros do André eram de 2018 em diante; com ele, 15%, com a mesma medida (NDCG@100 0,186 e 0,184; no outro perfil, 0,316 e 0,321) e mais acerto nos novos (recall@100 0,21 e 0,23; 0,28 e 0,31). O arquivo fica em `dados/bibliotecas/` e não vai no repositório.
 
 ## Medidas
 

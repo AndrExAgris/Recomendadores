@@ -23,7 +23,7 @@ const ORDEM_POPULARES = 30;       // a ordem da loja que melhor cobre os jogos m
 const LOTE_CONQUISTAS = 100;      // jogos por pedido na varredura das conquistas
 const PORTUGUES = 22;             // português do Brasil, nos idiomas da loja
 /** Itens da biblioteca que não são jogos. */
-export const RUIDO = /soundtrack|\bost\b|\bdemo\b|playtest|dedicated server|\bsdk\b|artbook|wallpaper engine|public testing/i;
+export const RUIDO = /soundtrack|\bost\b|\bdemo\b|playtest|dedicated server|\bsdk\b|artbook|wallpaper engine|public testing|\bprologue\b|\bbenchmark\b/i;
 
 export const erro = (status, msg) => Object.assign(new Error(msg), { status });
 
