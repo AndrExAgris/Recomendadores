@@ -40,12 +40,12 @@ const postar = (caminho, corpo) => api(caminho, { method: "POST", headers: { "co
 async function tarefa(caminho, corpo, el) {
   const { tarefa: id } = await postar(caminho, corpo);
   try {
-    for (;;) {
+    for (let espera = 120;; espera = Math.min(500, espera * 2)) {
       const r = await fetch("../api/tarefa?id=" + encodeURIComponent(id)).then((x) => x.json());
       if (r.estado === "pronta") return r.resultado;
       if (r.estado === "erro" || r.erro) throw new Error(r.erro || "A tarefa falhou.");
       if (el) mostrarProgresso(el, r.mensagem || "Trabalhando", r.progresso);
-      await new Promise((ok) => setTimeout(ok, 500));
+      await new Promise((ok) => setTimeout(ok, espera));
     }
   } finally { if (el) el.hidden = true; }
 }

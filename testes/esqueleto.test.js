@@ -4,6 +4,7 @@ import { novaObra, novoRegistro } from '../src/modelo.js';
 import { validarAdaptador } from '../src/adaptadores/contrato.js';
 import { recomendar } from '../src/motor/index.js';
 import { abrirBanco, gravarCache, lerCache } from '../src/banco.js';
+import { criarServidor } from '../src/servidor.js';
 
 test('obra e registro seguem o modelo comum', () => {
   const o = novaObra({ midia: 'filmes', idsExternos: { tmdb: '603' }, tituloOriginal: 'The Matrix', criadores: [{ nome: 'Lana Wachowski', papel: 'direcao' }] });
@@ -37,3 +38,14 @@ test('banco cria o esquema e o cache respeita a validade', () => {
   db.close();
 });
 
+
+test('servidor: comprime quando o navegador aceita e responde 304 ao que não mudou', async () => {
+  const s = criarServidor(); await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
+  try {
+    const url = `http://127.0.0.1:${s.address().port}/comum/comum.css`, r = await fetch(url);
+    assert.equal(r.headers.get('content-encoding'), 'gzip');
+    assert.match(await r.text(), /rc-/);
+    assert.equal((await fetch(url, { headers: { 'if-none-match': r.headers.get('etag') } })).status, 304);
+    assert.equal((await fetch(url, { headers: { 'accept-encoding': 'identity' } })).headers.get('content-encoding'), null);
+  } finally { s.closeAllConnections(); s.close(); }
+});

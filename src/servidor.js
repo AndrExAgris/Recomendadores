@@ -4,6 +4,9 @@
  */
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, chavesConfiguradas } from './config.js';
@@ -21,9 +24,17 @@ const TIPOS = {
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.md': 'text/plain; charset=utf-8',
 };
 
-function json(res, status, corpo) {
-  res.writeHead(status, { 'Content-Type': TIPOS['.json'], 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify(corpo));
+const comprimir = promisify(gzip);
+const COMPRIME = /json|text|javascript|svg/, MINIMO_GZIP = 1400;
+const aceitaGzip = (req) => /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+
+/** As listas têm de 1 a 2 MB de JSON; comprimidas, cerca de um décimo. */
+async function json(req, res, status, corpo) {
+  let dados = Buffer.from(JSON.stringify(corpo));
+  const cab = { 'Content-Type': TIPOS['.json'], 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' };
+  if (dados.length > MINIMO_GZIP && aceitaGzip(req)) { dados = await comprimir(dados, { level: 5 }); cab['Content-Encoding'] = 'gzip'; }
+  res.writeHead(status, { ...cab, 'Content-Length': dados.length });
+  res.end(dados);
 }
 
 const LIMITE_CORPO = 80 * 1024 * 1024;
@@ -66,7 +77,19 @@ export function montarRotas(db) {
 const MESMA_PASTA = { '/mangas/': '/animes/' };
 const mesmaPagina = (c) => { for (const [de, para] of Object.entries(MESMA_PASTA)) if (c.startsWith(de)) return para + c.slice(de.length); return c; };
 
-async function servirArquivo(res, caminhoUrl) {
+/** Arquivos da página na memória, já comprimidos; relidos quando mudam no disco. */
+const arquivos = new Map();
+async function arquivo(caminho) {
+  const st = await stat(caminho), marca = `${st.mtimeMs}-${st.size}`;
+  let a = arquivos.get(caminho);
+  if (a?.marca === marca) return a;
+  const bruto = await readFile(caminho), tipo = TIPOS[extname(caminho)] || 'application/octet-stream';
+  a = { marca, tipo, bruto, gz: COMPRIME.test(tipo) && bruto.length > MINIMO_GZIP ? await comprimir(bruto) : null, etag: `"${createHash('sha1').update(bruto).digest('base64url')}"` };
+  arquivos.set(caminho, a);
+  return a;
+}
+
+async function servirArquivo(req, res, caminhoUrl) {
   let relativo = decodeURIComponent(mesmaPagina(caminhoUrl));
   if (relativo.endsWith('/')) relativo += 'index.html';
   else if (!extname(relativo)) {
@@ -76,9 +99,13 @@ async function servirArquivo(res, caminhoUrl) {
   const caminho = normalize(join(WEB, relativo));
   if (!caminho.startsWith(WEB.endsWith(sep) ? WEB : WEB + sep)) { res.writeHead(403).end(); return; }
   try {
-    const conteudo = await readFile(caminho);
-    res.writeHead(200, { 'Content-Type': TIPOS[extname(caminho)] || 'application/octet-stream' });
-    res.end(conteudo);
+    const a = await arquivo(caminho), gz = a.gz && aceitaGzip(req), etag = gz ? a.etag.replace(/"$/, '-gz"') : a.etag;
+    // no-cache: o navegador guarda, mas pergunta se mudou; depois de make update ninguém fica com a página velha
+    const cab = { ETag: etag, 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' };
+    if ((req.headers['if-none-match'] || '').split(/,\s*/).includes(etag)) { res.writeHead(304, cab).end(); return; }
+    const dados = gz ? a.gz : a.bruto;
+    res.writeHead(200, { ...cab, 'Content-Type': a.tipo, 'Content-Length': dados.length, ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
+    res.end(req.method === 'HEAD' ? undefined : dados);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Não encontrado');
   }
@@ -96,14 +123,14 @@ export function criarServidor() {
         const r = await rota(req, url, corpo);
         const status = r?._status || 200;
         if (r && r._status) delete r._status;
-        return json(res, status, r);
+        return await json(req, res, status, r);
       }
-      if (url.pathname.startsWith('/api/')) return json(res, 404, { erro: 'Rota não encontrada' });
+      if (url.pathname.startsWith('/api/')) return await json(req, res, 404, { erro: 'Rota não encontrada' });
       if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
-      await servirArquivo(res, url.pathname);
+      await servirArquivo(req, res, url.pathname);
     } catch (e) {
       if (!e.status) console.error(`${req.method} ${url.pathname}:`, e);
-      json(res, e.status || 500, { erro: e.status || e.fatal ? e.message : 'Erro interno: ' + e.message });
+      if (!res.headersSent) await json(req, res, e.status || 500, { erro: e.status || e.fatal ? e.message : 'Erro interno: ' + e.message });
     }
   });
 }

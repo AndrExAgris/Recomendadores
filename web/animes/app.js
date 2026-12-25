@@ -31,8 +31,8 @@ async function api(caminho, opcoes = {}){
 }
 const postar = (caminho, corpo) => api(caminho, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(corpo)});
 async function esperarTarefa(id, aoProgredir){
-  for(;;){
-    await sleep(500);
+  for(let espera = 120;; espera = Math.min(500, espera * 2)){   // a maioria das listas fica pronta em 0,2 s
+    await sleep(espera);
     const r = await fetch("../api/tarefa?id=" + encodeURIComponent(id)).then(x => x.json());
     if(r.estado === "pronta") return r.resultado;
     if(r.estado === "erro" || r.erro) throw new Error(r.erro || "A tarefa falhou.");
