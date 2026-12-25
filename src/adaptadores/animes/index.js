@@ -362,6 +362,13 @@ export class Animes {
     return { cands: await this.ordenarUsuarios(nome, t, this.semEscondidas(nome, t, cands).filter((c) => c.raw > 0 && (c.m.popularity || 0) >= PUBLICO_MINIMO[t]), opcoes), base: resumo, pos, segundos: segundos(), visao: 'usuarios' };
   }
 
+  /** { id: id da franquia } pelas relações já guardadas, sem consultar o AniList. */
+  franquiasDe(ids) {
+    this.carregarNos(ids);
+    const raiz = uniao([...this.nos.keys()], (id) => this.nos.get(id)?.r);
+    return Object.fromEntries(ids.map((id) => [id, raiz(id)]));
+  }
+
   /** Tira as obras escondidas (e o resto da franquia delas) da lista pronta. */
   semEscondidas(nome, t, cands) {
     const ids = (this.escondidas?.[t].ler(nome) || []).map((a) => +a.alvo.slice(5));

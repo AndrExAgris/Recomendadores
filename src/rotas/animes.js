@@ -27,6 +27,8 @@ export function rotasAnimes(db, pasta) {
     filtrosExtras: [{ id: 'dub', nome: 'Dublagem', tipo: 'idioma' }],
   });
 
+  /** Junta { id: franquia } às listas, com as relações já guardadas: o perfil mostra uma obra por franquia. */
+  const comFranquias = (P) => P && { ...P, franquias: animes.franquiasDe(Object.values(P.lists).flat().map((e) => e.mediaId)) };
   const tipoValido = (t) => { if (!['ANIME', 'MANGA'].includes(t)) throw Object.assign(new Error('Tipo deve ser ANIME ou MANGA.'), { status: 400 }); return t; };
   const perfilValido = (n) => { if (!n) throw Object.assign(new Error('Falta o usuário.'), { status: 400 }); return n; };
 
@@ -41,9 +43,9 @@ export function rotasAnimes(db, pasta) {
     /** Corpo: { nome }. Lê o perfil, as listas e os favoritos do AniList. */
     'POST /api/animes/carregar': (req, url, corpo) => {
       const { nome } = json(corpo);
-      return { tarefa: iniciarTarefa((p) => animes.importar(nome, p)) };
+      return { tarefa: iniciarTarefa(async (p) => comFranquias(await animes.importar(nome, p))) };
     },
-    'GET /api/animes/perfil': (req, url) => animes.perfil(url.searchParams.get('nome') || '') || { _status: 404, erro: 'Perfil não carregado.' },
+    'GET /api/animes/perfil': (req, url) => comFranquias(animes.perfil(url.searchParams.get('nome') || '')) || { _status: 404, erro: 'Perfil não carregado.' },
     'GET /api/animes/usuarios': () => db.prepare('SELECT usuario, importado FROM perfis WHERE midia = ? ORDER BY importado DESC').all(MIDIA),
     /** Corpo: { nome, tipo: ANIME|MANGA, unscored, formats, verVistos, favBonus }. */
     'POST /api/animes/recomendar': (req, url, corpo) => {

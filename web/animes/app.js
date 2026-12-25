@@ -41,10 +41,12 @@ async function esperarTarefa(id, aoProgredir){
 }
 const tarefa = async (caminho, corpo, aoProgredir) => esperarTarefa((await postar(caminho, corpo)).tarefa, aoProgredir);
 /* Perfil vindo do servidor: listas e favoritos viram Maps, como no recomendador antigo. */
+/* a capa da lista vem em 100 px; a de 230 px fica no mesmo endereço, em outra pasta */
+const capaGrande = u => (u || "").replace("/cover/small/", "/cover/medium/");
 function usarPerfil(P){
   const lists = {ANIME:new Map(P.lists.ANIME.map(e => [e.mediaId, e])), MANGA:new Map(P.lists.MANGA.map(e => [e.mediaId, e]))};
   const favs = Object.fromEntries(Object.entries(P.favs).map(([k, v]) => [k, new Map(v.map(m => [m.id, m]))]));
-  Object.assign(S, {user:P.user, lists, favs, recCache:{ANIME:new Map(), MANGA:new Map()}, cands:{ANIME:null, MANGA:null},
+  Object.assign(S, {user:P.user, franquias:P.franquias, lists, favs, recCache:{ANIME:new Map(), MANGA:new Map()}, cands:{ANIME:null, MANGA:null},
     news:null, newsErr:false, spotId:null});
   store.set("pdl-user", P.user.name); store.del("pdl-saiu");
   $$("input[name=u]").forEach(i => i.value = P.user.name);
@@ -193,7 +195,7 @@ function renderProfile(){
   const formatos = RC.contar(vistos, e => FL[e.media?.format] || e.media?.format).map(([r, v]) => ({rotulo:r, valor:v}));
   const origem = RC.contar(vistos, e => CTRY[e.media?.countryOfOrigin] || e.media?.countryOfOrigin).map(([r, v]) => ({rotulo:r, valor:v}));
   const dec = new Map(); for(const e of vistos){ const y = e.media?.startDate?.year; if(y){ const d = Math.floor(y / 10) * 10; dec.set(d, (dec.get(d) || 0) + 1); } }
-  const decs = [...dec].sort((a, b) => a[0] - b[0]).map(([d, n]) => ({rotulo:String(d).slice(2), valor:n, dica:`Anos ${d}: ${n} ${NOME_TIPO}`}));
+  const decs = [...dec].sort((a, b) => a[0] - b[0]).map(([d, n]) => ({rotulo:String(d), valor:n, dica:`Anos ${d}: ${n} ${NOME_TIPO}`}));
   /* você e o AniList: sua nota menos a média do site, por gênero */
   const D = new Map(); let dS = 0, dN = 0;
   for(const e of scored){ const av = e.media?.averageScore; if(!av) continue; const d = e.score - av / 10; dS += d; dN++; for(const g of e.media.genres || []){ const x = D.get(g) || {s:0, n:0}; x.s += d; x.n++; D.set(g, x); } }
@@ -202,7 +204,10 @@ function renderProfile(){
   const semDados = !vistos.some(e => e.media?.startDate);
   /* até 8 gêneros: os 4 em que você é mais generoso que o site e os 4 mais exigentes */
   const difVis = difs.length > 8 ? [...difs.slice(0, 4), ...difs.slice(-4)] : difs;
-  const tops = scored.slice().sort((a, b) => b.score - a.score).slice(0, 12);
+  /* uma por franquia: a temporada de maior nota, com quantas mais você viu */
+  const porFranquia = new Map();
+  for(const e of scored.slice().sort((a, b) => b.score - a.score)){ const k = S.franquias?.[e.mediaId] ?? e.mediaId, x = porFranquia.get(k); x ? x.mais++ : porFranquia.set(k, {...e, mais:0}); }
+  const tops = [...porFranquia.values()].slice(0, 12);
   /* favoritos do AniList deste tipo (a lista de favoritos é por tipo: animes e mangás separados) */
   const favObras = [...(S.favs?.[t]?.values() || [])];
   const pn = RC.painel;
@@ -224,20 +229,20 @@ function renderProfile(){
       ${(() => {
         /* Formatos só viram painel com 3 ou mais (nos mangás quase sempre há um só); com 2, vão numa barra dentro de "Suas notas". */
         const pGen = pn({titulo:"Gêneros", icone:"masks-theater", ajuda:"Quantas obras e, ao lado, a sua média. Na cor secundária, os que você avalia acima da sua média.", corpo:RC.barras(gen),
-          anexos:[(s.genres || []).length ? {titulo:"Gêneros no AniList", icone:"chart-bar", ajuda:"Contagem do próprio AniList, que inclui os planejados.", corpo:`<div class="rc-etiquetas">${s.genres.map(g => etq(`${esc(GL[g.genre] || g.genre)} <b>${fmtN(g.count)}</b>`)).join("")}</div>`} : null]});
+          anexos:[(s.genres || []).some(g => (G.get(g.genre)?.n || 0) !== g.count) ? {titulo:"Gêneros no AniList", icone:"chart-bar", ajuda:"Contagem do próprio AniList, que pode incluir planejados e obras fora desta lista.", corpo:`<div class="rc-etiquetas">${s.genres.map(g => etq(`${esc(GL[g.genre] || g.genre)} <b>${fmtN(g.count)}</b>`)).join("")}</div>`} : null]});
         const pNotas = pn({titulo:"Suas notas", icone:"star", ajuda:"Quantas obras com cada nota, de 1 a 10 (notas com decimal arredondadas).", corpo:RC.colunas(H, {titulo:"Distribuição das suas notas", escala:"nota", altura:10, vazio:"Você ainda não deu notas."}),
           anexos:[{titulo:"Situação na lista", icone:"list", corpo:RC.proporcao(STATUS_ORDER.map(([k, l]) => ({rotulo:l, valor:cnt[k]})), {manterOrdem:true})},
                   formatos.length === 2 ? {titulo:"Formatos", icone:"category", corpo:RC.proporcao(formatos)} : null]});
         const pVoce = pn({titulo:"Você e o AniList", icone:"scale", ajuda:`A sua nota menos a média do AniList, por gênero (pelo menos 3 obras com nota).${dN ? ` No geral: <b>${sinal(dS / dN)}</b>.` : ""}`, corpo:RC.divergentes(difVis.map(x => ({rotulo:GL[x.g] || x.g, valor:x.v, texto:`<b>${sinal(x.v)}</b>`, dica:`${GL[x.g] || x.g}: ${sinal(x.v)} em relação à média do site, em ${x.n} obras`})), {vazio:"Ainda sem notas suficientes."}), nota:"À direita, onde você é mais generoso que o site; à esquerda, mais exigente."});
-        const pDec = pn({titulo:"Décadas de lançamento", icone:"calendar", corpo:RC.colunas(decs, {titulo:"Obras por década", altura:decs.length <= 3 ? 7 : 12}), nota:"90 é 1990, 20 é 2020.",
+        const pDec = pn({titulo:"Décadas de lançamento", icone:"calendar", corpo:RC.colunas(decs, {titulo:"Obras por década", altura:decs.length <= 3 ? 7 : 12}),
           anexos:[{titulo:"Origem", icone:"world", corpo:RC.proporcao(origem)}]});
         if(formatos.length >= 3) return RC.linha(pGen, [pNotas, pn({titulo:"Formatos", icone:"category", corpo:RC.barras(formatos)})]) + RC.linha(pVoce, pDec);
         return RC.linha(pGen, [pNotas, pDec]) + RC.linha(pVoce);
       })()}
       </div>
     </section>
-    ${favObras.length ? `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>Seus favoritos no AniList</h2><p>Na ordem do seu perfil.</p></div><div class="grade-auto grade-midia rc-capas">${favObras.map(m => { const e = S.lists[t].get(m.id); return `<a class="cartao-midia" href="${esc(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(ttl(m))}"><div class="cartao-midia-capa"><img src="${esc(m.coverImage?.medium || "")}" alt="" loading="lazy">${e?.score ? `<span class="cartao-midia-nota">${ico("star")} ${fmtScore(e.score)}</span>` : ""}</div><span class="cartao-midia-titulo">${esc(ttl(m))}</span><span class="cartao-midia-meta">${[FL[m.format], e?.media?.startDate?.year].filter(Boolean).join(" · ")}</span></a>`; }).join("")}</div></section>` : ""}
-    ${tops.length ? `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>Suas maiores notas</h2></div><div class="grade-auto grade-midia rc-capas">${tops.map(e => `<a class="cartao-midia" href="${esc(e.media.siteUrl)}" target="_blank" rel="noopener" title="${esc(ttl(e.media))}"><div class="cartao-midia-capa"><img src="${esc(e.media.coverImage?.medium || "")}" alt="" loading="lazy"><span class="cartao-midia-nota">${ico("star")} ${fmtScore(e.score)}</span></div><span class="cartao-midia-titulo">${esc(ttl(e.media))}</span><span class="cartao-midia-meta">${[FL[e.media.format], e.media.startDate?.year].filter(Boolean).join(" · ")}</span></a>`).join("")}</div></section>` : ""}
+    ${favObras.length ? `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>Seus favoritos no AniList</h2><p>Na ordem do seu perfil.</p></div><div class="grade-auto grade-midia rc-capas">${favObras.map(m => { const e = S.lists[t].get(m.id); return `<a class="cartao-midia" href="${esc(m.siteUrl)}" target="_blank" rel="noopener" title="${esc(ttl(m))}"><div class="cartao-midia-capa"><img src="${esc(capaGrande(m.coverImage?.medium))}" alt="" loading="lazy">${e?.score ? `<span class="cartao-midia-nota">${ico("star")} ${fmtScore(e.score)}</span>` : ""}</div><span class="cartao-midia-titulo">${esc(ttl(m))}</span><span class="cartao-midia-meta">${[FL[m.format], e?.media?.startDate?.year].filter(Boolean).join(" · ")}</span></a>`; }).join("")}</div></section>` : ""}
+    ${tops.length ? `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>Suas maiores notas</h2></div><div class="grade-auto grade-midia rc-capas">${tops.map(e => `<a class="cartao-midia" href="${esc(e.media.siteUrl)}" target="_blank" rel="noopener" title="${esc(ttl(e.media))}"><div class="cartao-midia-capa"><img src="${esc(capaGrande(e.media.coverImage?.medium))}" alt="" loading="lazy"><span class="cartao-midia-nota">${ico("star")} ${fmtScore(e.score)}</span></div><span class="cartao-midia-titulo">${esc(ttl(e.media))}</span><span class="cartao-midia-meta">${[FL[e.media.format], e.media.startDate?.year, e.mais ? `mais ${e.mais} da franquia` : ""].filter(Boolean).join(" · ")}</span></a>`).join("")}</div></section>` : ""}
     ${favS.length || favE.length ? `<section class="painel rc-explica">${ico("heart")}<div><h2>Staff e estúdios favoritos</h2>
       <p>Só os favoritos do AniList que trabalharam em ${NOME_TIPO} da sua lista. Obras com eles ganham até 30% a mais nas recomendações.</p>
       <div class="rc-etiquetas" style="margin-top: var(--e-3)">${favE.map(x => etq(ico("building") + " " + esc(x.name), "secundaria")).join("")}${favS.map(x => etq(ico("user") + " " + esc(x.name?.full || ""), "secundaria")).join("")}</div></div></section>` : ""}
