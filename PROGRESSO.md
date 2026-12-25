@@ -13,7 +13,7 @@ O `.env.example` já estava com uma mudança não commitada (espaços no fim de 
 | Jogos, lista Normal | 0,172 | 0,295 |
 | Animes por usuários | 0,426 (0,592) | 0,316 (0,556), Kuno |
 | Animes por conteúdo | 0,090 (0,417) | a medir |
-| Mangás | 0,290 (0,668) | a medir |
+| Mangás | 0,290 (0,668) | 0,111 (0,617) |
 
 ## Ciclos
 
@@ -23,3 +23,4 @@ O `.env.example` já estava com uma mudança não commitada (espaços no fim de 
 | 2 | Jogos, recomendação | Jogos fora da base de bibliotecas (de 2018 em diante) ganham meio desvio: o topo deixa de ser quase só de antes de 2018. "Prologue" e "benchmark" não são recomendados. Testados e deixados de fora: limite menor nos vizinhos, mais peso de conteúdo, outros pesos | Animes e mangás por usuários |
 | 3 | Animes e mangás por usuários | O voto vale em relação ao total da obra de origem, teto no peso a favor e metade contra, variedade de estúdio e autor, "combina" de 0 a 100 no cartão. André 0,426 → 0,522, Kuno 0,316 → 0,413, mangás 0,290 → 0,382 | Animes por conteúdo |
 | 4 | Animes por conteúdo | Motor novo (hábito, qualidade, popularidade e conteúdo na mesma escala) sobre um catálogo único de 1.500 animes. André 0,090 → 0,369; bons acima dos ruins de 0,417 para 0,684. Motivos em português com exemplo do que a pessoa viu | Página inicial |
+| 5 | Página inicial e navegação | Quem já importou vê cartões curtos com "Ver recomendações": um clique em vez de dois, as quatro mídias quase numa tela só de celular. Jogos mostram o nome da Steam, não o número | Importação |

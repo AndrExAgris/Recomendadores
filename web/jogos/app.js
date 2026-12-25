@@ -53,7 +53,7 @@ async function tarefa(caminho, corpo, el) {
 // ------------------------------------------------------------ configuração salva
 const CFG_CHAVE = "recomendadores-jogos:config";
 const cfg = Object.assign(
-  { qtd: 48, pop: "equilibrado", modo: "normal", positivas: 0.8, minimo: 200, anos: 0, preco: "", pt: false, ultimo: "" },
+  { qtd: 48, pop: "equilibrado", modo: "normal", positivas: 0.8, minimo: 200, anos: 0, preco: "", pt: false, ultimo: "", nome: "" },
   (() => { try { return JSON.parse(localStorage.getItem(CFG_CHAVE) || "{}"); } catch { return {}; } })()
 );
 const salvarCfg = () => { try { localStorage.setItem(CFG_CHAVE, JSON.stringify(cfg)); } catch { /* sem armazenamento */ } };
@@ -209,6 +209,7 @@ function renderPerfil() {
   const r = E.p.resumo;
   $("#perfil-avatar").src = r.avatar;
   $("#perfil-nome").textContent = r.nome;
+  if (cfg.nome !== r.nome) { cfg.nome = r.nome; salvarCfg(); }   // a página inicial mostra o nome, não o número
   $("#perfil-link").href = r.link;
   $("#sem-perfil").hidden = true;
   $("#conteudo-perfil").hidden = false;
@@ -561,7 +562,7 @@ async function ligar() {
 
   // configurações
   const fecharConfig = () => { $("#config").hidden = true; $('[data-od-alternar="config"]').setAttribute("aria-expanded", "false"); };
-  $("#botao-sair").addEventListener("click", () => { cfg.ultimo = ""; salvarCfg(); $("#campo-perfil").value = ""; fecharConfig(); sairDoPerfil(); });
+  $("#botao-sair").addEventListener("click", () => { cfg.ultimo = ""; cfg.nome = ""; salvarCfg(); $("#campo-perfil").value = ""; fecharConfig(); sairDoPerfil(); });
   $$("[data-abrir-gosto]").forEach((b) => b.addEventListener("click", () => { fecharConfig(); OpenDesign.abrirDialogo("dlg-gosto"); }));
   $$("[data-fechar-gosto]").forEach((b) => b.addEventListener("click", () => OpenDesign.fecharDialogo("dlg-gosto")));
 
