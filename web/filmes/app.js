@@ -309,6 +309,18 @@ function applyFilters(keep){
   R.list = L;
   if(!keep) R.shown = 30;
   renderResults();
+  RC.filtrosAtivos($("#v-recs .rc-barra-acoes"), ativos());
+}
+/* filtros ligados, para as fichas acima da lista */
+function ativos(){
+  const F = S.F, out = [], add = (rotulo, muda) => out.push({rotulo, tirar:refaz => { muda(); if(refaz){ syncFilters(); applyFilters(); } }});
+  if(F.q) add(`“${F.q}”`, () => F.q = "");
+  if(F.minAvg) add(`Nota ${String(F.minAvg).replace(".", ",")} ou mais`, () => F.minAvg = 0);
+  for(const [g, v] of Object.entries(F.genres)) add((v === -1 ? "Sem " : "") + GN[g], () => delete F.genres[g]);
+  if(F.yFrom || F.yTo) add(F.yFrom && F.yTo ? `${F.yFrom} a ${F.yTo}` : F.yFrom ? `Desde ${F.yFrom}` : `Até ${F.yTo}`, () => { F.yFrom = F.yTo = ""; });
+  if(F.lang) add(langName(F.lang), () => F.lang = "");
+  if(F.ctry) add(paisNome(F.ctry), () => F.ctry = "");
+  return out;
 }
 function rate(src, val, t){ return `<span class="rc-nota" title="${esc(t || src)}"><small>${src}</small> ${val}</span>`; }
 function ratesHTML(c){

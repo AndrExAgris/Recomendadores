@@ -317,3 +317,21 @@ a.rc-midia:hover .rc-abrir .icone { transform: translateX(2px); }
 .rc-midia-topo > div { min-width: 0; overflow-wrap: anywhere; }
 .rc-midia-acoes { display: flex; flex-wrap: wrap; gap: var(--e-2); }
 .rc-midia-acoes .botao-primario { flex: 1 1 auto; justify-content: center; }
+
+/* ---------- filtros ligados, acima da lista ---------- */
+.rc-ativos .rc-ficha .icone { width: 14px; height: 14px; }
+.rc-ativos[hidden] { display: none; }
+.rc-n-ativos { min-width: 18px; padding: 0 5px; border-radius: var(--raio-total); background: var(--primaria-texto); color: var(--fundo); font: 600 var(--tamanho-ui-pequeno)/18px var(--font-interface); text-align: center; }
+.rc-n-ativos[hidden] { display: none; }
+
+/* ---------- celular: todas as abas à vista e a lista mais perto do topo ---------- */
+@media (max-width: 36rem) {
+  .topo-site > .abas { justify-content: space-between; gap: 0; }
+  .topo-site > .abas .aba { padding-inline: var(--e-2); }
+  .topo-site > .abas .aba .icone { display: none; }
+  .rc-resultados > .rc-cabecalho .rc-sobretitulo { display: none; }
+  .rc-barra-acoes .campo { flex: 1 0 100%; order: 1; }
+  .rc-rotulo-largo { display: none; }
+  .rc-barra-acoes .campo .rotulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rc-barra-acoes .campo .selecao { width: 100%; }
+}

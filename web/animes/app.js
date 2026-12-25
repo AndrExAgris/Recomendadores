@@ -363,6 +363,22 @@ function recCard(c, i, t){
     rodape:`<div class="rc-acoes"><button type="button" class="botao botao-terciario" data-esconder="${m.id}" aria-label="Não mostrar mais ${esc(ttl(m))}">${ico("eye-off")} Não mostrar</button></div>`});
 }
 
+/* filtros ligados, para as fichas acima da lista */
+function ativos(t){
+  const F = S.F[t], out = [], add = (rotulo, muda) => out.push({rotulo, tirar:refaz => { muda(); if(refaz){ renderSide(t); renderBase(); rerender(); } }});
+  if(F.status !== "any") add(F.status === "done" ? "Completa" : "Em lançamento", () => F.status = "any");
+  if(F.length !== "any"){ const [a, b] = LEN[t][F.length], u = t === "ANIME" ? "ep." : "cap."; add(b > 1e8 ? `${a} ${u} ou mais` : `${a} a ${b} ${u}`, () => F.length = "any"); }
+  const padrao = defF(t).formats;
+  if(F.formats.size !== padrao.size || [...F.formats].some(x => !padrao.has(x))) add(F.formats.size ? "Só " + FORMATS[t].filter(([k]) => F.formats.has(k)).map(([, l]) => l).join(", ") : "Nenhum formato", () => F.formats = defF(t).formats);
+  if(F.country) add(CTRY[F.country], () => F.country = "");
+  if(F.dub) add("Dublado em " + DUB_LANGS[F.dub], () => F.dub = "");
+  for(const [g, v] of Object.entries(F.genres)) add((v === -1 ? "Sem " : "") + (GENEROS_TEMAS.find(([k]) => k === g)?.[1] || g), () => delete F.genres[g]);
+  if(F.yearFrom || F.yearTo) add(textoAnos(F), () => { F.yearFrom = F.yearTo = ""; });
+  if(F.minAvg) add(`Média ${F.minAvg}% ou mais`, () => F.minAvg = 0);
+  if(F.pop !== "any") add(F.pop === "gem" ? "Joias escondidas" : "Populares", () => F.pop = "any");
+  return out;
+}
+
 /* ---------- esconder: tira a obra (e a franquia) das listas, guardado no servidor ---------- */
 const urlEscondidas = (id) => `escondidas?nome=${encodeURIComponent(S.user.name)}&tipo=${TIPO}${id ? "&id=" + id : ""}`;
 async function esconder(id){
@@ -400,6 +416,7 @@ function renderRecs(msg, fromDub){
   if(!S.cands[K(t)]) return;
   box.removeAttribute("aria-busy");
   const list = filtered(t); S.list = list;
+  RC.filtrosAtivos($("#v-rec .rc-barra-acoes"), ativos(t));
   const dubOn = t === "ANIME" && F.dub;
   const pend = dubOn && filtered(t, true).some(c => dubState(F.dub, c.m) === undefined);
   $("#contagem").textContent = `${list.length} sugest${list.length === 1 ? "ão" : "ões"}${pend ? " até agora" : ""}`;

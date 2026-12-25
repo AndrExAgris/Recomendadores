@@ -135,6 +135,24 @@
   });
   document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") delete document.body.dataset.filtrosAbertos; });
 
+  /**
+   * Filtros ligados, à vista acima da lista: cada ficha tira um. lista: [{ rotulo, tirar }]; ao mudar, a página chama
+   * de novo. O número também vai no botão Filtros do celular.
+   */
+  function filtrosAtivos(barra, lista) {
+    let box = barra.nextElementSibling;
+    if (!box || !box.classList.contains("rc-ativos")) { box = document.createElement("div"); box.className = "rc-ativos rc-fichas"; barra.after(box); }
+    box.hidden = !lista.length;
+    box.innerHTML = lista.map((f, i) => `<button type="button" class="rc-ficha" data-i="${i}" aria-label="Tirar o filtro ${esc(f.rotulo)}">${esc(f.rotulo)} ${ico("x")}</button>`).join("")
+      + (lista.length > 1 ? `<button type="button" class="botao botao-terciario rc-tirar-todos" data-todos>Limpar tudo</button>` : "");
+    box.onclick = (ev) => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if ("todos" in b.dataset) lista.forEach((f, i) => f.tirar(i === lista.length - 1)); else lista[+b.dataset.i].tirar(true);
+    };
+    const botao = barra.querySelector("[data-abrir-filtros]");
+    if (botao) { let n = botao.querySelector(".rc-n-ativos"); if (!n) { n = document.createElement("span"); n.className = "rc-n-ativos"; botao.append(n); } n.textContent = lista.length || ""; n.hidden = !lista.length; }
+  }
+
   /** Ícones escritos no HTML como <svg class="icone" data-i="nome"></svg>. */
   function preencherIcones(raiz = document) {
     raiz.querySelectorAll("svg[data-i]").forEach((s) => {
@@ -146,6 +164,6 @@
   }
   preencherIcones();
 
-  window.RC = { preencherIcones, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, contar, cat,
+  window.RC = { preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, contar, cat,
     fmtN: (n) => NF.format(n || 0), fmt1: (n) => NF1.format(n || 0) };
 })();

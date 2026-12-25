@@ -367,6 +367,19 @@ function passaNosFiltros(c) {
     && (!cfg.preco || (cfg.preco === "gratis" ? valor === 0 : cfg.preco === "oferta" ? c.desconto > 0 : valor <= +cfg.preco));
 }
 
+/* filtros fora do padrão, para as fichas acima da lista */
+function ativos() {
+  const out = [], sel = (k, id, padrao) => {
+    if (cfg[k] === padrao) return;
+    const el = $("#filtro-" + id), txt = el.selectedOptions[0]?.textContent || "";
+    const rotulo = { positivas: cfg[k] ? `${txt} positivas` : "Qualquer avaliação", minimo: cfg[k] ? `Avaliações: ${txt}` : "Qualquer número de avaliações" }[k] || txt;
+    out.push({ rotulo, tirar: (refaz) => { cfg[k] = padrao; el.value = String(padrao); salvarCfg(); if (refaz) renderRecs(); } });
+  };
+  sel("positivas", "positivas", 0.8); sel("minimo", "minimo", 200); sel("anos", "anos", 0); sel("preco", "preco", "");
+  if (cfg.pt) out.push({ rotulo: "Em português", tirar: (refaz) => { cfg.pt = false; $("#filtro-pt").checked = false; salvarCfg(); if (refaz) renderRecs(); } });
+  return out;
+}
+
 function renderRecs() {
   $("#recs-sem-perfil").hidden = !!E.p;
   $("#recs-com-perfil").hidden = !E.p;
@@ -376,6 +389,7 @@ function renderRecs() {
     for (const k of ["recs", "agora", "desejos"]) { $("#contagem-" + k).textContent = ""; $("#painel-" + k).innerHTML = ""; }
     return;
   }
+  RC.filtrosAtivos($("#recs-com-perfil .rc-barra-acoes"), ativos());
   const filtrou = vazio("filter-off", "Nenhum jogo passou nos filtros", "Afrouxe as avaliações, o lançamento, o preço ou o idioma nos filtros.");
   const recs = R.lista.filter(passaNosFiltros).slice(0, cfg.qtd), agora = R.agora.filter(passaNosFiltros);
   $("#contagem-recs").textContent = recs.length || "";
