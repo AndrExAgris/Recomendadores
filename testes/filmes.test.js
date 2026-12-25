@@ -6,7 +6,7 @@ import { lerCsv } from '../src/util/comum.js';
 import { mkdtempSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { lerExportacao } from '../src/adaptadores/filmes/index.js';
+import { lerExportacao, arquivosDoEnvio } from '../src/adaptadores/filmes/index.js';
 import { montarHistorico, montarPerfil, pontuar, conteudo, aplicarAjustes, montarLista, explicar, mesmaEquipe, MODOS } from '../src/adaptadores/filmes/motor.js';
 import { Ajustes } from '../src/util/ajustes.js';
 import { Relacoes } from '../src/adaptadores/filmes/movielens.js';
@@ -151,4 +151,14 @@ test('outra versão do mesmo filme: mesma direção e quase o mesmo elenco', () 
   assert.ok(mesmaEquipe(ft(1, { dir, cast: elenco(0) }), ft(2, { dir, cast: elenco(1) })));
   assert.ok(!mesmaEquipe(ft(1, { dir, cast: elenco(0) }), ft(2, { dir, cast: elenco(5) })));
   assert.ok(!mesmaEquipe(ft(1, { cast: elenco(0) }), ft(2, { cast: elenco(0) })));
+});
+
+test('importação: explica o arquivo errado e aceita os .csv soltos do Safari', () => {
+  const envio = (nome, texto) => () => lerExportacao(arquivosDoEnvio(nome, Buffer.from(texto)));
+  assert.throws(envio('foto.jpg', 'x'), /não é a exportação do Letterboxd/);
+  assert.throws(envio('ratings-imdb.csv', 'Const,Your Rating\ntt1,9\n'), /lista do IMDb/);
+  assert.throws(envio('watched.csv', 'Date,Name,Year,Letterboxd URI\n'), /nenhum filme visto/);
+  const D = envio('arquivos.json', JSON.stringify({ 'watched.csv': 'Date,Name,Year,Letterboxd URI\n2024-01-01,Matrix,1999,u1\n', 'ratings.csv': 'Date,Name,Year,Letterboxd URI,Rating\n2024-01-01,Matrix,1999,u1,4.5\n' }))();
+  assert.equal(D.films.length, 1);
+  assert.equal(D.films[0].r, 4.5);
 });

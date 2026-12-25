@@ -42,11 +42,16 @@ function tipoCsv(caminho) {
 /** Junta os arquivos da exportação num histórico: { user, display, films: [{k,n,y,r,l,fav,d,us}], wl }. */
 export function lerExportacao(arquivos) {
   const T = {};
+  if (![...arquivos.keys()].some((n) => /\.csv$/i.test(n))) throw new Error('Este arquivo não é a exportação do Letterboxd. Envie o .zip de Settings, Data, Export your data, ou os .csv que vêm dentro dele.');
   for (const [nome, dados] of arquivos) {
     if (!/\.csv$/i.test(nome)) continue;
     const ty = tipoCsv(nome); if (ty) T[ty] = dados.toString('utf8');
   }
-  if (!T.watched && !T.ratings && !T.diary) throw new Error('Não achei os arquivos da exportação (watched.csv, ratings.csv). Envie o .zip que o Letterboxd gera em Settings, Data.');
+  if (!T.watched && !T.ratings && !T.diary) {
+    const imdb = [...arquivos.values()].some((d) => /^\uFEFF?"?Const"?,/.test(d.toString('utf8', 0, 40)));
+    throw new Error(imdb ? 'Esta é uma lista do IMDb. Importe-a primeiro no Letterboxd (letterboxd.com/import) e envie aqui a exportação de lá.'
+      : 'Faltam os filmes vistos: o .zip do Letterboxd traz watched.csv e ratings.csv. Envie o arquivo inteiro, como ele foi baixado.');
+  }
   const ent = new Map(), wl = new Map();
   const pegar = (row) => {
     const n = row.Name, y = +row.Year || null, k = nk(n) + '|' + (y || '');
@@ -66,11 +71,14 @@ export function lerExportacao(arquivos) {
   const user = prof?.Username || '';
   const favUris = String(prof?.['Favorite Films'] || '').split(',').map((x) => x.trim()).filter(Boolean);
   { const pu = porUri(); favUris.forEach((u) => { const e = pu.get(u); if (e) e.fav = true; }); }
+  if (!ent.size) throw new Error('A exportação está certa, mas não tem nenhum filme visto. Marque alguns filmes no Letterboxd e exporte de novo.');
   return { user, display: prof?.['Given Name'] || user || 'Seu perfil', films: [...ent.values()], wl: [...wl.values()] };
 }
 
+/** O .zip, um .csv, ou os .csv soltos num JSON { nome: texto } (o Safari descompacta o .zip sozinho ao baixar). */
 export function arquivosDoEnvio(nome, buf) {
-  if (/\.zip$/i.test(nome) || buf.readUInt32LE(0) === 0x04034b50) return lerZip(buf);
+  if (nome === 'arquivos.json') return new Map(Object.entries(JSON.parse(buf.toString('utf8'))).map(([n, t]) => [n, Buffer.from(String(t))]));
+  if (/\.zip$/i.test(nome) || (buf.length > 3 && buf.readUInt32LE(0) === 0x04034b50)) return lerZip(buf);
   return new Map([[nome, buf]]);
 }
 

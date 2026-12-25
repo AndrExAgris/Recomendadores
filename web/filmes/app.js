@@ -67,12 +67,17 @@ function gravarOpcoes(){ try{ localStorage.setItem(OPCOES_CHAVE, JSON.stringify(
 /* ---------- importação: o .zip vai inteiro para o servidor ---------- */
 async function importFiles(files){
   if(!CONFIG.temChave) throw new Error("Falta a chave do TMDB no .env do servidor (TMDB_API_KEY).");
-  const f = files.find(x => /\.zip$/i.test(x.name)) || files[0];
+  let f = files.find(x => /\.zip$/i.test(x.name)) || files[0];
+  /* o Safari descompacta o .zip ao baixar: aceita também os .csv soltos */
+  const csv = files.filter(x => /\.csv$/i.test(x.name));
+  if(csv.length > 1) f = new File([JSON.stringify(Object.fromEntries(await Promise.all(csv.map(async x => [x.name, await x.text()]))))], "arquivos.json");
   busy("Enviando a exportação…");
   const {tarefa} = await api("importar?nome=" + encodeURIComponent(f.name), {method:"POST", body:f});
   const {usuario} = await esperarTarefa(tarefa, busy);
   await carregarPerfil(usuario);
   go("perfil");
+  const fora = S.data.films.filter(x => !x.id).length;
+  OpenDesign.toast({texto:`${fmtN(S.data.films.length - fora)} filmes importados.${fora ? ` ${fmtN(fora)} ficaram de fora: veja o porquê no fim do perfil.` : ""}`});
 }
 /* Perfil guardado no servidor: histórico, ajustes, detalhes dos filmes e as obras já sem duplicatas. */
 async function carregarPerfil(usuario){
@@ -151,8 +156,8 @@ function renderUpload(){
     <div class="vazio rc-envio" id="drop">
       ${ico("file-upload")}
       <strong>Nenhum perfil importado</strong>
-      <span class="pequeno">No Letterboxd, abra <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Settings, Data</a>, clique em Export your data e envie aqui o .zip que ele baixa. Também dá para arrastar o arquivo para cá.</span>
-      <button type="button" class="botao botao-primario" id="pick">${ico("upload")} Escolher o .zip da exportação</button>
+      <span class="pequeno">No Letterboxd, abra <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Settings, Data</a>, clique em Export your data e envie aqui o .zip que ele baixa. Também dá para arrastar o arquivo para cá. No Safari o .zip vem aberto: escolha todos os .csv da pasta.</span>
+      <button type="button" class="botao botao-primario" id="pick">${ico("upload")} Escolher a exportação</button>
     </div>
     <div id="salvos"></div>
     <p class="pequeno texto-2">O histórico fica guardado no servidor de casa, para não precisar enviar de novo. Para apagar: engrenagem, Apagar este perfil do servidor.</p>`;
@@ -268,7 +273,7 @@ function renderProfile(){
     <section class="rc-secao">
       <div class="rc-secao-cabeca"><h2>Conferência da importação</h2></div>
       <div class="rc-conferencia">
-      <details class="painel rc-detalhe"><summary>${unres.length ? `${fmtN(unres.length)} ${unres.length > 1 ? "filmes não foram encontrados no TMDB e ficaram de fora" : "filme não foi encontrado no TMDB e ficou de fora"}` : "Todos os filmes foram encontrados no TMDB"}</summary>${unres.length ? `<p class="pequeno texto-2">Sem o TMDB não há gênero, elenco nem direção: eles não entram no perfil nem nas recomendações. Costuma ser curta, série ou título que o Letterboxd escreve diferente.</p><ul>${unres.slice(0, 300).map(f => `<li>${esc(f.n)}${f.y ? ` (${f.y})` : ""}</li>`).join("")}</ul>` : ""}</details>
+      <details class="painel rc-detalhe"><summary>${unres.length ? `${fmtN(unres.length)} ${unres.length > 1 ? "títulos ficaram de fora: séries, episódios e o que o TMDB não tem" : "título ficou de fora: o TMDB não tem um filme com esse nome e ano"}` : "Todos os filmes foram encontrados no TMDB"}</summary>${unres.length ? `<p class="pequeno texto-2">O Letterboxd também aceita séries, minisséries e episódios, que não são filmes no TMDB. Eles contam na sua nota média, mas não nos gráficos nem nas recomendações.</p><ul>${unres.slice(0, 300).map(f => `<li>${esc(f.n)}${f.y ? ` (${f.y})` : ""}</li>`).join("")}</ul>` : ""}</details>
       <details class="painel rc-detalhe"><summary>${semNota.length ? `${fmtN(semNota.length)} ${semNota.length > 1 ? "filmes cadastrados sem nota contam como neutros" : "filme cadastrado sem nota conta como neutro"}` : "Nenhum filme cadastrado sem nota"}</summary><p class="pequeno texto-2">${semNota.length ? "Valem o mesmo que a sua média: contam como vistos e mostram o que você costuma ver, sem puxar o gosto para cima nem para baixo." : "Todos os filmes vistos têm nota. Os que você marcar como vistos no Letterboxd sem dar nota aparecem aqui e contam como neutros."}</p>${semNota.length ? `<ul>${semNota.slice(0, 400).map(f => `<li>${esc(S.feat.get(f.id)?.t || f.n)}${f.y ? ` (${f.y})` : ""}</li>`).join("")}</ul>` : ""}</details>
       </div>
     </section>`;
