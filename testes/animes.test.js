@@ -139,3 +139,14 @@ test('motor dos animes: aprende o gosto, dá motivo e não repete estúdio', () 
   for (const c of lista.slice(0, 6)) vezes.set(c.m.studios.nodes[0].id, (vezes.get(c.m.studios.nodes[0].id) || 0) + 1);
   assert.ok(Math.max(...vezes.values()) <= 2);
 });
+
+test('obra escondida sai da lista junto com a franquia, e volta ao desfazer', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'rc-')), a = new Animes(abrirBanco(join(pasta, 'b.sqlite')), pasta);
+  a.nos.set(1, { r: [2] }); a.nos.set(2, { r: [] }); a.nos.set(3, { r: [] });
+  const lista = [{ m: obra(2) }, { m: obra(3) }];
+  a.escondidas.ANIME.marcar('ana', 'nenhuma', [{ alvo: 'obra:1', nome: 'Um' }]);
+  assert.deepEqual(a.semEscondidas('ana', 'ANIME', lista).map((c) => c.m.id), [3]);
+  assert.equal(a.semEscondidas('ana', 'MANGA', lista).length, 2);
+  a.escondidas.ANIME.desfazer('ana', 'obra:1');
+  assert.equal(a.semEscondidas('ana', 'ANIME', lista).length, 2);
+});

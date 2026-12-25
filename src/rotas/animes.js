@@ -11,8 +11,8 @@ let servico = null;
 /** Baixa o catálogo dos animes por conteúdo, se ainda não estiver no cache. Falhar aqui não atrapalha o servidor. */
 export const aquecerAnimes = () => catalogo(servico).catch((e) => console.warn('Catálogo de animes:', e.message));
 
-export function rotasAnimes(db) {
-  const animes = servico = new Animes(db);
+export function rotasAnimes(db, pasta) {
+  const animes = servico = new Animes(db, pasta);
   let atualizando = null;
   registrarAdaptador(MIDIA, {
     id: 'anilist', midias: ['animes', 'mangas'],
@@ -27,7 +27,17 @@ export function rotasAnimes(db) {
     filtrosExtras: [{ id: 'dub', nome: 'Dublagem', tipo: 'idioma' }],
   });
 
+  const tipoValido = (t) => { if (!['ANIME', 'MANGA'].includes(t)) throw Object.assign(new Error('Tipo deve ser ANIME ou MANGA.'), { status: 400 }); return t; };
+  const perfilValido = (n) => { if (!n) throw Object.assign(new Error('Falta o usuário.'), { status: 400 }); return n; };
+
   return {
+    /** Obras escondidas da lista. POST { nome, tipo, id, titulo }; DELETE ?nome=&tipo=&id= mostra de novo. */
+    'GET /api/animes/escondidas': (req, url) => animes.escondidas[tipoValido(url.searchParams.get('tipo'))].ler(perfilValido(url.searchParams.get('nome'))),
+    'POST /api/animes/escondidas': (req, url, corpo) => {
+      const { nome, tipo, id, titulo } = json(corpo);
+      return animes.escondidas[tipoValido(tipo)].marcar(perfilValido(nome), 'nenhuma', [{ alvo: 'obra:' + id, nome: titulo }], { id, t: titulo });
+    },
+    'DELETE /api/animes/escondidas': (req, url) => animes.escondidas[tipoValido(url.searchParams.get('tipo'))].desfazer(perfilValido(url.searchParams.get('nome')), 'obra:' + url.searchParams.get('id')),
     /** Corpo: { nome }. Lê o perfil, as listas e os favoritos do AniList. */
     'POST /api/animes/carregar': (req, url, corpo) => {
       const { nome } = json(corpo);

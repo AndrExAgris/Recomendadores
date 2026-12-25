@@ -448,7 +448,8 @@ function renderAjuste(){
   $("#dlg-ajuste-voltar").hidden = !AJ.acao; $("#dlg-ajuste-ok").hidden = !AJ.acao;
   if(!AJ.acao){
     box.innerHTML = `<p>O que você quer a partir de <b>${esc(c.t)}</b>?</p><div class="lista-config">${Object.entries(PEDIDO).map(([k, [t, d]]) =>
-      `<button type="button" class="linha-config" data-acao="${k}">${ico(ACAO[k][0])}<span class="linha-texto"><span class="linha-titulo">${t}</span><span class="linha-descricao">${d}</span></span>${ico("chevron-right")}</button>`).join("")}</div>`;
+      `<button type="button" class="linha-config" data-acao="${k}">${ico(ACAO[k][0])}<span class="linha-texto"><span class="linha-titulo">${t}</span><span class="linha-descricao">${d}</span></span>${ico("chevron-right")}</button>`).join("")}
+      <button type="button" class="linha-config" data-ja-vi>${ico("check")}<span class="linha-texto"><span class="linha-titulo">Já vi este filme</span><span class="linha-descricao">Só tira ele da lista. O resto não muda.</span></span></button></div>`;
     return;
   }
   if(AJ.confirmar){
@@ -464,6 +465,7 @@ function renderAjuste(){
 $("#dlg-ajuste").addEventListener("click", ev => {
   const b = ev.target.closest("button"); if(!b) return;
   if(b.dataset.acao){ AJ.acao = b.dataset.acao; renderAjuste(); }
+  else if("jaVi" in b.dataset){ AJ.acao = "nenhuma"; AJ.escolhidos = new Map([["filme:" + AJ.filme.id, {alvo:"filme:" + AJ.filme.id, nome:AJ.filme.t}]]); $("#dlg-ajuste-ok").onclick(); }
   else if(b.dataset.alvo){
     const {alvo, nome} = b.dataset, rolagem = $(".rc-ajuste-motivos").scrollTop;
     AJ.escolhidos.has(alvo) ? AJ.escolhidos.delete(alvo) : AJ.escolhidos.set(alvo, {alvo, nome});
@@ -479,7 +481,7 @@ $("#dlg-ajuste-ok").onclick = async () => {
   try{
     S.ajustes = await postar("ajustes", {usuario:S.data.user, acao:AJ.acao, motivos, filme:{id:AJ.filme.id, t:AJ.filme.t}});
     S.cont = null; refazer();
-    OpenDesign.toast({texto:"Ajuste guardado. A lista já conta com ele.", acao:{rotulo:"Desfazer", ao:async () => {
+    OpenDesign.toast({texto:motivos.length === 1 && AJ.acao === "nenhuma" && /^filme:/.test(motivos[0].alvo) ? `${AJ.filme.t} saiu da lista.` : "Ajuste guardado. A lista já conta com ele.", acao:{rotulo:"Desfazer", ao:async () => {
       try{
         for(const m of motivos){ const a = antes.get(m.alvo); S.ajustes = a ? await postar("ajustes", {usuario:S.data.user, acao:a.acao, motivos:[{alvo:a.alvo, nome:a.nome}], filme:a.filme}) : await api(doUsuario("ajustes") + "&alvo=" + encodeURIComponent(m.alvo), {method:"DELETE"}); }
         S.cont = null; refazer();

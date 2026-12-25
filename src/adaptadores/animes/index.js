@@ -22,6 +22,7 @@
  * - visão por conteúdo só dos animes (conteudo.js).
  */
 import { ajustarPopularidade, POPULARIDADE_PADRAO } from '../../motor/popularidade.js';
+import { Ajustes } from '../../util/ajustes.js';
 import { recomendarConteudo } from './conteudo.js';
 import { listaVariada, raridades } from './motor.js';
 import { gql, emLotes, aoPausar, wiki, USER_Q, FAV_Q, LIST_Q, RECS_Q, OBRAS_Q, FRANQ_Q, REL_Q, DUB_Q, DUB_PERS_Q, STAFF_OBRAS_Q } from './anilist.js';
@@ -57,7 +58,11 @@ const PESO_NOTA = 0.2;            // da nota pública, em desvios, sobre o log d
 const BONUS_CRIADOR = 0.15;       // cada staff ou estúdio favorito em comum, até 2
 
 export class Animes {
-  constructor(db) { this.db = db; this.nos = new Map(); this.obras = new Map(); this.versoes = new Map(); this.avisosCatalogo = new Set(); }
+  constructor(db, pasta = null) {
+    // obras que a pessoa mandou esconder, em dados/ajustes/, por perfil e tipo
+    this.escondidas = pasta && { ANIME: new Ajustes(pasta, 'animes'), MANGA: new Ajustes(pasta, 'mangas') };
+    this.db = db; this.nos = new Map(); this.obras = new Map(); this.versoes = new Map(); this.avisosCatalogo = new Set();
+  }
 
   /* ---------- nós de franquia: id → {t, f, d, r:[ids], at}, guardados no banco ---------- */
   carregarNos(ids) {
@@ -349,12 +354,21 @@ export class Animes {
     if (opcoes.visao === 'conteudo') {
       if (t !== 'ANIME') throw Object.assign(new Error('A visão por conteúdo é só dos animes.'), { status: 400 });
       const cands = await recomendarConteudo(this, P, t, seeds, opcoes, resumo.media, progresso);
-      return { cands, base: resumo, pos, segundos: segundos(), visao: 'conteudo' };
+      return { cands: this.semEscondidas(nome, t, cands), base: resumo, pos, segundos: segundos(), visao: 'conteudo' };
     }
     const recs = await this.recomendacoesDe(t, seeds.map((s) => s.id), progresso);
     const agregados = this.agregar(t, seeds, recs);
     const cands = [...(await this.agruparFranquias(t, P, agregados, opcoes, progresso)).values()];
-    return { cands: await this.ordenarUsuarios(nome, t, cands.filter((c) => c.raw > 0 && (c.m.popularity || 0) >= PUBLICO_MINIMO[t]), opcoes), base: resumo, pos, segundos: segundos(), visao: 'usuarios' };
+    return { cands: await this.ordenarUsuarios(nome, t, this.semEscondidas(nome, t, cands).filter((c) => c.raw > 0 && (c.m.popularity || 0) >= PUBLICO_MINIMO[t]), opcoes), base: resumo, pos, segundos: segundos(), visao: 'usuarios' };
+  }
+
+  /** Tira as obras escondidas (e o resto da franquia delas) da lista pronta. */
+  semEscondidas(nome, t, cands) {
+    const ids = (this.escondidas?.[t].ler(nome) || []).map((a) => +a.alvo.slice(5));
+    if (!ids.length) return cands;
+    this.carregarNos(ids);
+    const raiz = uniao([...this.nos.keys()], (id) => this.nos.get(id)?.r), fora = new Set(ids.map(raiz));
+    return cands.filter((c) => !fora.has(raiz(c.m.id)));
   }
 
   /** Nota final da visão por usuários e a ordem da lista, com variedade. Acrescenta nota e compat (0 a 100). */

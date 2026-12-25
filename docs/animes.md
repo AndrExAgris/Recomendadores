@@ -10,6 +10,8 @@ Refeito em 25/12/2026. O código fica em `src/adaptadores/animes/`: `anilist.js`
 4. Fora: menos de 2.000 pessoas no anime ou 500 no mangá, e as franquias já começadas.
 5. Variedade: até 2 obras por estúdio (ou autor) a cada 20 e desconto para obras muito parecidas.
 
+O botão Não mostrar de cada cartão tira a obra e a franquia dela das duas visões. Fica em `dados/ajustes/animes-<usuário>.json` (ou `mangas-`), fora do banco, e se desfaz em Escondidos, dublagem e dados.
+
 ## Por conteúdo (só animes)
 
 Candidatos: os 1.500 animes mais vistos do AniList, um catálogo só para todos, guardado por 30 dias. Ele é baixado sozinho quando o servidor sobe (30 consultas, cerca de 1 minuto). Uma obra por franquia, a primeira.

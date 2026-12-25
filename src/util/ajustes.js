@@ -1,5 +1,5 @@
 /**
- * Ajustes do botão de cada filme ou jogo, num arquivo por perfil: dados/ajustes/<mídia>-<usuário>.json.
+ * Ajustes do botão de cada filme ou jogo e as obras escondidas dos animes e mangás, num arquivo por perfil: dados/ajustes/<mídia>-<usuário>.json.
  * Separado do banco (dados importados e cache) de propósito: sobrevive a nova importação, atualização e
  * reconstrução, e apagar o arquivo à mão volta ao estado sem ajustes.
  */
@@ -10,6 +10,8 @@ export const ACOES = ['mais', 'menos', 'nenhuma'];
 /** O que cada mídia aceita como alvo de um pedido. */
 export const ALVOS = {
   filmes: /^(filme|diretor|roteirista|ator|genero|tema|franquia|epoca|pais):[\w-]{1,20}$/,
+  animes: /^obra:\d{1,10}$/,
+  mangas: /^obra:\d{1,10}$/,
   jogos: /^(jogo:\d{1,10}|(gameplay|estrutura|progressao|experiencia|social|tema|visual|desenvolvedor|distribuidora|franquia):[^\n]{1,100})$/,
 };
 const invalido = (m) => Object.assign(new Error(m), { status: 400 });

@@ -409,7 +409,8 @@ function renderAjuste() {
   $("#dlg-ajuste-voltar").hidden = !AJ.acao; ok.hidden = !AJ.acao;
   if (!AJ.acao) {
     box.innerHTML = `<p>O que você quer a partir de <b>${esc(c.n)}</b>?</p><div class="lista-config">${Object.entries(PEDIDO).map(([k, [t, d]]) =>
-      `<button type="button" class="linha-config" data-acao="${k}">${ico(ACAO[k][0])}<span class="linha-texto"><span class="linha-titulo">${t}</span><span class="linha-descricao">${d}</span></span>${ico("chevron-right")}</button>`).join("")}</div>`;
+      `<button type="button" class="linha-config" data-acao="${k}">${ico(ACAO[k][0])}<span class="linha-texto"><span class="linha-titulo">${t}</span><span class="linha-descricao">${d}</span></span>${ico("chevron-right")}</button>`).join("")}
+      <button type="button" class="linha-config" data-ja-vi>${ico("check")}<span class="linha-texto"><span class="linha-titulo">Já joguei em outro lugar</span><span class="linha-descricao">Só tira ele da lista. O resto não muda.</span></span></button></div>`;
     return;
   }
   if (AJ.confirmar) {
@@ -433,7 +434,7 @@ async function aplicarAjuste() {
   try {
     E.ajustes = await postar("ajustes", { steamid: E.steamid, acao: AJ.acao, motivos, jogo: { id: AJ.jogo.id, t: AJ.jogo.n } });
     depoisDeAjustar();
-    OpenDesign.toast({ texto: "Ajuste guardado. A lista já conta com ele.", acao: { rotulo: "Desfazer", ao: async () => {
+    OpenDesign.toast({ texto: motivos.length === 1 && AJ.acao === "nenhuma" && /^jogo:/.test(motivos[0].alvo) ? `${AJ.jogo.n} saiu da lista.` : "Ajuste guardado. A lista já conta com ele.", acao: { rotulo: "Desfazer", ao: async () => {
       try {
         for (const m of motivos) { const a = antes.get(m.alvo); E.ajustes = a ? await postar("ajustes", { steamid: E.steamid, acao: a.acao, motivos: [{ alvo: a.alvo, nome: a.nome }], jogo: a.filme }) : await apagarAjuste(m.alvo); }
         depoisDeAjustar();
@@ -520,6 +521,7 @@ async function ligar() {
   $("#dlg-ajuste").addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (!b) return;
     if (b.dataset.acao) { AJ.acao = b.dataset.acao; renderAjuste(); }
+    else if ("jaVi" in b.dataset) { const alvo = "jogo:" + AJ.jogo.id; AJ.acao = "nenhuma"; AJ.escolhidos = new Map([[alvo, { alvo, nome: AJ.jogo.n }]]); aplicarAjuste(); }
     else if (b.dataset.alvo) {
       const { alvo, nome } = b.dataset, rolagem = $(".rc-ajuste-motivos").scrollTop;
       if (!AJ.escolhidos.delete(alvo)) AJ.escolhidos.set(alvo, { alvo, nome });

@@ -40,7 +40,7 @@
             <div class="segmentado" role="radiogroup" aria-labelledby="r-titulos"><label><input type="radio" name="titulos" value="ingles" data-titulos><span>Inglês</span></label><label><input type="radio" name="titulos" value="romaji" data-titulos><span>Romaji</span></label><label><input type="radio" name="titulos" value="nativo" data-titulos><span>Original</span></label></div></div>
           <div class="linha-config linha-config-empilhada"><span class="linha-texto"><span class="linha-titulo" id="r-favs">Peso dos favoritos</span><span class="linha-descricao">Favoritos do AniList sempre servem de ponto de partida, com esse bônus somado à nota.</span></span>
             <div class="segmentado" role="radiogroup" aria-labelledby="r-favs"><label><input type="radio" name="favbonus" value="0" data-favbonus><span>Desligado</span></label><label><input type="radio" name="favbonus" value="1.5" data-favbonus><span>+1,5</span></label><label><input type="radio" name="favbonus" value="3" data-favbonus><span>+3</span></label></div></div>
-          <a class="linha-config" href="#configuracoes" data-fecha-config data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21l8 0"/><path d="M12 17l0 4"/></svg><span class="linha-texto"><span class="linha-titulo">Dublagem e dados</span><span class="linha-descricao">Banco da Dublapédia e perfil salvo</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></a>
+          <a class="linha-config" href="#configuracoes" data-fecha-config data-od-navega><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21l8 0"/><path d="M12 17l0 4"/></svg><span class="linha-texto"><span class="linha-titulo">Escondidos, dublagem e dados</span><span class="linha-descricao">Banco da Dublapédia e perfil salvo</span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></a>
         </div>
       </div>
     </div>
@@ -117,8 +117,9 @@
   <!-- Dublagem e dados (o resto das configurações fica no painel da engrenagem) -->
   <section class="ral-vista" id="v-configuracoes" hidden>
     <div class="rc-pagina-corpo">
-      <div class="rc-cabecalho"><div><h1>Dublagem e dados</h1><p>O banco de dublagem fica no servidor de casa e vale para todos os perfis. Aparência e idioma dos títulos ficam na engrenagem, no canto superior direito.</p></div></div>
+      <div class="rc-cabecalho"><div><h1>Escondidos, dublagem e dados</h1><p>O banco de dublagem fica no servidor de casa e vale para todos os perfis. Aparência e idioma dos títulos ficam na engrenagem, no canto superior direito.</p></div></div>
       <div class="rc-ajustes">
+        <section class="grupo-config"><h2 class="grupo-config-titulo">Escondidos das recomendações</h2><div class="lista-config" id="escondidas"></div></section>
         <section class="grupo-config"><h2 class="grupo-config-titulo">Banco de dublagem</h2>
         <div class="lista-config">
           <button class="linha-config" type="button" id="atualizar-dub"><svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg><span class="linha-texto"><span class="linha-titulo">Atualizar banco de dublagem</span><span class="linha-descricao" id="dub-db-desc"></span></span><svg class="icone linha-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg></button>

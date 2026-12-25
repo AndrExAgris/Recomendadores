@@ -359,8 +359,39 @@ function recCard(c, i, t){
       ${c.exp?.length ? `<ul class="rc-motivos" aria-label="Por que recomendei">${c.exp.map(x => `<li data-sinal="mais">${ico(x.icone)}<span>${esc(x.rot)}: <b>${esc(x.rot === "Gênero" ? (GL[x.nome] || x.nome) : x.nome)}</b> <em>${x.n} vistas, como ${esc(x.por)}</em></span></li>`).join("")}</ul>` : ""}
       ${c.descoberta ? `<p class="ral-motivo pequeno">${ico("compass")} Descoberta: menos conhecido, mas com motivo para combinar com você</p>` : ""}
       ${c.favNomes?.length ? `<p class="ral-motivo"><span class="ral-de-fav">${ico("heart")} ${c.favNomes.length === 1 ? "Favorito seu" : "Favoritos seus"}: ${esc(c.favNomes.join(", "))}</span></p>` : ""}`,
-    etqs: mineEtq(c.mine, t) + (t === "ANIME" && S.F.ANIME.dub && dubState(S.F.ANIME.dub, m) === 1 ? etq("Dublado em " + DUB_LANGS[S.F.ANIME.dub], "sucesso") : "") + statusEtq(m.status) + (m.genres || []).slice(0, 3).map(g => etq(esc(GL[g] || g))).join("")});
+    etqs: mineEtq(c.mine, t) + (t === "ANIME" && S.F.ANIME.dub && dubState(S.F.ANIME.dub, m) === 1 ? etq("Dublado em " + DUB_LANGS[S.F.ANIME.dub], "sucesso") : "") + statusEtq(m.status) + (m.genres || []).slice(0, 3).map(g => etq(esc(GL[g] || g))).join(""),
+    rodape:`<div class="rc-acoes"><button type="button" class="botao botao-terciario" data-esconder="${m.id}" aria-label="Não mostrar mais ${esc(ttl(m))}">${ico("eye-off")} Não mostrar</button></div>`});
 }
+
+/* ---------- esconder: tira a obra (e a franquia) das listas, guardado no servidor ---------- */
+const urlEscondidas = (id) => `escondidas?nome=${encodeURIComponent(S.user.name)}&tipo=${TIPO}${id ? "&id=" + id : ""}`;
+async function esconder(id){
+  const c = S.cands[K(TIPO)]?.get(id); if(!c) return;
+  const chaves = Object.keys(S.cands).filter(k => S.cands[k]?.has?.(id)), antes = chaves.map(k => [k, S.cands[k]]);
+  try{
+    await postar("escondidas", {nome:S.user.name, tipo:TIPO, id, titulo:ttl(c.m)});
+    for(const [k, m] of antes) S.cands[k] = new Map([...m].filter(([x]) => x !== id));
+    renderRecs();
+    OpenDesign.toast({texto:`${ttl(c.m)} não aparece mais.`, acao:{rotulo:"Desfazer", ao:async () => {
+      try{ await api(urlEscondidas(id), {method:"DELETE"}); for(const [k, m] of antes) S.cands[k] = m; renderRecs(); }catch(e){ fail(e); }
+    }}});
+  }catch(e){ fail(e); }
+}
+async function renderEscondidas(){
+  const box = $("#escondidas"); if(!box) return;
+  const linha = (t) => `<p class="linha-config texto-2">${t}</p>`;
+  if(!S.user){ box.innerHTML = linha("Abra um perfil para ver o que você escondeu."); return; }
+  try{
+    const L = (await api(urlEscondidas())).reverse();
+    box.innerHTML = L.length ? L.map(a => `<div class="linha-config">${ico("eye-off")}<span class="linha-texto"><span class="linha-titulo">${esc(a.nome)}</span></span><button type="button" class="botao" data-mostrar="${esc(a.alvo.slice(5))}">Mostrar de novo</button></div>`).join("")
+      : linha(`Nada escondido. Use o botão Não mostrar em qualquer ${TIPO === "ANIME" ? "anime" : "mangá"} recomendado.`);
+  }catch(e){ box.innerHTML = linha(esc(e.message)); }
+}
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-esconder], [data-mostrar]"); if(!b) return;
+  if(b.dataset.esconder){ esconder(+b.dataset.esconder); return; }
+  try{ await api(urlEscondidas(b.dataset.mostrar), {method:"DELETE"}); S.cands = {}; renderEscondidas(); }catch(e){ fail(e); }
+});
 
 function renderRecs(msg, fromDub){
   const t = S.mode, box = $("#resultados"), F = S.F[t];
@@ -778,6 +809,7 @@ async function importarDublapedia(file){
 
 /* ---------- configurações ---------- */
 function renderConfig(){
+  renderEscondidas();
   $$("input[data-titulos]").forEach(i => i.checked = i.value === TIT);
   const db = S.dubDB, desc = $("#dub-db-desc"), btn = $("#atualizar-dub");
   btn.disabled = !!S.dubUpdating;
