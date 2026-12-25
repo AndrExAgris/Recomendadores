@@ -109,8 +109,19 @@ export function criarServidor() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  montarRotas(banco(config.dados));
-  criarServidor().listen(config.porta, config.host, () => {
+  const db = banco(config.dados);
+  montarRotas(db);
+  const servidor = criarServidor();
+  // make down e make restart: sem isto o Docker espera 10 s e mata o processo com o banco aberto
+  let parando = false;
+  for (const sinal of ['SIGTERM', 'SIGINT']) process.on(sinal, () => {
+    if (parando) return;
+    parando = true;
+    const fim = () => { try { db.close(); } catch { /* já fechado */ } process.exit(0); };
+    servidor.close(fim); servidor.closeIdleConnections();
+    setTimeout(fim, 3000).unref();
+  });
+  servidor.listen(config.porta, config.host, () => {
     console.log(`Recomendadores ${VERSAO} em http://${config.host}:${config.porta}`);
     // o catálogo dos animes por conteúdo leva cerca de 1 minuto só na primeira vez: fica pronto antes de alguém pedir
     setTimeout(aquecerAnimes, 5000).unref();

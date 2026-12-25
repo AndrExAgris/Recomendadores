@@ -14,3 +14,7 @@ services:
       # Banco SQLite: cache dos catálogos e dados importados. Sobrevive a make down e make clean.
       - ./dados:/dados
     restart: unless-stopped
+    # Os logs não crescem sem fim: no máximo 3 arquivos de 5 MB.
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }

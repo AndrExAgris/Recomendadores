@@ -49,7 +49,7 @@ Precisa do Docker com o plugin Compose. Na pasta do projeto:
 | Derrubar | `make down` | `docker compose down` |
 | Reiniciar | `make restart` | `docker compose down && docker compose up -d --build` |
 | Ver os logs | `make logs` | `docker compose logs -f` |
-| Ver se está rodando | `make status` | `docker compose ps` |
+| Ver se está rodando e respondendo | `make status` | `docker compose ps` |
 | Atualizar para a última versão | `make update` | `git pull && docker compose up -d --build` |
 | Apagar a imagem (o banco fica) | `make clean` | `docker compose down --rmi local` |
 | Rodar os testes | `make testes` | `docker run --rm -v "$PWD":/app:ro -w /app node:24-alpine node --test 'testes/*.test.js'` |
@@ -58,7 +58,7 @@ Precisa do Docker com o plugin Compose. Na pasta do projeto:
 | Gerar as relações entre jogos | `make bibliotecas` | `docker compose run --rm recomendadores node src/adaptadores/jogos/bibliotecas.js` |
 | Medir o recomendador de jogos | `make avaliar-jogos PERFIL=nome` | |
 
-O `make up` cria o `.env` a partir do `.env.example` se ele não existir e roda o container com o seu usuário, para a pasta `dados/` ser sua. Sem o make, o container usa o usuário 1000; se o seu for outro, rode `USUARIO_ID=$(id -u) GRUPO_ID=$(id -g) docker compose up -d --build`.
+O `make up` espera o servidor responder antes de dizer que está no ar; se ele não subir, mostra o motivo. Ele cria o `.env` a partir do `.env.example` se ele não existir e roda o container com o seu usuário, para a pasta `dados/` ser sua. Sem o make, o container usa o usuário 1000; se o seu for outro, rode `USUARIO_ID=$(id -u) GRUPO_ID=$(id -g) docker compose up -d --build`.
 
 Sem Docker: Node.js 24 ou mais novo e `npm start` (não há dependências para instalar). Nesse caso o servidor só atende a própria máquina, a não ser que você defina `HOST=0.0.0.0`.
 

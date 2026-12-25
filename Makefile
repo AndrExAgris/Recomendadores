@@ -6,13 +6,13 @@ export GRUPO_ID := $(shell id -g)
 
 help:
 	@echo "Recomendadores: comandos disponíveis"
-	@echo "  make up       - sobe o container (builda se necessário; cria o .env a partir do .env.example se faltar)"
+	@echo "  make up       - sobe o container e espera ele responder (builda se necessário; cria o .env a partir do .env.example se faltar)"
 	@echo "  make down     - para e remove o container"
 	@echo "  make restart  - reinicia (down + up); os logins feitos na página se perdem"
 	@echo "  make clean    - para o container e apaga a imagem local (o banco em dados/ fica)"
 	@echo "  make update   - baixa a última versão do repositório (se for um clone git) e reconstrói"
 	@echo "  make logs     - acompanha os logs do container em tempo real"
-	@echo "  make status   - mostra se o container está rodando"
+	@echo "  make status   - mostra se o container está rodando e se o servidor responde"
 	@echo "  make testes   - roda os testes num container com Node 24"
 	@echo "  make movielens - gera uma vez as relações entre filmes do MovieLens (baixa 240 MB, uns 3 minutos)"
 	@echo "  make avaliar-filmes USUARIO=nome - mede o recomendador de filmes com as notas de um perfil importado"
@@ -26,7 +26,8 @@ help:
 
 up: .env
 	@mkdir -p dados
-	docker compose up -d --build
+	docker compose up -d --build --wait --wait-timeout 60 || { echo "O servidor não respondeu. Veja o motivo:"; docker compose logs --tail 20; exit 1; }
+	@echo "No ar: http://localhost:8150"
 
 down:
 	docker compose down
@@ -39,13 +40,15 @@ clean:
 update:
 	@mkdir -p dados
 	@if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git pull; else echo "Pasta sem git: pulando o git pull e só reconstruindo."; fi
-	docker compose up -d --build
+	@$(MAKE) --no-print-directory up
 
 logs:
 	docker compose logs -f
 
 status:
-	docker compose ps
+	@docker compose ps
+	@wget -qO- -T 5 http://localhost:8150/api/saude 2>/dev/null || curl -fsS -m 5 http://localhost:8150/api/saude 2>/dev/null || echo "O servidor não está respondendo em http://localhost:8150 (rode make up)."
+	@echo
 
 testes:
 	docker run --rm -v "$(CURDIR)":/app:ro -w /app node:24-alpine node --test 'testes/*.test.js'
