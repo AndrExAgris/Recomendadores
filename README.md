@@ -102,7 +102,7 @@ Cada mídia tem visões separadas, sem misturar métodos:
 - **Popularidade**: um controle igual em todas as mídias. "Equilibrado" (padrão) tira metade da vantagem que a fama dá a uma obra; "Menos conhecidos" tira toda; "Mais conhecidos" não tira nada.
 - **Continuações** ficam numa aba própria: as recomendações trazem franquias novas pela primeira obra. Filmes pelas coleções do TMDB, animes e mangás pelas relações do AniList, jogos pelo Wikidata (série e "seguido por").
 
-Os detalhes estão em [`docs/analise-motores.md`](docs/analise-motores.md) e [`docs/plano-unificacao.md`](docs/plano-unificacao.md).
+Os detalhes estão em [`docs/animes.md`](docs/animes.md), [`docs/jogos.md`](docs/jogos.md), [`docs/analise-motores.md`](docs/analise-motores.md) e [`docs/plano-unificacao.md`](docs/plano-unificacao.md).
 
 ## Quem fez
 

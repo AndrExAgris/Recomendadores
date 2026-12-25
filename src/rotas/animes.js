@@ -1,13 +1,18 @@
 /** API dos mangás e animes. O AniList e a Dublapédia são chamados daqui, nunca pela página. */
 import { Animes, MIDIA } from '../adaptadores/animes/index.js';
+import { catalogo } from '../adaptadores/animes/conteudo.js';
 import { lerBanco, validarBanco, gravarBanco, atualizarBanco } from '../adaptadores/animes/dublapedia.js';
 import { registrarAdaptador } from '../adaptadores/index.js';
 import { iniciarTarefa } from '../util/tarefas.js';
 
 const json = (corpo) => JSON.parse(corpo?.toString() || '{}');
 
+let servico = null;
+/** Baixa o catálogo dos animes por conteúdo, se ainda não estiver no cache. Falhar aqui não atrapalha o servidor. */
+export const aquecerAnimes = () => catalogo(servico).catch((e) => console.warn('Catálogo de animes:', e.message));
+
 export function rotasAnimes(db) {
-  const animes = new Animes(db);
+  const animes = servico = new Animes(db);
   let atualizando = null;
   registrarAdaptador(MIDIA, {
     id: 'anilist', midias: ['animes', 'mangas'],

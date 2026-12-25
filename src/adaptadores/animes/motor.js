@@ -3,10 +3,12 @@
  * A estrutura é a dos filmes e dos jogos: cada sinal vira desvios da média dos candidatos e entra com um peso medido
  * (docs/animes.md). Cada franquia vista conta uma vez; a nota dela é a média das suas notas na franquia.
  */
+import { tagEmPortugues, tagServeDeMotivo } from './tags.js';
+
 export const GRUPOS = {
-  estudio: { peso: 1, rot: 'Estúdio', icone: 'building' },
+  estudio: { peso: 2, rot: 'Estúdio', icone: 'building' },
   staff: { peso: 1, rot: 'Staff', icone: 'user' },
-  tag: { peso: 1, rot: 'Tag', icone: 'tag' },
+  tag: { peso: 0.25, rot: 'Tag', icone: 'tag' },
   genero: { peso: 1, rot: 'Gênero', icone: 'category' },
 };
 const GRUPOS_HABITO = ['genero', 'tag', 'epoca', 'formato', 'origem'];
@@ -83,7 +85,7 @@ export function habito(P, m) {
   return s;
 }
 
-export const PESOS = { conteudo: 0.3, habito: 0.4, qualidade: 0.5, popular: 0.4 };
+export const PESOS = { conteudo: 0.2, habito: 1.6, qualidade: 0.5, popular: 0.8 };
 
 /** candidatos: [m]. Devolve [{ m, z, base, partes }], sem ordem. */
 export function pontuar(P, candidatos, pesos = PESOS) {
@@ -104,28 +106,38 @@ export function pontuar(P, candidatos, pesos = PESOS) {
    ===================================================================== */
 const LAMBDA = 0.75, N_MMR = 200, MAX_ESTUDIO = 2, JANELA = 20;
 /** Descobertas em cada 10 animes. */
-export const VAGAS = 2;
+export const VAGAS = 1;
 
-/** Descoberta: menos visto que a maioria dos animes da pessoa, bem avaliado, e com motivo forte nas características. */
+/** Descoberta: menos visto que metade dos animes da pessoa, bem avaliado, e com motivo nas características. */
 function marcarDescobertas(P, cs) {
-  const pop = P.franquias.map((f) => Math.max(0, ...f.obras.map((m) => m.popularity || 0))).sort((a, b) => a - b), normal = pop[Math.floor(pop.length * 0.35)] || 0;
-  for (const c of cs) c.descoberta = (c.m.popularity || 0) < normal && c.z.conteudo >= 0.8 && (c.m.averageScore || 0) >= 74;
+  const pop = P.franquias.map((f) => Math.max(0, ...f.obras.map((m) => m.popularity || 0))).sort((a, b) => a - b), normal = pop[Math.floor(pop.length * 0.5)] || 0;
+  for (const c of cs) c.descoberta = (c.m.popularity || 0) < normal && c.z.conteudo >= 0.3 && (c.m.averageScore || 0) >= 74;
 }
 const conjunto = (m) => new Set(Object.entries(caracteristicas(m)).filter(([g]) => GRUPOS[g]).flatMap(([, l]) => l.map((x) => x[0])));
-function semelhanca(P, a, b) {
+function semelhanca(raridade, a, b) {
   let s = 0;
-  for (const ch of a.conj) if (b.conj.has(ch)) s += P.raridade(ch) ** 2;
+  for (const ch of a.conj) if (b.conj.has(ch)) s += raridade(ch) ** 2;
   return s / Math.sqrt(a.norma * b.norma || 1);
 }
 
+export function montarLista(P, cs) { marcarDescobertas(P, cs); return listaVariada(P.raridade, cs, VAGAS); }
+
+/** O quanto cada característica é rara num conjunto de obras: função (chave) → log. */
+export function raridades(obras) {
+  const quantos = new Map();
+  for (const m of obras) for (const l of Object.values(caracteristicas(m))) for (const [ch] of l) quantos.set(ch, (quantos.get(ch) || 0) + 1);
+  return (ch) => Math.log((obras.length + 1) / ((quantos.get(ch) || 0) + 1));
+}
+
 /** cs com nota, já ordenados. Devolve a lista pronta: o trecho variado e depois o resto em ordem de nota. */
-export function montarLista(P, cs, vagas = VAGAS) {
-  marcarDescobertas(P, cs);
-  const topo = cs.slice(0, N_MMR), restantes = new Set([...topo, ...cs.slice(N_MMR).filter((c) => c.descoberta).slice(0, 40)]);
+export function listaVariada(raridade, cs, vagas = 0) {
+  for (const c of cs) c.descoberta ||= false;
+  const topo = cs.slice(0, N_MMR), restantes = new Set(topo);   // descoberta também tem de estar entre as melhores
   if (!topo.length) return cs;
-  for (const c of restantes) { c.conj = conjunto(c.m); c.norma = [...c.conj].reduce((s, ch) => s + P.raridade(ch) ** 2, 0); c.repete = 0; }
+  for (const c of restantes) { c.conj = conjunto(c.m); c.norma = [...c.conj].reduce((s, ch) => s + raridade(ch) ** 2, 0); c.repete = 0; }
   const notas = [...restantes].map((c) => c.nota), min = Math.min(...notas), escala = Math.max(...notas) - min || 1, lista = [];
-  const estudio = (c) => c.m.studios?.nodes?.[0]?.id;
+  // estúdio nos animes, autor nos mangás (a primeira pessoa da staff)
+  const estudio = (c) => c.m.studios?.nodes?.[0]?.id ?? c.m.staff?.nodes?.[0]?.id;
   while (restantes.size) {
     const quantos = new Map();
     for (const c of lista.slice(-(JANELA - 1))) quantos.set(estudio(c), (quantos.get(estudio(c)) || 0) + 1);
@@ -139,14 +151,15 @@ export function montarLista(P, cs, vagas = VAGAS) {
     const c = escolher((x) => livre(x) && x.descoberta === quer) || escolher(livre);
     if (!c) break;
     restantes.delete(c); lista.push(c);
-    for (const o of restantes) o.repete = Math.max(o.repete, semelhanca(P, c, o));
+    for (const o of restantes) o.repete = Math.max(o.repete, semelhanca(raridade, c, o));
   }
   const dentro = new Set(lista);
+  for (const c of dentro) { delete c.conj; delete c.norma; delete c.repete; }
   return [...lista, ...cs.filter((c) => !dentro.has(c))];
 }
 
 /** Até 3 motivos { icone, v, rot, nome, n, por? }, do que mais pesou para o que menos pesou. Só o que apareceu em 2 franquias ou mais. */
 export function explicar(c, titulo) {
-  return c.partes.filter((p) => p.v > 0 && p.x.n >= 2).sort((a, b) => b.v - a.v).slice(0, 3)
-    .map(({ g, x, v }) => ({ icone: GRUPOS[g].icone, v, rot: GRUPOS[g].rot, nome: x.nome, n: x.n, por: titulo(x.melhor.m) }));
+  return c.partes.filter((p) => p.v > 0 && p.x.n >= 2 && (p.g !== 'tag' || tagServeDeMotivo(p.x.nome))).sort((a, b) => b.v - a.v).slice(0, 3)
+    .map(({ g, x, v }) => ({ icone: GRUPOS[g].icone, v, rot: GRUPOS[g].rot, nome: g === 'tag' ? tagEmPortugues(x.nome) : x.nome, n: x.n, por: titulo(x.melhor.m) }));
 }

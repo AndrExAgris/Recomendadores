@@ -16,16 +16,25 @@ const VALIDADE = 30 * 86400;
 /** O catálogo em memória: [obra]. As relações vêm junto e entram nos nós de franquia. */
 export async function catalogo(animes, progresso) {
   if (animes.catalogoPronto && Date.now() - animes.catalogoEm < 864e5) return animes.catalogoPronto;
+  if (progresso) animes.avisosCatalogo.add(progresso);
+  // um download só, mesmo com o aquecimento do servidor e uma pessoa pedindo ao mesmo tempo
+  animes.catalogoBaixando ||= montarCatalogo(animes, (...a) => animes.avisosCatalogo.forEach((f) => f(...a))).finally(() => { animes.catalogoBaixando = null; animes.avisosCatalogo.clear(); });
+  return animes.catalogoBaixando;
+}
+async function montarCatalogo(animes, progresso) {
   const obras = new Map(), mudados = new Set();
   for (let p = 1; p <= PAGINAS; p++) {
     let l = lerCache(animes.db, 'al:catalogo:' + p);
     if (!l) {
-      progresso?.(`Lendo os animes mais vistos do AniList, só na primeira vez: ${p} de ${PAGINAS}`, p / PAGINAS);
+      progresso(`Lendo os animes mais vistos do AniList, só na primeira vez: ${p} de ${PAGINAS}`, p / PAGINAS);
       l = (await gql(CATALOGO_Q, { p })).Page.media;
       if (l.length) gravarCache(animes.db, 'al:catalogo:' + p, l, VALIDADE);
     }
     for (const { relations, ...m } of l) {
       obras.set(m.id, m);
+      // filme-resumo, OVA ou versão alternativa de uma série: a mesma franquia. Entre duas séries (Fullmetal 2003 e Brotherhood), não.
+      const versoes = (relations?.edges || []).filter((e) => /^(ALTERNATIVE|SUMMARY)$/.test(e.relationType) && e.node?.type === 'ANIME' && (e.node.format !== 'TV' || m.format !== 'TV')).map((e) => e.node.id);
+      if (versoes.length) animes.versoes.set(m.id, versoes);
       animes.carregarNos([m.id]);
       if (!animes.nos.get(m.id)?.r) animes.guardarNo(m, animes.relacoesDe({ ...m, relations }, mudados), mudados);
     }
@@ -52,7 +61,7 @@ export async function contextoConteudo(animes, P, t, seeds, media, progresso) {
   const obras = await catalogo(animes, progresso), lista = new Map(P.lists[t].map((e) => [e.mediaId, e]));
   for (const m of obras) if (!animes.obras.has(m.id)) animes.obras.set(m.id, m);
   await animes.carregarObras(seeds.map((s) => s.id), progresso);
-  const raiz = uniao(animes.nos.keys(), (id) => animes.nos.get(id)?.r);
+  const raiz = uniao(new Set([...animes.nos.keys(), ...animes.versoes.keys()]), (id) => [...(animes.nos.get(id)?.r || []), ...(animes.versoes.get(id) || [])]);
   const comecadas = new Set([...lista.values()].filter((e) => e.status !== 'PLANNING').map((e) => raiz(e.mediaId)));
   const grupos = new Map();
   for (const m of obras) { const k = raiz(m.id); if (!comecadas.has(k)) (grupos.get(k) || grupos.set(k, []).get(k)).push(m); }

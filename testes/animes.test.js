@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { abrirBanco } from '../src/banco.js';
 import { Animes, pesoClasse, nomeDe, dnum } from '../src/adaptadores/animes/index.js';
+import { montarPerfil, pontuar, montarLista, explicar } from '../src/adaptadores/animes/motor.js';
 import { lerIntroducao, melhorCasamento, dice } from '../src/adaptadores/animes/dublapedia.js';
 import { uniao } from '../src/motor/franquias.js';
 import { ajustarPopularidade } from '../src/motor/popularidade.js';
@@ -72,7 +73,7 @@ test('popularidade: equilibrado tira metade da vantagem, menos conhecidos tira t
   assert.equal(inclinacao(co), b0);
 });
 
-test('agregar: soma peso × log2(2 + votos) e ignora outro tipo e voto negativo', () => {
+test('agregar: voto vale em relação ao total da obra, com teto a favor e metade contra; ignora outro tipo e voto negativo', () => {
   const a = new Animes(abrirBanco(join(mkdtempSync(join(tmpdir(), 'rc-')), 'b.sqlite')));
   const seeds = [{ id: 1, w: 2, m: obra(1), classe: 'boa' }, { id: 2, w: -1, m: obra(2), classe: 'ruim' }];
   const recs = new Map([
@@ -81,7 +82,7 @@ test('agregar: soma peso × log2(2 + votos) e ignora outro tipo e voto negativo'
   ]);
   const c = a.agregar('ANIME', seeds, recs);
   assert.deepEqual([...c.keys()], [10]);
-  assert.ok(Math.abs(c.get(10).raw - (2 * Math.log2(8) - Math.log2(4))) < 1e-12);
+  assert.ok(Math.abs(c.get(10).raw - (1.5 * Math.log2(8) / Math.log2(10) - 0.5 * Math.log2(4) / Math.log2(6))) < 1e-12);
   assert.equal(c.get(10).from.length, 1);                    // só quem empurra para cima explica
 });
 
@@ -121,4 +122,20 @@ test('animes e mangás separados: Novidades e staff favorita só do tipo pedido'
   gravarCache(a.db, 'al:staffm:MANGA:50', [2], 86400);
   assert.deepEqual(await a.staffFavoritos('x', 'ANIME'), { staff: [], estudios: [9] });
   assert.deepEqual(await a.staffFavoritos('x', 'MANGA'), { staff: [50], estudios: [] });
+});
+
+test('motor dos animes: aprende o gosto, dá motivo e não repete estúdio', () => {
+  const m = (id, est, genero, extra = {}) => ({ id, format: 'TV', genres: [genero], tags: [], studios: { nodes: [{ id: est, name: 'E' + est }] }, staff: { nodes: [] }, averageScore: 75, popularity: 50000, startDate: { year: 2015 }, title: { romaji: 'A' + id }, ...extra });
+  const catalogo = Array.from({ length: 60 }, (_, i) => m(i + 1, i % 6, i % 2 ? 'Drama' : 'Comedy'));
+  const P = montarPerfil([{ e: 1, obras: [m(101, 90, 'Comedy')] }, { e: 1.2, obras: [m(102, 91, 'Comedy')] }, { e: -1, obras: [m(103, 92, 'Drama')] }], catalogo);
+  const cs = pontuar(P, catalogo);
+  for (const c of cs) c.nota = c.base;
+  cs.sort((a, b) => b.nota - a.nota);
+  assert.ok(cs.slice(0, 20).every((c) => c.m.genres[0] === 'Comedy'));
+  assert.equal(explicar(cs[0], (x) => x.title.romaji)[0].nome, 'Comedy');
+  const lista = montarLista(P, cs);
+  assert.equal(new Set(lista.map((c) => c.m.id)).size, 60);   // ninguém some nem repete
+  const vezes = new Map();
+  for (const c of lista.slice(0, 6)) vezes.set(c.m.studios.nodes[0].id, (vezes.get(c.m.studios.nodes[0].id) || 0) + 1);
+  assert.ok(Math.max(...vezes.values()) <= 2);
 });

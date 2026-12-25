@@ -28,9 +28,6 @@ function acima(ordem, bons, ruins) {
   let s = 0; for (const x of b) for (const y of r) s += pos.get(x) < pos.get(y) ? 1 : 0;
   return b.length && r.length ? s / (b.length * r.length) : null;
 }
-/** A ordem que a página mostra. Quando a nota final vem pronta do servidor (c.final), vale ela. */
-const notaDaPagina = (c) => c.final ?? (c.conteudo ? c.raw : c.raw * (c.m.averageScore ? 0.75 + 0.5 * c.m.averageScore / 100 : 1));
-
 export async function avaliar(A, nome, t, visao, aviso = () => {}) {
   A.teste = null;
   const P = A.perfil(nome);
@@ -61,7 +58,8 @@ export async function avaliar(A, nome, t, visao, aviso = () => {}) {
       const cs = cands.filter((c) => FORMATOS[t].includes(c.m.format) && !naLista.has(c.m.id));
       const variante = (n, l) => { const ordem = l.map((c) => raiz(c.m.id)); anotar(n, { ...medir(ordem, bons), 'bons > ruins': acima(ordem, bons, ruins) }); };
       variante('mais populares', [...cs].sort((a, b) => (b.m.popularity || 0) - (a.m.popularity || 0)));
-      variante('como na página', visao === 'conteudo' ? cs : [...cs].filter((c) => notaDaPagina(c) > 0).sort((a, b) => notaDaPagina(b) - notaDaPagina(a)));
+      variante('motor', [...cs].sort((a, b) => (b.nota ?? b.raw) - (a.nota ?? a.raw)));
+      variante('lista da página', cs);
     }
   }
   A.teste = null;

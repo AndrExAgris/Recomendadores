@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { config, chavesConfiguradas } from './config.js';
 import { banco, lerCache } from './banco.js';
 import { rotasFilmes } from './rotas/filmes.js';
-import { rotasAnimes } from './rotas/animes.js';
+import { rotasAnimes, aquecerAnimes } from './rotas/animes.js';
 import { rotasJogos } from './rotas/jogos.js';
 import { lerTarefa } from './util/tarefas.js';
 import { ADAPTADORES, MIDIAS_PAGINA } from './adaptadores/index.js';
@@ -112,5 +112,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   montarRotas(banco(config.dados));
   criarServidor().listen(config.porta, config.host, () => {
     console.log(`Recomendadores ${VERSAO} em http://${config.host}:${config.porta}`);
+    // o catálogo dos animes por conteúdo leva cerca de 1 minuto só na primeira vez: fica pronto antes de alguém pedir
+    setTimeout(aquecerAnimes, 5000).unref();
   });
 }

@@ -1,7 +1,8 @@
 /* Recomendador de animes e de mangás (a mesma página serve /animes/ e /mangas/). Os dados e o motor ficam no servidor. */
 (function () {
 "use strict";
-const RECS_PER = 15;
+/* Com menos notas que isto o servidor usa uma média fixa (MIN_NOTAS em src/adaptadores/animes/index.js). */
+const MIN_NOTAS = 30;
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -245,8 +246,8 @@ function renderProfile(){
 
 /* ---------- recomendador: roda no servidor ----------
    Base pelas franquias (nota média da franquia, faixas boa/neutra/ruim em torno da sua média, favoritos com bônus),
-   recomendações dos usuários do AniList e uma obra por franquia, sem as que você já começou.
-   Aqui ficam só a pontuação final (popularidade e criadores favoritos) e os filtros, em filtered(). */
+   recomendações dos usuários do AniList e uma obra por franquia, sem as que você já começou. A ordem vem pronta;
+   aqui ficam só os filtros, em filtered(). */
 async function ensureCands(t){
   const k = K(t), visao = S.visao;
   if(S.busyT[k]){ S.again[k] = true; return; }
@@ -269,7 +270,7 @@ async function ensureCands(t){
         continue;
       }
       const cands = new Map(), pool = new Set();
-      for(const c of r.cands){ cands.set(c.m.id, c); (c.m.tags || []).forEach(x => { if(!x.isMediaSpoiler) pool.add(x.name); }); }
+      for(const [ord, c] of r.cands.entries()){ c.ord = ord; cands.set(c.m.id, c); (c.m.tags || []).forEach(x => { if(!x.isMediaSpoiler) pool.add(x.name); }); }
       S.cands[k] = cands; S.tagPool[t] = pool;
       if(aqui()) renderRecs();
     }while(S.again[k]);
@@ -309,17 +310,13 @@ function filtered(t, ignoreDub){
     if(F.minAvg && (m.averageScore || 0) < F.minAvg) continue;
     if(F.pop === "gem" && !((m.popularity || 0) < POP[t].gem && (m.averageScore || 0) >= 70)) continue;
     if(F.pop === "popular" && (m.popularity || 0) < POP[t].pop) continue;
-    const q = m.averageScore ? 0.75 + 0.5*m.averageScore/100 : 1;
-    /* staff e estúdios favoritos: +15% por nome em comum, até +30% */
+    /* staff e estúdios favoritos em comum: o servidor já contou na nota; aqui é só para mostrar */
     const favPessoas = (m.staff?.nodes || []).filter(x => S.favTipo?.staff.has(x.id)).map(x => x.name?.full);
     const favEstudios = (m.studios?.nodes || []).filter(x => S.favTipo?.estudios.has(x.id)).map(x => x.name);
     const favNomes = [...favEstudios, ...favPessoas].filter(Boolean);
-    /* por conteúdo, a ordem já vem do motor comum (qualidade e staff entram lá) */
-    const final = c.conteudo ? c.raw : c.raw * q * (1 + 0.15 * Math.min(2, favNomes.length));
-    if(final <= 0) continue;
-    out.push({...c, final, mine:e || null, favNomes});
+    out.push({...c, mine:e || null, favNomes});
   }
-  const by = {match:(a, b) => b.final - a.final, score:(a, b) => (b.m.averageScore || 0) - (a.m.averageScore || 0),
+  const by = {match:(a, b) => a.ord - b.ord, score:(a, b) => (b.m.averageScore || 0) - (a.m.averageScore || 0),
     pop:(a, b) => (b.m.popularity || 0) - (a.m.popularity || 0), new:(a, b) => dnum(b.m.startDate) - dnum(a.m.startDate)};
   return out.sort(by[F.sort] || by.match);
 }
@@ -341,10 +338,10 @@ function joinNames(list){
   return txt + (rest > 0 ? ` <b>(+${rest})</b>` : "");
 }
 
-function obraCard({m, cover, pos, nota, linhas, etqs, rodape, oculta}){
+function obraCard({m, cover, pos, nota, compat, linhas, etqs, rodape, oculta}){
   return `<article class="painel rc-obra ral-obra"${oculta ? " data-oculto" : ""}>
     <a class="rc-capa" href="${esc(m.siteUrl)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${cover ? `<img src="${esc(cover)}" alt="" loading="lazy">` : `<span>${esc(ttl(m))}</span>`}${pos ? `<span class="rc-posicao">${pos}</span>` : ""}</a>
-    <div class="rc-obra-corpo"><div class="rc-obra-topo"><h3><a href="${esc(m.siteUrl)}" target="_blank" rel="noopener">${esc(ttl(m))}</a></h3>${nota ? `<div class="rc-pontos"><span title="Média no AniList, de 0 a 10"><b>${nota}</b>no AniList</span></div>` : ""}</div>${linhas}
+    <div class="rc-obra-corpo"><div class="rc-obra-topo"><h3><a href="${esc(m.siteUrl)}" target="_blank" rel="noopener">${esc(ttl(m))}</a></h3>${nota || compat ? `<div class="rc-pontos">${compat ? `<span title="Quanto combina com você, em relação à melhor sugestão da lista (100)"><b data-acima>${compat}</b>combina</span>` : ""}${nota ? `<span title="Média no AniList, de 0 a 10"><strong>${nota}</strong>no AniList</span>` : ""}</div>` : ""}</div>${linhas}
     ${etqs ? `<div class="rc-etiquetas">${etqs}</div>` : ""}${rodape || ""}</div></article>`;
 }
 function esqueletos(n){
@@ -356,12 +353,11 @@ function recCard(c, i, t){
   const meta = [FL[m.format] || m.format, CTRY[m.countryOfOrigin], m.startDate?.year, len].filter(Boolean).join(", ");
   const deFav = c.from.filter(f => f.fav).length;
   const why = joinNames(c.from.slice().sort((a, b) => (b.boa - a.boa) || (b.v - a.v)).map(f => f.m)) + (deFav ? ` <span class="ral-de-fav">${ico("heart")} ${deFav === 1 ? "um dos seus favoritos" : deFav + " dos seus favoritos"}</span>` : "");
-  return obraCard({m, cover:m.coverImage?.large, pos:i + 1, nota:m.averageScore ? fmtScore(m.averageScore/10) : "",
+  return obraCard({m, cover:m.coverImage?.large, pos:i + 1, compat:c.compat, nota:m.averageScore ? fmtScore(m.averageScore/10) : "",
     linhas:`<p class="ral-obra-meta">${esc(meta)}</p>
       ${why ? `<p class="ral-motivo"><b>Por causa de</b> ${why}</p>` : ""}
-      ${c.conteudo && c.exp?.length ? `<p class="ral-motivo"><b>Pesou</b> ${c.exp.filter(x => x.v > 0).map(x => `${esc(x.rot.toLowerCase())} ${esc(x.rot === "Gênero" ? (GL[x.nome] || x.nome) : x.nome)}`).join(", ") || "a qualidade pública"}</p>` : ""}
-      ${c.conteudo && c.porCausaDe ? `<p class="ral-motivo pequeno texto-2">Começo da franquia de ${esc(c.porCausaDe)}.</p>` : ""}
-      ${c.faixa === "bolha" ? `<p class="ral-motivo pequeno">${ico("compass")} Fora da sua bolha de costume</p>` : ""}
+      ${c.exp?.length ? `<ul class="rc-motivos" aria-label="Por que recomendei">${c.exp.map(x => `<li data-sinal="mais">${ico(x.icone)}<span>${esc(x.rot)}: <b>${esc(x.rot === "Gênero" ? (GL[x.nome] || x.nome) : x.nome)}</b> <em>${x.n} vistas, como ${esc(x.por)}</em></span></li>`).join("")}</ul>` : ""}
+      ${c.descoberta ? `<p class="ral-motivo pequeno">${ico("compass")} Descoberta: menos conhecido, mas com motivo para combinar com você</p>` : ""}
       ${c.favNomes?.length ? `<p class="ral-motivo"><span class="ral-de-fav">${ico("heart")} ${c.favNomes.length === 1 ? "Favorito seu" : "Favoritos seus"}: ${esc(c.favNomes.join(", "))}</span></p>` : ""}`,
     etqs: mineEtq(c.mine, t) + (t === "ANIME" && S.F.ANIME.dub && dubState(S.F.ANIME.dub, m) === 1 ? etq("Dublado em " + DUB_LANGS[S.F.ANIME.dub], "sucesso") : "") + statusEtq(m.status) + (m.genres || []).slice(0, 3).map(g => etq(esc(GL[g] || g))).join("")});
 }

@@ -7,10 +7,12 @@
  *   (fixa em 6,5 com menos de 30 notas): boa = média + 1 ou mais, ruim = média − 1 ou menos, neutra no meio.
  *   Boa pesa 2 + 0,75 × (nota − média − 1), neutra 1, ruim −(1 + 0,5 × (média − 1 − nota)); favorito soma o bônus
  *   à nota; o peso é dividido entre as obras da mesma franquia (cada franquia conta uma vez).
- * - porUsuarios: soma de peso × log2(2 + votos) das recomendações do AniList de cada obra da base.
+ * - porUsuarios (refeito em 25/12/2026, medido em docs/animes.md): soma das recomendações do AniList de cada obra da
+ *   base. Os votos valem em relação ao total da obra de origem, senão as obras famosas abafam as outras; a favor, o
+ *   peso para em 1,5; contra, vale metade. Depois entram a nota pública, os criadores favoritos e a popularidade.
  * - candidatos: uma obra por franquia (a primeira que você não viu, no formato escolhido); franquias que você já
  *   começou ficam de fora (vão para Novidades).
- * - Na página: popularidade (× 0,75 + 0,5 × nota média) e criadores favoritos (+15% cada, até +30%), e os filtros.
+ * - Na página ficam só os filtros: a ordem vem pronta daqui.
  *
  * Mudanças de 15/12/2026 (decisões do André):
  * - em andamento depende só da nota (a da franquia, se houver); sem nota, peso neutro;
@@ -21,6 +23,7 @@
  */
 import { ajustarPopularidade, POPULARIDADE_PADRAO } from '../../motor/popularidade.js';
 import { recomendarConteudo } from './conteudo.js';
+import { listaVariada, raridades } from './motor.js';
 import { gql, emLotes, aoPausar, wiki, USER_Q, FAV_Q, LIST_Q, RECS_Q, OBRAS_Q, FRANQ_Q, REL_Q, DUB_Q, DUB_PERS_Q, STAFF_OBRAS_Q } from './anilist.js';
 import { lerCacheVarios, gravarCache, gravarObra, emTransacao } from '../../banco.js';
 import { uniao } from '../../motor/franquias.js';
@@ -48,8 +51,13 @@ export function nomeDe(raw) {
   return m ? decodeURIComponent(m[1]) : t.replace(/^@/, '');
 }
 
+const PUBLICO_MINIMO = { ANIME: 2000, MANGA: 500 };   // abaixo disto é obscuro demais até para descoberta
+const TETO_A_FAVOR = 1.5, PARTE_CONTRA = 0.5;
+const PESO_NOTA = 0.2;            // da nota pública, em desvios, sobre o log da soma dos usuários
+const BONUS_CRIADOR = 0.15;       // cada staff ou estúdio favorito em comum, até 2
+
 export class Animes {
-  constructor(db) { this.db = db; this.nos = new Map(); this.obras = new Map(); }
+  constructor(db) { this.db = db; this.nos = new Map(); this.obras = new Map(); this.versoes = new Map(); this.avisosCatalogo = new Set(); }
 
   /* ---------- nós de franquia: id → {t, f, d, r:[ids], at}, guardados no banco ---------- */
   carregarNos(ids) {
@@ -224,10 +232,10 @@ export class Animes {
   agregar(t, seeds, recs) {
     const cands = new Map();
     for (const s of seeds) {
-      for (const n of recs.get(s.id) || []) {
-        const m = n.mediaRecommendation;
-        if (m.type !== t || n.rating < 0) continue;
-        const v = s.w * Math.log2(2 + n.rating);
+      const L = (recs.get(s.id) || []).filter((n) => n.mediaRecommendation.type === t && n.rating >= 0);
+      const total = L.reduce((x, n) => x + n.rating, 0), w = s.w > 0 ? Math.min(TETO_A_FAVOR, s.w) : s.w * PARTE_CONTRA;
+      for (const n of L) {
+        const m = n.mediaRecommendation, v = w * Math.log2(2 + n.rating) / Math.log2(4 + total);
         let c = cands.get(m.id);
         if (!c) { c = { m, raw: 0, from: [] }; cands.set(m.id, c); }
         c.raw += v;
@@ -346,10 +354,24 @@ export class Animes {
     const recs = await this.recomendacoesDe(t, seeds.map((s) => s.id), progresso);
     const agregados = this.agregar(t, seeds, recs);
     const cands = [...(await this.agruparFranquias(t, P, agregados, opcoes, progresso)).values()];
-    // ajuste de popularidade: tira parte da vantagem que a popularidade dá na soma dos usuários
-    const positivos = cands.filter((c) => c.raw > 0);
-    ajustarPopularidade(positivos, opcoes.popularidade || POPULARIDADE_PADRAO, (c) => c.m.popularity, { campo: 'raw', escala: 'log' });
-    return { cands, base: resumo, pos, segundos: segundos(), visao: 'usuarios' };
+    return { cands: await this.ordenarUsuarios(nome, t, cands.filter((c) => c.raw > 0 && (c.m.popularity || 0) >= PUBLICO_MINIMO[t]), opcoes), base: resumo, pos, segundos: segundos(), visao: 'usuarios' };
+  }
+
+  /** Nota final da visão por usuários e a ordem da lista, com variedade. Acrescenta nota e compat (0 a 100). */
+  async ordenarUsuarios(nome, t, cands, opcoes) {
+    if (!cands.length) return cands;
+    const F = await this.staffFavoritos(nome, t).catch((e) => { console.warn('criadores favoritos', e.message); return { staff: [], estudios: [] }; });
+    const staff = new Set(F.staff), estudios = new Set(F.estudios), notas = cands.map((c) => c.m.averageScore || 65);
+    const media = notas.reduce((a, b) => a + b, 0) / notas.length, desvio = Math.sqrt(notas.reduce((a, b) => a + (b - media) ** 2, 0) / notas.length) || 1;
+    cands.forEach((c, i) => {
+      const emComum = (c.m.staff?.nodes || []).filter((x) => staff.has(x.id)).length + (c.m.studios?.nodes || []).filter((x) => estudios.has(x.id)).length;
+      c.nota = Math.log(c.raw) + PESO_NOTA * (notas[i] - media) / desvio + Math.log(1 + BONUS_CRIADOR * Math.min(2, emComum));
+    });
+    ajustarPopularidade(cands, opcoes.popularidade || POPULARIDADE_PADRAO, (c) => c.m.popularity, { campo: 'nota' });
+    cands.sort((a, b) => b.nota - a.nota);
+    const maior = cands[0].nota;
+    for (const c of cands) c.compat = Math.max(1, Math.round(100 * Math.exp(0.4 * (c.nota - maior))));
+    return listaVariada(raridades(cands.map((c) => c.m)), cands);
   }
 
   /**
