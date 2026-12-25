@@ -496,7 +496,7 @@ async function renderCont() {
   const bloco = (titulo, L, txt) => `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>${titulo} <span class="aba-contagem">${L.length}</span></h2></div>${L.length
     ? `<div class="grade-auto grade-midia rc-capas">${L.map((c) => cartaoJogo(c.id, c.nome, nota(c), "", meta(c), null)).join("")}</div>`
     : `<p class="texto-2">${txt}</p>`}</section>`;
-  painel.innerHTML = `<p class="pequeno texto-2">${NF.format(C.series)} ${C.series === 1 ? "série encontrada" : "séries encontradas"} entre os seus jogos. Só entram jogos que estão na Steam.</p>`
+  painel.innerHTML = `<p class="pequeno texto-2 rc-ordem">${NF.format(C.series)} ${C.series === 1 ? "série encontrada" : "séries encontradas"} entre os seus jogos. Só entram jogos que estão na Steam.</p>`
     + bloco("Já lançados", C.lancados, "Nada pendente nas séries dos seus jogos.")
     + bloco("Anunciados", C.anunciados, "Nenhum jogo anunciado nessas séries.");
 }

@@ -300,7 +300,8 @@ export class Filmes {
 /**
  * continuacoes: os filmes das coleções do TMDB (franquias) das quais você viu algum e que ainda não viu.
  * Cada um diz depois (ou antes) de qual filme seu ele vem. Já lançados primeiro (mais novos no topo),
- * depois os anunciados (mais próximos primeiro).
+ * depois os anunciados (mais próximos primeiro). gosto é a sua média na franquia, puxada para a sua média
+ * geral quando você viu poucos filmes dela; a página ordena por ele.
  */
 export async function continuacoes(filmes, usuario, progresso) {
   const D = await filmes.dados(usuario);
@@ -310,17 +311,22 @@ export async function continuacoes(filmes, usuario, progresso) {
   const titulos = new Set(D.films.filter((f) => !f.id).map((f) => f.k));
   const colecoes = new Map();
   for (const id of vistos) { const ft = filmes.ftDe(id); if (ft?.coll && !bloqueios.has('franquia:' + ft.coll[0])) colecoes.set(ft.coll[0], ft.coll[1]); }
+  // curtido ou favorito sem nota conta como 4,5; os demais sem nota não contam
+  const notas = new Map(D.films.filter((f) => f.id).map((f) => [f.id, f.r || (f.l || f.fav ? 4.5 : null)]));
+  const dadas = [...notas.values()].filter(Boolean), media = dadas.length ? dadas.reduce((a, b) => a + b, 0) / dadas.length : 3;
   const out = [];
   await emParalelo([...colecoes.keys()], 10, async (col) => {
     const partes = await filmes.partesDaColecao(col);
     const ord = partes.slice().sort((a, b) => (a.d || '9999').localeCompare(b.d || '9999'));
     const meus = ord.filter((p) => vistos.has(p.id));
+    const minhas = meus.map((m) => notas.get(m.id)).filter(Boolean), soma = minhas.reduce((a, b) => a + b, 0);
+    const gosto = (soma + media) / (minhas.length + 1), sua = minhas.length ? soma / minhas.length : null;
     for (const p of ord) {
       if (vistos.has(p.id) || bloqueios.has('filme:' + p.id)) continue;
       if ([p.t, p.o].some((t) => t && titulos.has(nk(t) + '|' + (p.y || '')))) continue;
       const antes = meus.filter((m) => (m.d || '') <= (p.d || '9999')).pop();
       const depois = meus.find((m) => (m.d || '') > (p.d || '9999'));
-      out.push({ ...p, colecao: colecoes.get(col), depoisDe: antes?.t || null, antesDe: antes ? null : depois?.t || null, lancado: !!p.d && p.d <= hoje() });
+      out.push({ ...p, colecao: colecoes.get(col), col, gosto, sua, depoisDe: antes?.t || null, antesDe: antes ? null : depois?.t || null, lancado: !!p.d && p.d <= hoje() });
     }
   }, (pr, d, t) => progresso?.(`Lendo as coleções dos seus filmes: ${d} de ${t}`, pr));
   const lancados = out.filter((c) => c.lancado).sort((a, b) => b.d.localeCompare(a.d));

@@ -689,7 +689,7 @@ function fmtDate(d){
   if(d.month) return new Date(d.year, d.month - 1, 1).toLocaleDateString("pt-BR", {month:"long", year:"numeric"});
   return String(d.year);
 }
-const fmtAir = ts => new Date(ts*1000).toLocaleDateString("pt-BR", {weekday:"long", day:"numeric", month:"short"});
+const fmtAir = ts => new Date(ts*1000).toLocaleDateString("pt-BR", {weekday:"long", day:"numeric", month:"long"});
 
 /* "serie" (TV/TV_SHORT/ONA e qualquer mangá/novel/one-shot), "filme" (MOVIE) ou "extra" (OVA/SPECIAL) */
 const newsCat = fmt => fmt === "MOVIE" ? "filme" : (fmt === "OVA" || fmt === "SPECIAL") ? "extra" : "serie";

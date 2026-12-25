@@ -406,12 +406,16 @@ async function renderContinuacoes(){
     if(location.hash !== "#continuacoes") return;
   }
   const C = S.cont;
-  const cartao = c => { const avg = avgOf(c); return `<a class="cartao-midia" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener" title="${esc(c.t)}"><div class="cartao-midia-capa">${c.p ? `<img src="${IMG}w342${c.p}" alt="" loading="lazy">` : ""}${avg ? `<span class="cartao-midia-nota">${ico("star")} ${fmt1(avg.v)}</span>` : ""}</div><span class="cartao-midia-titulo">${esc(c.t)}</span><span class="cartao-midia-meta">${c.lancado ? (c.y || "") : esc(c.d ? fmtDia(c.d) : "Sem data")}${c.depoisDe ? ` · depois de ${esc(c.depoisDe)}` : c.antesDe ? ` · vem antes de ${esc(c.antesDe)}` : ""}</span><span class="cartao-midia-meta">${esc(c.colecao || "")}</span></a>`; };
+  const cartao = c => { const avg = avgOf(c); return `<a class="cartao-midia" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener" title="${esc(c.t)}"><div class="cartao-midia-capa">${c.p ? `<img src="${IMG}w342${c.p}" alt="" loading="lazy">` : ""}${avg ? `<span class="cartao-midia-nota">${ico("star")} ${fmt1(avg.v)}</span>` : ""}</div><span class="cartao-midia-titulo">${esc(c.t)}</span><span class="cartao-midia-meta">${c.lancado ? (c.y || "") : esc(c.d ? fmtDia(c.d) : "Sem data")}${c.depoisDe ? ` · depois de ${esc(c.depoisDe)}` : c.antesDe ? ` · vem antes de ${esc(c.antesDe)}` : ""}</span><span class="cartao-midia-meta">${esc((c.colecao || "").replace(/(:|,)? ?Coleção$/i, ""))}${c.sua ? `, sua média ${fmt1(c.sua)}` : ""}</span></a>`; };
   const bloco = (titulo, L, vazio) => `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>${titulo} <span class="aba-contagem">${L.length}</span></h2></div>${L.length ? `<div class="grade-auto grade-midia rc-capas">${L.map(cartao).join("")}</div>` : `<p class="texto-2">${vazio}</p>`}</section>`;
-  box.innerHTML = `<p class="pequeno texto-2">${C.colecoes} ${C.colecoes === 1 ? "coleção" : "coleções"} entre os filmes que você viu.</p>`
-    + bloco("Já lançados", C.lancados, "Nada pendente nas coleções que você começou.")
+  /* pela franquia: a de que você mais gostou primeiro e, dentro dela, na ordem em que os filmes saíram */
+  const porData = S.contOrdem === "data", lancados = porData ? C.lancados : [...C.lancados].sort((a, b) => b.gosto - a.gosto || a.col - b.col || a.d.localeCompare(b.d));
+  const opcao = (v, t) => `<label><input type="radio" name="cont-ordem" value="${v}" ${porData === (v === "data") ? "checked" : ""}><span>${t}</span></label>`;
+  box.innerHTML = `<div class="linha rc-ordem"><div class="segmentado" role="radiogroup" aria-label="Ordem das continuações">${opcao("gosto", "Que você mais gostou")}${opcao("data", "Mais recentes")}</div><p class="pequeno texto-2">${C.colecoes} ${C.colecoes === 1 ? "franquia" : "franquias"} entre os filmes que você viu.</p></div>`
+    + bloco("Já lançados", lancados, "Nada pendente nas coleções que você começou.")
     + bloco("Anunciados", C.anunciados, "Nenhum filme anunciado nessas coleções.");
 }
+$("#cont-corpo").addEventListener("change", e => { if(e.target.name !== "cont-ordem") return; S.contOrdem = e.target.value; renderContinuacoes(); $(`#cont-corpo input[value="${S.contOrdem}"]`)?.focus(); });
 const fmtDia = d => new Date(d + "T12:00:00").toLocaleDateString("pt-BR", {day:"numeric", month:"short", year:"numeric"});
 function renderResults(){
   const R = S.R, L = R.list, box = $("#r-list"), r = S.resumo;

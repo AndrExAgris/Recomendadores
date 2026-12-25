@@ -341,3 +341,6 @@ a.rc-midia:hover .rc-abrir .icone { transform: translateX(2px); }
 /* seis métricas: três e três, sem uma solta */
 @media (min-width: 36.01rem) { .rc-metricas:has(> .metrica:nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 36rem) { .rc-metricas > .metrica:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* Continuações: escolha da ordem com respiro até a primeira seção. */
+.rc-ordem { flex-wrap: wrap; margin-bottom: var(--e-5); }
