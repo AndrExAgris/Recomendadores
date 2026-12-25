@@ -338,4 +338,6 @@ a.rc-midia:hover .rc-abrir .icone { transform: translateX(2px); }
 
 /* título do gráfico fino longe da barra, e a métrica que sobra sozinha ocupa a linha */
 .rc-anexo .rc-grafico-cabeca { margin-bottom: var(--e-3); }
+/* seis métricas: três e três, sem uma solta */
+@media (min-width: 36.01rem) { .rc-metricas:has(> .metrica:nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 36rem) { .rc-metricas > .metrica:last-child:nth-child(odd) { grid-column: 1 / -1; } }

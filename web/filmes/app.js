@@ -209,7 +209,7 @@ function renderProfile(){
   /* Filmes registrados por ano (data do diário ou do registro no Letterboxd) */
   const porAno = new Map(); for(const f of films){ const y = yearOf(f.d); if(y) porAno.set(y, (porAno.get(y) || 0) + 1); }
   const anos = [...porAno.keys()].sort((a, b) => a - b), anosL = [];
-  if(anos.length) for(let y = anos[0]; y <= anos[anos.length - 1]; y++) anosL.push({rotulo:String(y).slice(2), valor:porAno.get(y) || 0, dica:`${y}: ${porAno.get(y) || 0} filmes`});
+  if(anos.length) for(let y = anos[0]; y <= anos[anos.length - 1]; y++) anosL.push({rotulo:anos[anos.length - 1] - anos[0] < 6 ? String(y) : String(y).slice(2), valor:porAno.get(y) || 0, dica:`${y}: ${porAno.get(y) || 0} filmes`});
   /* Duração */
   const FAIXAS_DUR = [[0, 89, "Até 1h30"], [90, 119, "1h30 a 2h"], [120, 149, "2h a 2h30"], [150, 179, "2h30 a 3h"], [180, 9999, "3h ou mais"]];
   const durs = obras.map(f => f.ft.rt).filter(x => x >= 40);
@@ -230,12 +230,12 @@ function renderProfile(){
   $("#v-perfil").innerHTML = `
     <section class="painel rc-heroi">
       <span class="quadro-icone" data-categoria="wine" style="--cor-categoria: var(--category-action)">${ico("movie")}</span>
-      <div><h1>${esc(D.display)}</h1><p>${fmtN(n)} filmes importados do Letterboxd.${D.user ? ` <a href="https://letterboxd.com/${esc(D.user)}/" target="_blank" rel="noopener">Abrir o perfil</a>` : ""}</p></div>
+      <div><h1>${esc(D.display)}</h1><p>${fmtN(n - unres.length)} filmes importados do Letterboxd.${D.user ? ` <a href="https://letterboxd.com/${esc(D.user)}/" target="_blank" rel="noopener">Abrir o perfil</a>` : ""}</p></div>
       <div class="linha"><button type="button" class="botao" id="swap">${ico("arrows-exchange")} Trocar perfil</button><a class="botao botao-primario" href="#conteudo">${ico("wand")} Ver recomendações</a></div>
     </section>
     <div class="grade-auto rc-metricas">
-      ${RC.metrica("movie", "Filmes vistos", fmtN(n))}
-      ${RC.metrica("star", "Com nota", fmtN(rated.length))}
+      ${RC.metrica("movie", "Filmes vistos", fmtN(n - unres.length), unres.length ? `mais ${fmtN(unres.length)} séries, episódios e afins` : "")}
+      ${RC.metrica("star", "Com nota", fmtN(rated.length), unres.length ? "contando as séries" : "")}
       ${RC.metrica("chart-bar", "Nota média", rated.length ? fmt1(P.mean) + "<small>de 5</small>" : "n/d")}
       ${RC.metrica("clock", "Horas de filme", fmtN(horas), "pela duração no TMDB")}
       ${RC.metrica("heart", "Curtidos", fmtN(films.filter(f => f.l).length))}

@@ -16,7 +16,7 @@ function horas(min) {
 
 const loja = (id) => `https://store.steampowered.com/app/${id}/`;
 const CDN = "https://shared.cloudflare.steamstatic.com/store_item_assets/";
-const urlIcone = (j) => j.icone ? `https://media.steampowered.com/steamcommunity/public/images/apps/${j.id}/${j.icone}.jpg` : "";
+const urlIcone = (j) => j.icone ? `https://media.steampowered.com/steamcommunity/public/images/apps/${j.id}/${j.icone}.jpg` : `https://cdn.cloudflare.steamstatic.com/steam/apps/${j.id}/capsule_sm_120.jpg`;   // fora da conta não vem ícone: usa a capa da loja
 const imgCapa = (id) => `<img alt="" loading="lazy" src="${CDN}steam/apps/${id}/library_600x900.jpg" data-alt="${CDN}steam/apps/${id}/header.jpg" onerror="capaFalhou(this)">`;
 /* Na grade das recomendações: a imagem larga da loja (460 × 215). Nos jogos novos o endereço vem da loja. */
 const imgFaixa = (c) => `<img alt="" loading="lazy" src="${CDN}${esc(c.img || `steam/apps/${c.id}/header.jpg`)}" onerror="capaFalhou(this)">`;
@@ -88,7 +88,7 @@ function ocupar(botao, ocupado, textoOcupado) {
   botao.innerHTML = ocupado ? `${ico("loader-2", "girando")} ${esc(textoOcupado)}` : botao.dataset.original;
 }
 
-const celulaJogo = (j) => `<div class="rc-celula-obra">${j.icone ? `<img alt="" loading="lazy" src="${urlIcone(j)}" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'rc-sem-icone'}))">` : '<span class="rc-sem-icone"></span>'}<a href="${loja(j.id)}" target="_blank" rel="noopener">${esc(j.nome)}</a></div>`;
+const celulaJogo = (j) => `<div class="rc-celula-obra">${j.id ? `<img alt="" loading="lazy" src="${urlIcone(j)}" onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'rc-sem-icone'}))">` : '<span class="rc-sem-icone"></span>'}<a href="${loja(j.id)}" target="_blank" rel="noopener">${esc(j.nome)}</a></div>`;
 
 function celulaConq(j) {
   if (!j.conq?.tem) return `<span class="texto-2">n/d</span>`;
