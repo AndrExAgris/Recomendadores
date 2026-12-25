@@ -57,6 +57,17 @@ const TETO_A_FAVOR = 1.5, PARTE_CONTRA = 0.5;
 const PESO_NOTA = 0.2;            // da nota pública, em desvios, sobre o log da soma dos usuários
 const BONUS_CRIADOR = 0.15;       // cada staff ou estúdio favorito em comum, até 2
 
+const RELACOES_NOVIDADES = new Set(['SEQUEL', 'PREQUEL', 'SIDE_STORY', 'SPIN_OFF']);
+/**
+ * Quantos dias valem as relações de uma obra: 1 quando algo pode mudar logo (obra dos últimos 3 anos, ou relação
+ * anunciada ou em lançamento) e de 5 a 9 nas demais, espalhadas para não vencerem todas no mesmo dia.
+ */
+export function validadeRelacoes(media, relacoes, id = 0, ano = new Date().getFullYear()) {
+  const nova = !media?.startDate?.year || media.startDate.year >= ano - 2;
+  const mexendo = relacoes.some((e) => RELACOES_NOVIDADES.has(e.relationType) && (!media?.type || e.node?.type === media.type) && ['RELEASING', 'NOT_YET_RELEASED', 'HIATUS'].includes(e.node?.status));
+  return nova || mexendo ? 1 : 5 + id % 5;
+}
+
 export class Animes {
   constructor(db, pasta = null) {
     // obras que a pessoa mandou esconder, em dados/ajustes/, por perfil e tipo
@@ -473,15 +484,15 @@ export class Animes {
       const d = await gql(REL_Q, { ids: lote, p: lote.length });
       const vistos = new Set();
       emTransacao(this.db, () => {
-        for (const m of d.Page.media) { const e = m.relations?.edges || []; rels.set(m.id, e); vistos.add(m.id); gravarCache(this.db, 'al:rel:' + m.id, e, DIAS(1)); }
-        lote.forEach((id) => { if (!vistos.has(id)) { rels.set(id, []); gravarCache(this.db, 'al:rel:' + id, [], DIAS(1)); } });
+        for (const m of d.Page.media) { const e = m.relations?.edges || []; rels.set(m.id, e); vistos.add(m.id); gravarCache(this.db, 'al:rel:' + m.id, e, DIAS(validadeRelacoes(porId.get(m.id)?.media, e, m.id))); }
+        lote.forEach((id) => { if (!vistos.has(id)) { rels.set(id, []); gravarCache(this.db, 'al:rel:' + id, [], DIAS(7)); } });
       });
     }, (i, n) => progresso(`Procurando continuações de ${ids.length} ${t === 'ANIME' ? 'animes' : 'mangás'} que você completou…`, i / n));
     for (const id of ids) {
       const src = porId.get(id);
       for (const ed of rels.get(id) || []) {
         const rel = ed.relationType, n = ed.node;
-        if (!['SEQUEL', 'PREQUEL', 'SIDE_STORY', 'SPIN_OFF'].includes(rel) || !n) continue;
+        if (!RELACOES_NOVIDADES.has(rel) || !n) continue;
         if (n.format === 'MUSIC' || n.status === 'CANCELLED' || n.type !== t) continue;
         const mine = lista.get(n.id);
         if (mine && mine.status !== 'PLANNING') continue;

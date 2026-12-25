@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { abrirBanco } from '../src/banco.js';
-import { Animes, pesoClasse, nomeDe, dnum } from '../src/adaptadores/animes/index.js';
+import { Animes, pesoClasse, nomeDe, dnum, validadeRelacoes } from '../src/adaptadores/animes/index.js';
 import { montarPerfil, pontuar, montarLista, explicar } from '../src/adaptadores/animes/motor.js';
 import { lerIntroducao, melhorCasamento, dice } from '../src/adaptadores/animes/dublapedia.js';
 import { uniao } from '../src/motor/franquias.js';
@@ -149,4 +149,12 @@ test('obra escondida sai da lista junto com a franquia, e volta ao desfazer', ()
   assert.equal(a.semEscondidas('ana', 'MANGA', lista).length, 2);
   a.escondidas.ANIME.desfazer('ana', 'obra:1');
   assert.equal(a.semEscondidas('ana', 'ANIME', lista).length, 2);
+});
+
+test('novidades: obra antiga e parada vale dias; nova ou com continuação anunciada, um dia', () => {
+  const velha = { startDate: { year: 2010 } }, fim = [{ node: { status: 'FINISHED' } }];
+  assert.ok(validadeRelacoes(velha, fim, 3, 2026) >= 5);
+  assert.equal(validadeRelacoes({ startDate: { year: 2025 } }, fim, 3, 2026), 1);
+  assert.equal(validadeRelacoes(velha, [{ relationType: 'SEQUEL', node: { status: 'NOT_YET_RELEASED' } }], 3, 2026), 1);
+  assert.ok(validadeRelacoes(velha, [{ relationType: 'ADAPTATION', node: { status: 'RELEASING' } }], 3, 2026) >= 5);
 });

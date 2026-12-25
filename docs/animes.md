@@ -34,7 +34,7 @@ Uma descoberta a cada 10: menos vista que metade dos seus animes, nota 7,4 ou ma
 | Animes por usuários | André | 0,426 (0,592) | 0,522 (0,578) |
 | Animes por usuários | Kuno | 0,316 (0,556) | 0,413 (0,754) |
 | Animes por conteúdo | André | 0,090 (0,417) | 0,369 (0,684) |
-| Animes por conteúdo | Kuno | não medido | 0,522 (0,766) |
+| Animes por conteúdo | Kuno | 0,157 (0,686) | 0,522 (0,766) |
 | Mangás | André | 0,290 (0,668) | 0,382 (0,710) |
 | Mangás | Kuno | 0,111 (0,617) | 0,124 (0,533) |
 
