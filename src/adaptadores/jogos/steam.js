@@ -321,6 +321,21 @@ export class Steam {
     return res;
   }
 
+  /** Os que a loja marca como DLC (tipo 4). Falha da loja não esconde nada: só não separa. */
+  async dlcs(ids) {
+    const res = new Set(), faltam = [];
+    for (const i of new Set(ids)) { const v = this.cache('dlc', i); if (v === undefined) faltam.push(i); else if (v) res.add(i); }
+    for (let k = 0; k < faltam.length; k += 100) {
+      const lote = faltam.slice(k, k + 100);
+      try {
+        const { status, dados } = await steam('/IStoreBrowseService/GetItems/v1/', { input_json: JSON.stringify({ ids: lote.map((appid) => ({ appid })), context: CONTEXTO, data_request: { include_basic_info: true } }) });
+        if (status !== 200) continue;
+        for (const it of dados?.response?.store_items || []) if (it.appid) { this.guardar('dlc', it.appid, it.type === 4 ? 1 : 0, 90 * DIA); if (it.type === 4) res.add(it.appid); }
+      } catch { /* sem a loja, segue sem separar */ }
+    }
+    return res;
+  }
+
   async wishlist(sid, fresco) {
     if (!fresco) { const c = this.cache('wishlist', sid); if (c) return c; }
     let r;
@@ -339,6 +354,7 @@ export class Steam {
    */
   async continuacoes(jogados, possuidos, nomesPossuidos = []) {
     const meus = new Map(jogados.map((j) => [String(j.id), j.nome]));
+    const interesse = new Map(jogados.map((j) => [j.nome, j.interesse?.valor || 0]));
     const ids = [...meus.keys()].slice(0, 600);
     // 1. item do Wikidata de cada jogo seu (P1733), a série (P179) e o jogo seguinte (P156)
     const meusItens = [];
@@ -396,17 +412,20 @@ export class Steam {
       const antes = daSerie.filter((m) => m.data <= (o.data || '9999')).sort((a, b) => a.data.localeCompare(b.data)).pop();
       const depois = daSerie.filter((m) => m.data > (o.data || '9999')).sort((a, b) => a.data.localeCompare(b.data))[0];
       const segue = segueDe.get(o.item);
+      // o quanto você se dedicou à série: o seu jogo dela com mais interesse (a página ordena por isto)
+      const favorito = [...daSerie.map((m) => m.nome), segue].filter(Boolean).map((n) => [n, interesse.get(n) || 0]).sort((a, b) => b[1] - a[1])[0];
       out.push({
         id: appid, nome: o.nome, data: o.data || null, serie: [...o.series.values()].find(Boolean) || null,
         depoisDe: segue || antes?.nome || null, antesDe: (segue || antes) ? null : depois?.nome || null,
+        gosto: favorito?.[1] || 0, favorito: favorito?.[0] || null, chave: [...o.series.keys()].sort()[0] || o.item,
         lancado: !!o.data && o.data <= hoje,
       });
     }
     // nomes e avaliações da loja (o rótulo do Wikidata pode faltar ou estar em outra língua)
-    const fichas = await this.detalhes(out.map((c) => c.id));
+    const [fichas, dlc] = await Promise.all([this.detalhes(out.map((c) => c.id)), this.dlcs(out.map((c) => c.id))]);
     for (const c of out) { const f = fichas.get(c.id); if (f) c.nome = f.n; c.pos = f?.pos || 0; c.neg = f?.neg || 0; }
-    const lancados = out.filter((c) => c.lancado).sort((a, b) => b.data.localeCompare(a.data));
-    const anunciados = out.filter((c) => !c.lancado).sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999'));
+    const lancados = out.filter((c) => c.lancado && !dlc.has(c.id)).sort((a, b) => b.data.localeCompare(a.data));
+    const anunciados = out.filter((c) => !c.lancado && !dlc.has(c.id)).sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999'));
     return { lancados, anunciados, series: series.length };
   }
 }

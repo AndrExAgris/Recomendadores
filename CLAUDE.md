@@ -40,7 +40,16 @@ Não edite `web/open-design/`: mudança no design system é feita no repositóri
 - **Animes** (refeito em 25/12/2026, números em `docs/animes.md`): por usuários (votos do AniList em relação ao total da obra, teto a favor, metade contra) e por conteúdo (`conteudo.js` busca, `motor.js` faz a conta: hábito, popularidade, qualidade e conteúdo em desvios da média; candidatos de um catálogo único dos 1.500 mais vistos, 30 dias de cache, baixado ao subir o servidor; uma por franquia, a primeira). A ordem vem pronta do servidor; a página só filtra. Mudança só fica se melhorar `make avaliar-animes`. Em andamento: só a nota (a da franquia, se houver); sem nota, neutro. Abandonado: sem nota vale média − 1,5; com nota, min(nota, média − 1); pela própria nota.
 - **Mangás**: perfil e página próprios (`/mangas/`, mesmo HTML de `web/animes/index.html`, servido pelo alias `MESMA_PASTA` do servidor, que manda todo arquivo de `/mangas/` para `/animes/`, inclusive `app.js` e `app.css`; o tipo vem do endereço). Só por usuários.
 - **Jogos** (fase 5): porte do recomendador Steam; o gosto (horas, mediana do SteamSpy, conquistas) e a pontuação ficam na página, como no antigo. A chave da Steam só no `.env` (a página não cola mais chave). Popularidade pelo controle comum (multiplicativo, sobre o log da pontuação e o log das avaliações). Continuações só pelo Wikidata (`POST /api/jogos/continuacoes`: duas consultas, a série P179 e o seguinte P156 dos seus jogos pelo P1733, depois os membros com app na Steam).
-- **Continuações em todas as mídias**: filmes pelas coleções do TMDB; jogos pelo Wikidata (P179 série, P155/P156 anterior/seguinte; jogos casam pelo P1733, app da Steam).
+- **Continuações em todas as mídias**: filmes pelas coleções do TMDB; jogos pelo Wikidata (P179 série, P155/P156 anterior/seguinte; jogos casam pelo P1733, app da Steam). A ordem padrão (25/12/2026) é pelo gosto: a sua média na franquia (filmes) ou o maior interesse na série (jogos); "Mais recentes" é a outra opção.
+
+## Rodada de 15 ciclos (25/12/2026)
+
+O registro está em `PROGRESSO.md` (o que mudou, medidas antes e depois, o que foi tentado e deixado de fora). Para não desfazer sem querer:
+
+- O servidor comprime respostas e arquivos (gzip) e manda ETag com `no-cache`: a página nunca fica velha depois de `make update`.
+- `SIGTERM` fecha o banco e sai; `make up` espera a checagem de saúde da imagem (`/api/saude`).
+- "Filmes vistos" conta só o que casou com filme no TMDB; séries e episódios do Letterboxd aparecem à parte.
+- Relações do AniList valem 1 dia só para obra recente ou com continuação em andamento; as demais, de 5 a 9 (`validadeRelacoes`).
 
 ## Decisões (17/12/2026)
 
@@ -116,7 +125,7 @@ testes/                    node:test (make testes roda no Node 24 do Docker; o N
 ## Como foi feito cada mídia (para as próximas fases)
 
 - (Até 15/12/2026; desde 17/12/2026 as páginas foram refeitas sobre `web/comum/`.) A página antiga é copiada por um script de porte (fora do repositório) que troca os caminhos do Open Design para `../open-design/`, põe o botão Voltar, o rodapé de créditos e `data-od-chave="recomendadores"`, e substitui as chamadas às fontes por `api()`/`tarefa()` para o servidor. O resto da interface fica igual à antiga.
-- Tarefas longas (importar, recomendar) rodam como tarefa: a rota devolve `{tarefa}` e a página consulta `/api/tarefa?id=` a cada 500 ms, mostrando a mensagem e o progresso.
+- Tarefas longas (importar, recomendar) rodam como tarefa: a rota devolve `{tarefa}` e a página consulta `/api/tarefa?id=` (a primeira vez logo, depois a cada 500 ms), mostrando a mensagem e o progresso.
 - Paridade antes do commit, nos animes: `ferramentas/comparar-animes.mjs` roda o código antigo (vm) e o novo com o mesmo perfil e o mesmo cache. A de filmes saiu em 23/12/2026, com o motor novo.
 - Animes: o gosto e os candidatos são próprios do adaptador (faixas pela média, uma obra por franquia, recomendações dos usuários do AniList), como no antigo e a pontuação final; na página ficam só os filtros.
 - AniList (dez/2026): `Media.characters.edges.voiceActors` volta nulo; a dublagem consulta pelo personagem (`DUB_PERS_Q` e `DUB_Q`). O antigo usa a consulta velha e não acha mais dublagem.

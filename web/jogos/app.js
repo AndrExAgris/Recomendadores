@@ -473,6 +473,19 @@ function renderAjustes() {
 }
 
 // ------------------------------------------------------------ continuações (Wikidata)
+/* A série a que você mais se dedicou primeiro. Dentro dela, o que vem depois do seu jogo e só então os anteriores.
+   Uma série longa mostra 4 de cada vez; o resto dela fica depois das outras. */
+function porInteresse(lista) {
+  const series = new Map();
+  for (const c of lista) (series.get(c.chave) || series.set(c.chave, []).get(c.chave)).push(c);
+  const volta = new Map();
+  for (const l of series.values()) {
+    l.sort((a, b) => !!b.depoisDe - !!a.depoisDe || (a.depoisDe ? a.data.localeCompare(b.data) : b.data.localeCompare(a.data)));
+    l.forEach((c, i) => volta.set(c, Math.floor(i / 4)));
+  }
+  const ordem = [...series.values()].flat();
+  return ordem.sort((a, b) => volta.get(a) - volta.get(b) || b.gosto - a.gosto);
+}
 async function renderCont() {
   const painel = $("#painel-cont"), prog = $("#progresso-cont"), erro = $("#erro-cont");
   if (!E.steamid) { painel.innerHTML = vazio("device-gamepad-2", "Nenhum perfil carregado", "Carregue um perfil da Steam na aba Perfil."); return; }
@@ -496,8 +509,11 @@ async function renderCont() {
   const bloco = (titulo, L, txt) => `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>${titulo} <span class="aba-contagem">${L.length}</span></h2></div>${L.length
     ? `<div class="grade-auto grade-midia rc-capas">${L.map((c) => cartaoJogo(c.id, c.nome, nota(c), "", meta(c), null)).join("")}</div>`
     : `<p class="texto-2">${txt}</p>`}</section>`;
-  painel.innerHTML = `<p class="pequeno texto-2 rc-ordem">${NF.format(C.series)} ${C.series === 1 ? "série encontrada" : "séries encontradas"} entre os seus jogos. Só entram jogos que estão na Steam.</p>`
-    + bloco("Já lançados", C.lancados, "Nada pendente nas séries dos seus jogos.")
+  const porData = E.contOrdem === "data";
+  const lancados = porData ? C.lancados : porInteresse(C.lancados);
+  const opcao = (v, t) => `<label><input type="radio" name="cont-ordem" value="${v}" ${porData === (v === "data") ? "checked" : ""}><span>${t}</span></label>`;
+  painel.innerHTML = `<div class="linha rc-ordem"><div class="segmentado" role="radiogroup" aria-label="Ordem das continuações">${opcao("gosto", "Que mais interessam")}${opcao("data", "Mais recentes")}</div><p class="pequeno texto-2">${NF.format(C.series)} ${C.series === 1 ? "série" : "séries"} entre os seus jogos. Só entram jogos que estão na Steam.</p></div>`
+    + bloco("Já lançados", lancados, "Nada pendente nas séries dos seus jogos.")
     + bloco("Anunciados", C.anunciados, "Nenhum jogo anunciado nessas séries.");
 }
 
@@ -517,6 +533,11 @@ function ligarAbas(lista) {
 // ------------------------------------------------------------ ligações
 async function ligar() {
   $$('[role="tablist"]').forEach(ligarAbas);
+  $("#painel-cont").addEventListener("change", (e) => {
+    if (e.target.name !== "cont-ordem") return;
+    E.contOrdem = e.target.value; renderCont();
+    $(`#painel-cont input[value="${E.contOrdem}"]`)?.focus();
+  });
   window.addEventListener("hashchange", rotear);
   $("#botao-carregar").addEventListener("click", () => carregarPerfil());
   $("#campo-perfil").addEventListener("keydown", (e) => { if (e.key === "Enter") carregarPerfil(); });
