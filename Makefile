@@ -2,7 +2,7 @@
 export USUARIO_ID := $(shell id -u)
 export GRUPO_ID := $(shell id -g)
 
-.PHONY: help up down restart clean update logs status testes movielens avaliar-filmes bibliotecas avaliar-jogos
+.PHONY: help up down restart clean update logs status testes movielens avaliar-filmes bibliotecas avaliar-jogos avaliar-animes
 
 help:
 	@echo "Recomendadores: comandos disponíveis"
@@ -18,6 +18,7 @@ help:
 	@echo "  make avaliar-filmes USUARIO=nome - mede o recomendador de filmes com as notas de um perfil importado"
 	@echo "  make bibliotecas - gera uma vez as relações entre jogos (baixa 74 MB, cerca de 1 minuto)"
 	@echo "  make avaliar-jogos PERFIL=nome - mede o recomendador de jogos com um perfil público da Steam"
+	@echo "  make avaliar-animes USUARIO=nome - mede os recomendadores de animes e de mangás com um perfil já carregado"
 
 .env:
 	@cp .env.example .env
@@ -49,13 +50,14 @@ status:
 testes:
 	docker run --rm -v "$(CURDIR)":/app:ro -w /app node:24-alpine node --test 'testes/*.test.js'
 
+# As medidas usam o src/ da pasta (não o da imagem), para medir o código que está aqui.
 # Fica em dados/movielens/relacoes.json.gz; o servidor só lê, e percebe sozinho quando o arquivo muda.
 movielens: .env
 	@mkdir -p dados
 	docker compose run --rm --build --no-deps recomendadores node src/adaptadores/filmes/movielens.js
 
 avaliar-filmes: .env
-	docker compose run --rm --no-deps -v "$(CURDIR)/ferramentas":/app/ferramentas:ro recomendadores node ferramentas/avaliar-filmes.mjs "$(USUARIO)"
+	docker compose run --rm --no-deps -v "$(CURDIR)/ferramentas":/app/ferramentas:ro -v "$(CURDIR)/src":/app/src:ro recomendadores node ferramentas/avaliar-filmes.mjs "$(USUARIO)"
 
 # Fica em dados/bibliotecas/relacoes.json.gz, como a do MovieLens.
 bibliotecas: .env
@@ -63,4 +65,8 @@ bibliotecas: .env
 	docker compose run --rm --build --no-deps recomendadores node src/adaptadores/jogos/bibliotecas.js
 
 avaliar-jogos: .env
-	docker compose run --rm --no-deps -v "$(CURDIR)/ferramentas":/app/ferramentas:ro recomendadores node ferramentas/avaliar-jogos.mjs "$(PERFIL)"
+	docker compose run --rm --no-deps -v "$(CURDIR)/ferramentas":/app/ferramentas:ro -v "$(CURDIR)/src":/app/src:ro recomendadores node ferramentas/avaliar-jogos.mjs "$(PERFIL)"
+
+# O AniList limita as consultas: a primeira vez leva alguns minutos; as seguintes usam o cache.
+avaliar-animes: .env
+	docker compose run --rm --no-deps -v "$(CURDIR)/ferramentas":/app/ferramentas:ro -v "$(CURDIR)/src":/app/src:ro recomendadores node ferramentas/avaliar-animes.mjs "$(USUARIO)"

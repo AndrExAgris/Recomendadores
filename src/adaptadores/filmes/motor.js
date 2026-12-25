@@ -210,6 +210,8 @@ export function aplicarAjustes(P, cs, ajustes, { vizinhos, ftDe, watchlist = new
    ===================================================================== */
 /** Descobertas em cada 10 filmes. */
 export const MODOS = { garantida: 1, normal: 3, arriscada: 5 };
+/** Nota do público (já corrigida pelos votos) para ser descoberta: um pouco acima da média 6,3 de um filme sem votos. */
+const MIN_DESCOBERTA = 6.45;
 const LAMBDA = 0.75, N_MMR = 250, MAX_PESSOA = 2, JANELA = 20, MAX_PEDIDOS = 3, N_LISTA = 600;
 
 /** Mesma direção e quase o mesmo elenco: remontagem, versão estendida ou outro filme do mesmo grupo. */
@@ -232,7 +234,7 @@ function marcarDescobertas(P, cs) {
   const conhecidos = [...P.hist.filmes, ...cs].map((x) => x.ft).filter((f) => (f.cast || []).length >= 6);
   for (const c of cs) {
     const v = c.ft.vc || 0, motivo = Math.max(c.conhecido ? c.z.vizinhos : c.z.apoio, c.z.conteudo) >= 1 && c.nota > 0;
-    c.descoberta = motivo && qualidade(c.ft) >= 6.3 && !(c.ft.coll && P.est.has('franquia:' + c.ft.coll[0]))
+    c.descoberta = motivo && qualidade(c.ft) >= MIN_DESCOBERTA && !(c.ft.coll && P.est.has('franquia:' + c.ft.coll[0]))
       && ((v < pouco && c.ft.y < recente) || (v < normal && c.z.habito <= meio))
       && !conhecidos.some((f) => f.id !== c.id && f.vc > v && mesmaEquipe(c.ft, f));
   }
