@@ -379,13 +379,15 @@ function ativos() {
   return out;
 }
 
+/* Só a aba aberta vai para a página; as outras esperam o clique (ligarAbas). */
+function porNaAba(id, html) { const p = $(id); p.innerHTML = p.hidden ? "" : html; p.pendente = p.hidden ? html : null; }
 function renderRecs() {
   $("#recs-sem-perfil").hidden = !!E.p;
   $("#recs-com-perfil").hidden = !E.p;
   if (!E.p) return;
   const R = E.R, grade = (L) => `<div class="rj-grade">${L.map(cartaoRec).join("")}</div>`;
   if (!R) {
-    for (const k of ["recs", "agora", "desejos"]) { $("#contagem-" + k).textContent = ""; $("#painel-" + k).innerHTML = ""; }
+    for (const k of ["recs", "agora", "desejos"]) { $("#contagem-" + k).textContent = ""; porNaAba("#painel-" + k, ""); }
     return;
   }
   const filtrou = vazio("filter-off", "Nenhum jogo passou nos filtros", "Afrouxe com quem jogar, as avaliações, o lançamento, o preço ou o idioma.");
@@ -394,13 +396,13 @@ function renderRecs() {
   $("#contagem-recs").textContent = passam.length || "";
   $("#contagem-agora").textContent = agora.length || "";
   $("#contagem-desejos").textContent = R.desejos.length || "";
-  $("#painel-recs").innerHTML = (R.resumo.bibliotecas ? "" : RC.aviso("info", "As recomendações melhoram bastante com as bibliotecas de outros jogadores", 'Gere as relações entre jogos em <a href="#ajustes">Ajustes</a>. Leva cerca de um minuto, uma vez só.'))
+  porNaAba("#painel-recs", (R.resumo.bibliotecas ? "" : RC.aviso("info", "As recomendações melhoram bastante com as bibliotecas de outros jogadores", 'Gere as relações entre jogos em <a href="#ajustes">Ajustes</a>. Leva cerca de um minuto, uma vez só.'))
     + `<p class="pequeno texto-2">${NF.format(R.resumo.candidatos)} jogos comparados com os ${NF.format(R.resumo.jogados)} a que você se dedicou.</p>` + (recs.length ? grade(recs) : filtrou)
-    + (passam.length > recs.length ? `<div class="linha rj-mais"><button type="button" class="botao" data-mais-jogos>${ico("chevron-down")} Mostrar mais</button></div>` : "");
-  $("#painel-agora").innerHTML = R.jogandoAgora.length ? `<p class="pequeno texto-2">Pelo que você jogou nos últimos meses: ${esc(listPt(R.jogandoAgora))}. O que é mais recente pesa mais.</p>${agora.length ? grade(agora) : filtrou}`
-    : vazio("clock", "Nenhum jogo recente", "Esta lista usa as últimas 2 semanas e a data da última partida. A Steam só mostra essa data para o dono da chave.");
-  $("#painel-desejos").innerHTML = R.desejos.length ? `<p class="pequeno texto-2">Sua lista de desejos, do que mais combina com você para o que menos combina. Os filtros não se aplicam aqui.</p>${grade(R.desejos)}`
-    : vazio("bookmark", "Lista de desejos vazia ou privada", "Para usar, deixe a lista de desejos pública nas configurações de privacidade da Steam.");
+    + (passam.length > recs.length ? `<div class="linha rj-mais"><button type="button" class="botao" data-mais-jogos>${ico("chevron-down")} Mostrar mais</button></div>` : ""));
+  porNaAba("#painel-agora", R.jogandoAgora.length ? `<p class="pequeno texto-2">Pelo que você jogou nos últimos meses: ${esc(listPt(R.jogandoAgora))}. O que é mais recente pesa mais.</p>${agora.length ? grade(agora) : filtrou}`
+    : vazio("clock", "Nenhum jogo recente", "Esta lista usa as últimas 2 semanas e a data da última partida. A Steam só mostra essa data para o dono da chave."));
+  porNaAba("#painel-desejos", R.desejos.length ? `<p class="pequeno texto-2">Sua lista de desejos, do que mais combina com você para o que menos combina. Os filtros não se aplicam aqui.</p>${grade(R.desejos)}`
+    : vazio("bookmark", "Lista de desejos vazia ou privada", "Para usar, deixe a lista de desejos pública nas configurações de privacidade da Steam."));
 }
 
 /* ---------- botão Ajustar: 1. o que eu quero; 2. o motivo, com os dados do jogo ---------- */
@@ -524,7 +526,9 @@ function ligarAbas(lista) {
       const sel = b === a;
       b.setAttribute("aria-selected", sel ? "true" : "false");
       b.tabIndex = sel ? 0 : -1;
-      document.getElementById(b.getAttribute("aria-controls")).hidden = !sel;
+      const p = document.getElementById(b.getAttribute("aria-controls"));
+      p.hidden = !sel;
+      if (sel && p.pendente) { p.innerHTML = p.pendente; p.pendente = null; }
     }
   });
 }

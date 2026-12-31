@@ -175,6 +175,8 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
    porquê e as ações. No celular o porquê passa para baixo da capa e usa a largura toda. data-largo (jogos): a imagem
    da loja, que é deitada, fica em cima. */
 .rc-obra { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--e-3) var(--e-5); padding: calc(var(--e-4) * var(--fator)); }
+/* cartão fora da tela não é desenhado até chegar perto: listas longas rolam leves no celular */
+.rc-obra:not([data-destaque]) { content-visibility: auto; contain-intrinsic-size: auto 24rem; }
 .rc-obra[data-destaque] { border-color: var(--primaria); box-shadow: 0 0 0 1px var(--primaria), var(--sombra-painel); }
 .rc-capa { position: relative; display: block; grid-row: 1 / span 2; aspect-ratio: var(--proporcao, 2 / 3); overflow: hidden; border-radius: var(--raio-controle); background: var(--superficie-sutil); box-shadow: var(--sombra-relevo); align-self: start; }
 .rc-capa img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform var(--duracao-lenta) var(--curva); }
