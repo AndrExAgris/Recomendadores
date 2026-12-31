@@ -419,7 +419,7 @@ function renderRecs(msg, fromDub){
   if(!S.cands[K(t)]) return;
   box.removeAttribute("aria-busy");
   const list = filtered(t); S.list = list;
-  RC.filtrosAtivos($("#v-rec .rc-barra-acoes"), ativos(t));
+  RC.filtrosAtivos($("#v-rec .rc-barra-acoes"), ativos(t), list.length);
   const dubOn = t === "ANIME" && F.dub;
   const pend = dubOn && filtered(t, true).some(c => dubState(F.dub, c.m) === undefined);
   $("#contagem").textContent = `${list.length} sugest${list.length === 1 ? "ão" : "ões"}${pend ? " até agora" : ""}`;

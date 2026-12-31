@@ -7,6 +7,8 @@ import { registrarAdaptador } from '../adaptadores/index.js';
 import { chavesConfiguradas } from '../config.js';
 import { iniciarTarefa } from '../util/tarefas.js';
 
+/** Com quem se joga, pelas categorias da loja. MMO conta como contra e junto. */
+const COM_QUEM = { sozinho: [2], coop: [38, 48], local: [24, 37, 39], contra: [36, 37, 49, 47, 20] };
 const TREINO = fileURLToPath(new URL('../adaptadores/jogos/bibliotecas.js', import.meta.url));
 const pedido = (corpo) => JSON.parse(corpo?.toString() || '{}');
 const erro400 = (m) => Object.assign(new Error(m), { status: 400 });
@@ -22,9 +24,9 @@ export function rotasJogos(db, pasta) {
 
   /** Candidato no formato da página. compat: 0 a 100, em relação à melhor sugestão da lista. */
   const enxuto = (P, maior) => (c) => {
-    const { tags, cat, adulto, ...f } = c.jg, grupos = {};
+    const { tags, cat, adulto, ...f } = c.jg, grupos = {}, com = Object.keys(COM_QUEM).filter((k) => COM_QUEM[k].some((x) => cat?.includes(x)));
     for (const [g, l] of Object.entries(caracteristicas(c.jg))) if (l.length) grupos[g] = l.map(([alvo, nome]) => [alvo, nome]);
-    return { ...f, grupos, compat: Math.max(1, Math.min(100, Math.round(100 * c.nota / maior))), descoberta: c.descoberta, desejo: c.desejo, exp: explicar(P, c).map((x) => ({ ...x, v: Math.round(x.v * 100) / 100 })) };
+    return { ...f, com, grupos, compat: Math.max(1, Math.min(100, Math.round(100 * c.nota / maior))), descoberta: c.descoberta, desejo: c.desejo, exp: explicar(P, c).map((x) => ({ ...x, v: Math.round(x.v * 100) / 100 })) };
   };
 
   return {

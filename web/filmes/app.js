@@ -311,7 +311,7 @@ function applyFilters(keep){
   R.list = L;
   if(!keep) R.shown = 30;
   renderResults();
-  RC.filtrosAtivos($("#v-recs .rc-barra-acoes"), ativos());
+  RC.filtrosAtivos($("#v-recs .rc-barra-acoes"), ativos(), L.length);
 }
 /* filtros ligados, para as fichas acima da lista */
 function ativos(){

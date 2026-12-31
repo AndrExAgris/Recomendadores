@@ -53,14 +53,14 @@ async function tarefa(caminho, corpo, el) {
 // ------------------------------------------------------------ configuração salva
 const CFG_CHAVE = "recomendadores-jogos:config";
 const cfg = Object.assign(
-  { qtd: 48, pop: "equilibrado", modo: "normal", positivas: 0.8, minimo: 200, anos: 0, preco: "", pt: false, ultimo: "", nome: "" },
+  { qtd: 48, pop: "equilibrado", modo: "normal", positivas: 0.8, minimo: 200, anos: 0, preco: "", com: "", pt: false, ultimo: "", nome: "" },
   (() => { try { return JSON.parse(localStorage.getItem(CFG_CHAVE) || "{}"); } catch { return {}; } })()
 );
 const salvarCfg = () => { try { localStorage.setItem(CFG_CHAVE, JSON.stringify(cfg)); } catch { /* sem armazenamento */ } };
 
 // ------------------------------------------------------------ estado
 let CONFIG = { temChave: true, dimensoes: {}, bibliotecas: {}, tags: {} };
-const vazioE = () => ({ p: null, jogos: [], ajustes: [], R: null, cont: null, qual: "historico" });
+const vazioE = () => ({ p: null, jogos: [], ajustes: [], R: null, cont: null, qual: "historico", paginas: 1 });
 const E = { ...vazioE(), steamid: null, carregando: false, varrendo: false, geracao: 0, pedido: 0 };
 /** Nome da tag em português (a chave é em inglês, como na Steam). */
 const nomeTag = (t) => CONFIG.tags[t] || t;
@@ -362,7 +362,7 @@ function cartaoRec(c, i) {
 
 function passaNosFiltros(c) {
   const n = c.pos + c.neg, valor = c.preco === "Gratuito" ? 0 : parseFloat(c.preco.replace(/[^\d,]/g, "").replace(",", "."));
-  return n >= cfg.minimo && c.pos / n >= cfg.positivas && (!cfg.pt || c.pt) && (!cfg.anos || c.d * 1000 > Date.now() - cfg.anos * 365.25 * 864e5)
+  return n >= cfg.minimo && c.pos / n >= cfg.positivas && (!cfg.pt || c.pt) && (!cfg.com || c.com.includes(cfg.com)) && (!cfg.anos || c.d * 1000 > Date.now() - cfg.anos * 365.25 * 864e5)
     && (!cfg.preco || (cfg.preco === "gratis" ? valor === 0 : cfg.preco === "oferta" ? c.desconto > 0 : valor <= +cfg.preco));
 }
 
@@ -374,7 +374,7 @@ function ativos() {
     const rotulo = { positivas: cfg[k] ? `${txt} positivas` : "Qualquer avaliação", minimo: cfg[k] ? `Avaliações: ${txt}` : "Qualquer número de avaliações" }[k] || txt;
     out.push({ rotulo, tirar: (refaz) => { cfg[k] = padrao; el.value = String(padrao); salvarCfg(); if (refaz) renderRecs(); } });
   };
-  sel("positivas", "positivas", 0.8); sel("minimo", "minimo", 200); sel("anos", "anos", 0); sel("preco", "preco", "");
+  sel("positivas", "positivas", 0.8); sel("minimo", "minimo", 200); sel("anos", "anos", 0); sel("preco", "preco", ""); sel("com", "com", "");
   if (cfg.pt) out.push({ rotulo: "Em português", tirar: (refaz) => { cfg.pt = false; $("#filtro-pt").checked = false; salvarCfg(); if (refaz) renderRecs(); } });
   return out;
 }
@@ -388,14 +388,15 @@ function renderRecs() {
     for (const k of ["recs", "agora", "desejos"]) { $("#contagem-" + k).textContent = ""; $("#painel-" + k).innerHTML = ""; }
     return;
   }
-  RC.filtrosAtivos($("#recs-com-perfil .rc-barra-acoes"), ativos());
-  const filtrou = vazio("filter-off", "Nenhum jogo passou nos filtros", "Afrouxe as avaliações, o lançamento, o preço ou o idioma nos filtros.");
-  const recs = R.lista.filter(passaNosFiltros).slice(0, cfg.qtd), agora = R.agora.filter(passaNosFiltros);
-  $("#contagem-recs").textContent = recs.length || "";
+  const filtrou = vazio("filter-off", "Nenhum jogo passou nos filtros", "Afrouxe com quem jogar, as avaliações, o lançamento, o preço ou o idioma.");
+  const passam = R.lista.filter(passaNosFiltros), recs = passam.slice(0, cfg.qtd * E.paginas), agora = R.agora.filter(passaNosFiltros);
+  RC.filtrosAtivos($("#recs-com-perfil .rc-barra-acoes"), ativos(), passam.length);
+  $("#contagem-recs").textContent = passam.length || "";
   $("#contagem-agora").textContent = agora.length || "";
   $("#contagem-desejos").textContent = R.desejos.length || "";
   $("#painel-recs").innerHTML = (R.resumo.bibliotecas ? "" : RC.aviso("info", "As recomendações melhoram bastante com as bibliotecas de outros jogadores", 'Gere as relações entre jogos em <a href="#ajustes">Ajustes</a>. Leva cerca de um minuto, uma vez só.'))
-    + `<p class="pequeno texto-2">${NF.format(R.resumo.candidatos)} jogos comparados com os ${NF.format(R.resumo.jogados)} a que você se dedicou.</p>` + (recs.length ? grade(recs) : filtrou);
+    + `<p class="pequeno texto-2">${NF.format(R.resumo.candidatos)} jogos comparados com os ${NF.format(R.resumo.jogados)} a que você se dedicou.</p>` + (recs.length ? grade(recs) : filtrou)
+    + (passam.length > recs.length ? `<div class="linha rj-mais"><button type="button" class="botao" data-mais-jogos>${ico("chevron-down")} Mostrar mais</button></div>` : "");
   $("#painel-agora").innerHTML = R.jogandoAgora.length ? `<p class="pequeno texto-2">Pelo que você jogou nos últimos meses: ${esc(listPt(R.jogandoAgora))}. O que é mais recente pesa mais.</p>${agora.length ? grade(agora) : filtrou}`
     : vazio("clock", "Nenhum jogo recente", "Esta lista usa as últimas 2 semanas e a data da última partida. A Steam só mostra essa data para o dono da chave.");
   $("#painel-desejos").innerHTML = R.desejos.length ? `<p class="pequeno texto-2">Sua lista de desejos, do que mais combina com você para o que menos combina. Os filtros não se aplicam aqui.</p>${grade(R.desejos)}`
@@ -547,9 +548,10 @@ async function ligar() {
   // modo, popularidade (refazem a lista no servidor) e filtros (só a página)
   for (const [nome, k] of [["modo", "modo"], ["pop", "pop"]]) $$(`input[name="${nome}"]`).forEach((r) => { r.checked = r.value === cfg[k]; r.addEventListener("change", () => { cfg[k] = r.value; salvarCfg(); recomendar(true); }); });
   $$('input[name="qtd"]').forEach((r) => { r.checked = Number(r.value) === cfg.qtd; r.addEventListener("change", () => { cfg.qtd = Number(r.value); salvarCfg(); renderRecs(); }); });
-  for (const [id, k, ler] of [["positivas", "positivas", Number], ["minimo", "minimo", Number], ["anos", "anos", Number], ["preco", "preco", String]]) { const el = $("#filtro-" + id); el.value = String(cfg[k]); el.addEventListener("change", () => { cfg[k] = ler(el.value); salvarCfg(); renderRecs(); }); }
+  for (const [id, k, ler] of [["positivas", "positivas", Number], ["minimo", "minimo", Number], ["anos", "anos", Number], ["preco", "preco", String], ["com", "com", String]]) { const el = $("#filtro-" + id); el.value = String(cfg[k]); el.addEventListener("change", () => { cfg[k] = ler(el.value); E.paginas = 1; salvarCfg(); renderRecs(); }); }
   $("#filtro-pt").checked = cfg.pt; $("#filtro-pt").addEventListener("change", (e) => { cfg.pt = e.target.checked; salvarCfg(); renderRecs(); });
-  $("#recs-com-perfil").addEventListener("click", (ev) => { const b = ev.target.closest("[data-ajustar]"); if (b) abrirAjuste(+b.dataset.ajustar); });
+  $("#recs-com-perfil").addEventListener("click", (ev) => { const b = ev.target.closest("[data-ajustar]"); if (b) abrirAjuste(+b.dataset.ajustar); else if (ev.target.closest("[data-mais-jogos]")) { E.paginas++; renderRecs(); } });
+  $("#limpar-filtros").addEventListener("click", () => { ativos().forEach((f) => f.tirar(false)); renderRecs(); });
 
   // diálogo Ajustar
   $("#dlg-ajuste").addEventListener("click", (ev) => {

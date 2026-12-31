@@ -124,7 +124,7 @@
 
     <div class="rc-layout" id="recs-com-perfil" hidden>
       <aside class="painel rc-filtros" id="filtros" aria-label="Filtros">
-        <div class="rc-filtros-topo"><h2><svg data-i="adjustments-horizontal"></svg> Filtros</h2></div>
+        <div class="rc-filtros-topo"><h2><svg data-i="adjustments-horizontal"></svg> Filtros</h2><button type="button" class="botao botao-terciario botao-compacto" id="limpar-filtros"><svg data-i="filter-off"></svg> Limpar filtros</button></div>
         <div class="rc-grupo"><div class="rc-grupo-corpo">
           <div class="campo">
             <span class="rotulo" id="r-pop">Popularidade</span>
@@ -137,6 +137,16 @@
           </div>
         </div></div>
         <div class="rc-grupo"><div class="rc-grupo-corpo">
+          <div class="campo">
+            <label class="rotulo" for="filtro-com">Com quem jogar</label>
+            <select class="selecao" id="filtro-com">
+              <option value="">Qualquer</option>
+              <option value="sozinho">Sozinho</option>
+              <option value="coop">Junto, pela internet</option>
+              <option value="local">Na mesma tela</option>
+              <option value="contra">Contra outras pessoas</option>
+            </select>
+          </div>
           <div class="campo">
             <label class="rotulo" for="filtro-positivas">Avaliações positivas</label>
             <select class="selecao" id="filtro-positivas">

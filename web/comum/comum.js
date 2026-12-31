@@ -167,7 +167,10 @@
    * Filtros ligados, à vista acima da lista: cada ficha tira um. lista: [{ rotulo, tirar }]; ao mudar, a página chama
    * de novo. O número também vai no botão Filtros do celular.
    */
-  function filtrosAtivos(barra, lista) {
+  function filtrosAtivos(barra, lista, quantos) {
+    // no celular os filtros cobrem a lista: o botão de fechar diz quantos sobraram
+    const fechar = document.querySelector(".rc-filtros .rc-fechar-filtros");
+    if (fechar && quantos !== undefined) fechar.innerHTML = quantos ? `${ico("check")} Ver ${NF.format(quantos)} ${quantos === 1 ? "sugestão" : "sugestões"}` : `${ico("filter-off")} Nenhuma sugestão: afrouxe os filtros`;
     let box = barra.nextElementSibling;
     if (!box || !box.classList.contains("rc-ativos")) { box = document.createElement("div"); box.className = "rc-ativos rc-fichas"; barra.after(box); }
     box.hidden = !lista.length;
