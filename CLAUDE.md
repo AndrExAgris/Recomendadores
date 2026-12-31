@@ -58,6 +58,7 @@ Para não desfazer sem querer:
 - **Jogos, base de relações** com duas fontes (docs/jogos.md): bibliotecas até 2017 (UCSD) e avaliações até 2022 (Kaggle, CC0), só horas e se recomenda, nunca o texto. O treino baixa 680 MB e leva uns 7 minutos. Filtro "Com quem jogar" pelas categorias da loja.
 - **Animes por usuários**: teto a favor 1 e peso pela quantidade de obras suas que apontam para a mesma; nos mangás isso piorou e ficou como era.
 - A lista do AniList se atualiza sozinha uma vez por dia, ao abrir a página. Os filtros voltam ao recarregar (`RC.filtrosSalvos`, na aba).
+- **Jogos, aba Amigos** (`grupo.js`, `limite.js`, `limites.json`; regras em docs/jogos.md): PCGamingWiki e Co-Optimus barram programas e não devem ser contornados; o limite de jogadores vem da loja, do Wikidata, da Wikipédia e de `limites.json`. Teto só quando o texto diz o teto; na dúvida, limite desconhecido com aviso, nunca esconder o jogo.
 - As páginas falam com o servidor só por `RC.servidor(midia)`. Corpo de pedido no servidor sempre por `lerPedido` (400 no que vier malformado).
 
 ## Decisões (17/12/2026)
@@ -118,7 +119,8 @@ src/util/                  ease.js (relações entre itens, filmes e jogos), aju
 src/adaptadores/filmes/    Letterboxd + TMDB (motor.js: a conta; tmdb.js: catálogo com cache; movielens.js: treino e leitura das
                            relações; notas.js: IMDb e Rotten Tomatoes)
 src/adaptadores/jogos/     Steam, loja, SteamSpy e Wikidata (steam.js: dados e cache; interesse.js: dedicação a cada jogo; motor.js: a conta;
-                           bibliotecas.js: treino das relações; dimensoes.json: tags por dimensão)
+                           bibliotecas.js: treino das relações; dimensoes.json: tags por dimensão; grupo.js: jogar com amigos;
+                           limite.js e limites.json: quantas pessoas cabem)
 src/adaptadores/animes/    AniList (anilist.js: fila única com 2,2 s × custo entre consultas e 429), gosto por franquias, Novidades,
                            dublagem e Dublapédia (dublapedia.js), visão por conteúdo (conteudo.js)
 src/rotas/<mídia>.js       rotas /api/<mídia>/… e o registro do adaptador

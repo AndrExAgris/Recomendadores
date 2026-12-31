@@ -93,7 +93,7 @@ function cartaoJogo(id, nome, notaHtml, etiquetaHtml, meta, porqueLista) {
 }
 
 // ------------------------------------------------------------ navegação
-const VISTAS = ["perfil", "recomendacoes", "continuacoes", "ajustes"];
+const VISTAS = ["perfil", "recomendacoes", "continuacoes", "amigos", "ajustes"];
 function rotear() {
   const h = location.hash.slice(1);
   if (h && !VISTAS.includes(h)) return;            // âncoras internas, como #conteudo
@@ -103,6 +103,7 @@ function rotear() {
   if (v === "recomendacoes") recomendar();
   if (v === "continuacoes") renderCont();
   if (v === "ajustes") renderAjustes();
+  if (v === "amigos") abrirAmigos();
   $$(".topo-site .aba").forEach((a) => {
     if (a.dataset.vista === v) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -181,6 +182,7 @@ function sairDoPerfil() {
   $("#conteudo-perfil").hidden = true;
   $("#sem-perfil").hidden = false;
   $("#progresso-perfil").hidden = true; $("#erro-perfil").hidden = true;
+  esquecerAmigos();
   location.hash = "#perfil";
   renderRecs();
   OpenDesign.toast({ texto: "Perfil descarregado. Cole outro perfil da Steam para carregar." });
@@ -515,9 +517,167 @@ function ligarAbas(lista) {
   });
 }
 
+// ------------------------------------------------------------ jogar com amigos
+/* A lista de amigos e a escolha; depois os jogos do grupo. O servidor manda tudo na ordem; aqui só se filtra. */
+const AM_PADRAO = () => ({ compras: "", modo: "", preco: "", desconhecido: false, gratis: false, remoto: false });
+const AM_CHAVE = "rc-jogos-grupo", AM_CAMPOS = { compras: "am-compras", modo: "am-modo", preco: "am-preco", desconhecido: "am-desconhecido", gratis: "am-gratis", remoto: "am-remoto" };
+const vazioAM = () => ({ de: null, amigos: null, escolhidos: new Set(), busca: "", aberta: true, R: null, vistos: {}, ocupado: false });
+let AM = vazioAM();
+const FA = RC.filtrosSalvos.ler(AM_CHAVE, AM_PADRAO());
+const PAGINA_GRUPO = 24;
+function esquecerAmigos() { AM = vazioAM(); renderAmigos(); }
+
+async function abrirAmigos(fresco = false) {
+  renderAmigos();
+  if (!E.p || AM.ocupado || (AM.amigos && AM.de === E.steamid && !fresco)) return;
+  if (AM.de !== E.steamid) AM = { ...vazioAM(), de: E.steamid, escolhidos: new Set(cfg.amigos?.[E.steamid] || []) };
+  const meu = AM;
+  meu.ocupado = true; $("#am-erro").hidden = true;
+  try {
+    const r = await tarefa("amigos", { steamid: E.steamid, fresco }, $("#am-progresso"));
+    if (AM !== meu) return;
+    meu.amigos = r.amigos;
+    const podem = new Set(r.amigos.filter((a) => a.pode).map((a) => a.id));
+    for (const i of meu.escolhidos) if (!podem.has(i)) meu.escolhidos.delete(i);
+  } catch (e) { if (AM === meu) mostrarErro($("#am-erro"), "Não deu para ler os seus amigos", e.message); }
+  finally { meu.ocupado = false; if (AM === meu) renderAmigos(); }
+}
+
+async function buscarGrupo() {
+  if (AM.ocupado || !AM.escolhidos.size) return;
+  const meu = AM;
+  meu.ocupado = true; meu.aberta = false; meu.R = null; meu.vistos = {}; $("#am-erro").hidden = true;
+  cfg.amigos = { ...cfg.amigos, [E.steamid]: [...meu.escolhidos] }; salvarCfg();
+  renderAmigos();
+  try {
+    const R = await tarefa("grupo", { steamid: E.steamid, amigos: [...meu.escolhidos] }, $("#am-progresso"));
+    if (AM === meu) meu.R = R;
+  } catch (e) { if (AM === meu) { meu.aberta = true; mostrarErro($("#am-erro"), "Não deu para montar os jogos do grupo", e.message); } }
+  finally { meu.ocupado = false; if (AM === meu) renderAmigos(); }
+}
+
+const fotoDe = (p) => p.foto ? `<img class="rj-foto" alt="" loading="lazy" src="${esc(p.foto)}">` : `<span class="rj-foto"></span>`;
+const semAcento = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function renderEscolha() {
+  const el = $("#am-escolha");
+  el.hidden = !AM.amigos;
+  if (!AM.amigos) return;
+  const escolhidos = AM.amigos.filter((a) => AM.escolhidos.has(a.id)), n = escolhidos.length + 1;
+  if (!AM.aberta) {
+    el.innerHTML = `<div class="rj-grupo"><h2 id="am-titulo">Grupo de ${n}</h2><div class="rj-membros">${[{ nome: "Você", foto: E.p.resumo.avatar }, ...escolhidos].map((p) => `<span class="rj-membro">${fotoDe(p)} ${esc(p.nome)}</span>`).join("")}</div>
+      <button type="button" class="botao" data-am="mudar"${AM.ocupado ? " disabled" : ""}>${ico("pencil")} Mudar grupo</button></div>`;
+    return;
+  }
+  const podem = AM.amigos.filter((a) => a.pode).length;
+  el.innerHTML = `<div class="rj-escolha-topo"><div><h2 id="am-titulo">Seus amigos</h2><p class="pequeno texto-2">${AM.amigos.length ? `Dá para escolher ${NF.format(podem)} de ${NF.format(AM.amigos.length)}.${podem < AM.amigos.length ? " Os outros não mostram os jogos." : ""}` : "A sua lista de amigos da Steam está vazia."}</p></div>
+      <button type="button" class="botao botao-terciario botao-compacto" data-am="atualizar"${AM.ocupado ? " disabled" : ""}>${ico("refresh")} Atualizar</button></div>
+    ${AM.amigos.length > 12 ? `<div class="campo"><label class="rotulo" for="am-busca">Procurar amigo</label><input class="entrada" id="am-busca" type="search" autocomplete="off" value="${esc(AM.busca)}"></div>` : ""}
+    <div class="rj-amigos" role="group" aria-labelledby="am-titulo">${AM.amigos.map((a) => `<label class="rj-amigo" data-nome="${esc(semAcento(a.nome))}"${a.pode ? "" : " data-fora"}>
+      <input type="checkbox" value="${a.id}"${AM.escolhidos.has(a.id) ? " checked" : ""}${a.pode ? "" : " disabled"}>${fotoDe(a)}
+      <span class="rj-amigo-texto"><b>${esc(a.nome)}</b><small>${a.pode ? `${NF.format(a.jogos)} ${a.jogos === 1 ? "jogo" : "jogos"}` : `${ico(a.motivo === "Jogos ocultos" ? "eye-off" : a.motivo === "Perfil privado" ? "lock" : "info-circle")} ${esc(a.motivo)}`}</small></span>${ico("check")}</label>`).join("")}</div>
+    <div class="rj-escolha-fim"><button type="button" class="botao botao-primario" data-am="buscar"></button><button type="button" class="botao botao-terciario" data-am="nenhum">Desmarcar todos</button></div>`;
+  contarEscolhidos(); filtrarAmigos();
+}
+function contarEscolhidos() {
+  const n = AM.escolhidos.size, b = $('[data-am="buscar"]'), limpar = $('[data-am="nenhum"]');
+  if (!b) return;
+  b.disabled = !n || AM.ocupado; limpar.hidden = !n;
+  b.innerHTML = n ? `${ico("device-gamepad-2")} Ver jogos para ${n + 1} pessoas` : `${ico("users")} Escolha pelo menos um amigo`;
+}
+function filtrarAmigos() { const q = semAcento(AM.busca.trim()); $$(".rj-amigo").forEach((l) => { l.hidden = !!q && !l.dataset.nome.includes(q); }); }
+
+const textoCompras = (n) => n === 0 ? "Todos já têm" : n === 1 ? "Falta 1 pessoa comprar" : `Faltam ${n} pessoas`;
+/** O limite em palavras: [texto, dica com a fonte]. */
+function limiteEmTexto(l) {
+  const dica = l ? `Fonte: ${l.fonte}${l.trecho ? `, “${l.trecho}”` : ""}` : "";
+  if (l?.mmo) return ["Muitos jogadores (MMO)", dica];
+  if (l?.max) return [`Até ${NF.format(l.max)} jogadores`, dica];
+  return [l?.min ? `${NF.format(l.min)} jogadores ou mais` : "", dica];
+}
+
+function cartaoGrupo(c, i) {
+  const quem = new Map(AM.R.membros.map((m) => [m.id, m])), n = c.pos + c.neg, ano = c.d ? new Date(c.d * 1000).getFullYear() : "";
+  const pessoa = (id) => `<b>${quem.get(id).eu ? "Você" : esc(quem.get(id).nome)}</b>`, comTempo = (id) => pessoa(id) + (c.minutos[id] ? ` <em>${horas(c.minutos[id])}</em>` : "");
+  const [limite, dica] = limiteEmTexto(c.limite), falta = c.compram.length;
+  const jaJogaram = c.gratis ? c.tem.filter((id) => c.minutos[id]) : c.tem;
+  const total = falta > 1 && c.centavos ? ` (${(c.centavos * falta / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} no total)` : "";
+  const linhas = [
+    c.gratis && ["check", `Gratuito: ninguém precisa comprar${jaJogaram.length ? `. Já jogaram: ${listPt(jaJogaram.map(comTempo))}` : ""}`],
+    !c.gratis && c.tem.length && ["check", `${c.tem.length === 1 ? "Já tem" : "Já têm"}: ${listPt(c.tem.map(comTempo))}`],
+    falta && ["shopping-cart", `${falta === 1 ? "Precisa comprar" : "Precisam comprar"}: ${listPt(c.compram.map(pessoa))}, por ${esc(c.preco)}${falta > 1 ? " cada" : ""}${total}`],
+    c.familia && ["users", "Você já jogou este sem ter na conta (Família Steam)"],
+    c.remoto && ["cast", falta ? "Remote Play Together: pode bastar uma cópia" : "Tem Remote Play Together"],
+  ].filter(Boolean);
+  return RC.obra({
+    largo: true, id: c.id, link: loja(c.id), titulo: c.n, capa: imgFaixa(c), pos: i + 1,
+    fatos: [ano, `${esc(c.preco || "Fora de venda")}${c.desconto ? ` <b class="rj-desconto">−${c.desconto}%</b>` : ""}`, limite && `<span title="${esc(dica)}">${limite}</span>`],
+    combina: c.compat, combinaDica: "Quanto combina com o gosto do grupo, em relação ao melhor jogo da lista (100)",
+    notas: n ? [{ icone: "thumb-up", valor: pct(c.pos / n), fonte: `de ${NFC.format(n)} avaliações` }] : [],
+    etiquetas: c.cabe === "desconhecido" ? `<span class="etiqueta" data-cor="aviso" title="Nem a loja nem a Wikipédia dizem quantas pessoas cabem">${ico("alert-triangle")} Limite de jogadores desconhecido</span>` : "",
+    notaMotivos: `<div class="rc-porques"><h4>${textoCompras(falta)}</h4><ul class="rc-motivos">${linhas.map(([ic, t]) => `<li data-sinal="mais">${ico(ic)}<span>${t}</span></li>`).join("")}</ul></div>`,
+    sobre: c.desc && { titulo: "Sobre o jogo", corpo: `<p>${esc(c.desc)}</p>` },
+    acoes: `<a class="botao" href="${loja(c.id)}" target="_blank" rel="noopener">${ico("external-link")} Loja</a>`,
+  });
+}
+
+const passaNoGrupo = (c) => (FA.compras === "" || c.compram.length <= +FA.compras) && (!FA.modo || c.modos.includes(FA.modo)) && !(FA.desconhecido && c.cabe === "desconhecido") && !(FA.gratis && c.gratis) && (!FA.remoto || c.remoto)
+  && (!FA.preco || !c.compram.length || (FA.preco === "oferta" ? c.desconto > 0 : c.centavos <= +FA.preco * 100));
+
+function filtrosDoGrupo() {
+  const texto = (id) => $("#" + id).selectedOptions[0]?.textContent || "", padrao = AM_PADRAO();
+  const rotulo = { compras: () => texto("am-compras"), modo: () => texto("am-modo"), preco: () => texto("am-preco"), desconhecido: () => "Só limite conhecido", gratis: () => "Sem gratuitos", remoto: () => "Remote Play Together" };
+  return Object.keys(padrao).filter((k) => FA[k] !== padrao[k]).map((k) => ({ rotulo: rotulo[k](), tirar: (refaz) => { FA[k] = padrao[k]; if (refaz) renderGrupo(); } }));
+}
+
+function renderGrupo() {
+  const R = AM.R;
+  $("#am-resultado").hidden = !R;
+  if (!R) return;
+  const pessoas = R.membros.length;
+  // com menos gente no grupo, um "até 4 compras" guardado deixa de existir: vira "qualquer"
+  if (FA.compras !== "" && +FA.compras >= pessoas) FA.compras = "";
+  $("#am-compras").innerHTML = `<option value="">Qualquer número</option><option value="0">Nenhuma: todos já têm</option>${Array.from({ length: pessoas - 1 }, (_, i) => `<option value="${i + 1}">Até ${i + 1} ${i ? "compras" : "compra"}</option>`).join("")}`;
+  for (const [k, id] of Object.entries(AM_CAMPOS)) { const el = $("#" + id); if (el.type === "checkbox") el.checked = FA[k]; else el.value = FA[k]; }
+  RC.filtrosSalvos.gravar(AM_CHAVE, FA);
+  const L = R.jogos.filter(passaNoGrupo), partes = new Map();
+  for (const c of L) { const k = c.compram.length; if (!partes.has(k)) partes.set(k, []); partes.get(k).push(c); }
+  RC.filtrosAtivos($("#am-resultado .rc-barra-acoes"), filtrosDoGrupo());
+  $("#am-filtros .rc-fechar-filtros").innerHTML = L.length ? `${ico("check")} Ver ${NF.format(L.length)} ${L.length === 1 ? "jogo" : "jogos"}` : `${ico("filter-off")} Nenhum jogo: afrouxe os filtros`;
+  $("#am-contagem").innerHTML = `<b>${NF.format(L.length)}</b> ${L.length === 1 ? "jogo" : "jogos"} para ${pessoas} pessoas${R.naoCabem ? ` <span class="texto-2">(${NF.format(R.naoCabem)} fora por não aceitarem tanta gente)</span>` : ""}`;
+  $("#am-lista").innerHTML = L.length ? [...partes].map(([k, l]) => {
+    const ate = AM.vistos[k] || PAGINA_GRUPO;
+    return `<section class="rj-faixa"><h2>${textoCompras(k)} <span class="aba-contagem">${NF.format(l.length)}</span></h2><div class="rj-grade">${l.slice(0, ate).map(cartaoGrupo).join("")}</div>
+      ${l.length > ate ? `<div class="linha rj-mais"><button type="button" class="botao" data-mais-grupo="${k}">${ico("chevron-down")} Mostrar mais</button></div>` : ""}</section>`;
+  }).join("") : vazio("filter-off", "Nenhum jogo passou nos filtros", "Afrouxe as compras, o jeito de jogar ou o preço, ou mude o grupo.");
+}
+
+function renderAmigos() {
+  $("#am-sem-perfil").hidden = !!E.p; $("#am-com-perfil").hidden = !E.p;
+  if (!E.p) return;
+  renderEscolha(); renderGrupo();
+}
+
+function ligarAmigos() {
+  const el = $("#am-escolha");
+  el.addEventListener("change", (ev) => { if (ev.target.type !== "checkbox") return; if (ev.target.checked) AM.escolhidos.add(ev.target.value); else AM.escolhidos.delete(ev.target.value); contarEscolhidos(); });
+  el.addEventListener("input", (ev) => { if (ev.target.id === "am-busca") { AM.busca = ev.target.value; filtrarAmigos(); } });
+  el.addEventListener("click", (ev) => {
+    const a = ev.target.closest("[data-am]")?.dataset.am;
+    if (a === "buscar") buscarGrupo();
+    else if (a === "atualizar") abrirAmigos(true);
+    else if (a === "nenhum") { AM.escolhidos.clear(); renderEscolha(); }
+    else if (a === "mudar") { AM.aberta = true; renderEscolha(); $("#am-escolha input:not(:disabled)")?.focus(); }
+  });
+  for (const [k, id] of Object.entries(AM_CAMPOS)) $("#" + id).addEventListener("change", (ev) => { FA[k] = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value; AM.vistos = {}; renderGrupo(); });
+  $("#am-limpar").addEventListener("click", () => { Object.assign(FA, AM_PADRAO()); renderGrupo(); });
+  $("#am-lista").addEventListener("click", (ev) => { const b = ev.target.closest("[data-mais-grupo]"); if (b) { const k = b.dataset.maisGrupo; AM.vistos[k] = (AM.vistos[k] || PAGINA_GRUPO) + PAGINA_GRUPO; renderGrupo(); } });
+}
+
 // ------------------------------------------------------------ ligações
 async function ligar() {
   $$('[role="tablist"]').forEach(ligarAbas);
+  ligarAmigos();
   $("#painel-cont").addEventListener("change", (e) => {
     if (e.target.name !== "cont-ordem") return;
     E.contOrdem = e.target.value; renderCont();

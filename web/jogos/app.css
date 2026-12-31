@@ -18,3 +18,36 @@
   .rc-barra-acoes .abas { flex: 1 1 100%; overflow: auto hidden; scrollbar-width: none; }
 }
 .rj-mais { justify-content: center; margin-top: var(--e-5); }
+
+/* Jogar com amigos: a escolha do grupo e os jogos por número de compras. */
+#am-com-perfil { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--e-5); }
+#am-com-perfil[hidden] { display: none; }
+.rj-escolha { display: grid; gap: var(--e-4); }
+.rj-escolha[hidden], .rj-amigo[hidden] { display: none; }
+.rj-escolha h2, .rj-faixa h2 { font-size: var(--tamanho-ui-titulo); line-height: 24px; }
+.rj-escolha-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--e-3); }
+.rj-amigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: var(--e-2); }
+.rj-amigo { position: relative; display: flex; align-items: center; gap: var(--e-3); min-height: var(--alvo-toque); padding: var(--e-2) var(--e-3); border: var(--borda-fina) solid transparent; border-radius: var(--raio-controle); background: var(--superficie-sutil); cursor: pointer; }
+.rj-amigo input { position: absolute; opacity: 0; pointer-events: none; }
+.rj-amigo:hover:not([data-fora], :has(input:checked)) { border-color: var(--borda-controle); }
+.rj-amigo:has(input:checked) { border-color: var(--primaria); }
+.rj-amigo:has(input:focus-visible) { outline: 2px solid var(--primaria-texto); outline-offset: 2px; }
+.rj-amigo > .icone { flex: none; margin-left: auto; color: var(--primaria-texto); visibility: hidden; }
+.rj-amigo:has(input:checked) > .icone { visibility: visible; }
+.rj-amigo[data-fora] { cursor: not-allowed; }
+.rj-amigo[data-fora] .rj-foto { opacity: 0.45; filter: grayscale(1); }
+.rj-amigo[data-fora] b { color: var(--texto-2); }
+.rj-amigo-texto { display: grid; min-width: 0; }
+.rj-amigo-texto b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.rj-amigo-texto small { display: inline-flex; align-items: center; gap: 4px; font-size: var(--tamanho-ui-pequeno); color: var(--texto-2); }
+.rj-amigo-texto small .icone { width: 14px; height: 14px; }
+.rj-foto { flex: none; width: 40px; height: 40px; border-radius: var(--raio-controle); background: var(--superficie-sutil); }
+.rj-escolha-fim, .rj-grupo, .rj-membros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); }
+.rj-grupo > .botao { margin-left: auto; }
+.rj-membro { display: inline-flex; align-items: center; gap: var(--e-2); font-size: 14px; }
+.rj-membro .rj-foto { width: 28px; height: 28px; }
+#am-lista .rc-motivos em { white-space: nowrap; }
+.rj-escolha-fim { position: sticky; bottom: 0; padding: var(--e-3) 0; background: var(--superficie); }
+.rj-barra-grupo p { margin-right: auto; }
+.rj-faixa { margin-top: var(--e-5); }
+@media (max-width: 720px) { .rj-escolha-fim .botao, .rj-grupo > .botao { flex: 1 1 100%; margin-left: 0; } }

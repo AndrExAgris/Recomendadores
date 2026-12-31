@@ -101,6 +101,7 @@ Cada mídia tem visões separadas, sem misturar métodos:
 - **Por usuários** (animes e mangás): as recomendações que os usuários do AniList fizeram para as obras de que você gostou.
 - **Popularidade**: um controle igual em todas as mídias. "Equilibrado" (padrão) tira metade da vantagem que a fama dá a uma obra; "Menos conhecidos" tira toda; "Mais conhecidos" não tira nada.
 - **Continuações** ficam numa aba própria: as recomendações trazem franquias novas pela primeira obra. Nos filmes e nos jogos, começa pelas franquias de que você mais gostou (ou pelas mais recentes). Filmes pelas coleções do TMDB, animes e mangás pelas relações do AniList, jogos pelo Wikidata (série e "seguido por").
+- **Jogar com amigos** (jogos, aba Amigos): escolha os amigos da Steam e veja os jogos multijogador em que o grupo cabe, separados por quantas pessoas precisam comprar. O amigo precisa ter o perfil e os detalhes de jogos públicos.
 
 Os detalhes estão em [`docs/animes.md`](docs/animes.md), [`docs/jogos.md`](docs/jogos.md), [`docs/analise-motores.md`](docs/analise-motores.md) e [`docs/plano-unificacao.md`](docs/plano-unificacao.md).
 

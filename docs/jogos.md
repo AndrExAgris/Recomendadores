@@ -107,3 +107,15 @@ Em 150 bibliotecas (outras que não as 299), em NDCG@100:
 - **Semelhança jogo a jogo**: 0,460 com ela, 0,459 sem.
 - **"Parecidos" da página da loja**: pioravam o perfil do André (0,11 com eles, 0,19 sem) e não ajudavam o outro.
 - **Hábito** (o que se joga mais que o normal): sem ganho na nota; ficou só para marcar descobertas.
+
+## Jogar com amigos
+
+Aba Amigos (`src/adaptadores/jogos/grupo.js`). O grupo é a pessoa mais os amigos escolhidos.
+
+1. **Amigos**: `GetFriendList`, `GetPlayerSummaries` (100 por pedido) e `GetOwnedGames` de cada perfil público. Perfil privado, jogos ocultos e conta sem jogos aparecem desativados, com o motivo.
+2. **Jogos**: os multijogador (categorias da loja) que alguém do grupo tem, mais até 300 populares que ninguém tem (500 avaliações ou mais, 70% positivas), os que mais combinam com o grupo. Jogo fora de venda ou ainda não lançado só aparece se todos já têm.
+3. **Limite de jogadores**, nesta ordem: `limites.json` (conferido à mão, editável), categoria MMO da loja (sem limite prático), descrição em inglês na loja, Wikidata (P1873) e Wikipédia em inglês (abertura e jogabilidade). As regras de leitura estão em `limite.js`. O texto dá um teto (`max`) ou só prova que cabem N (`min`, como em "5v5"): sem teto e com o grupo maior que N, o limite é desconhecido, e o jogo aparece com aviso. O PCGamingWiki e o Co-Optimus têm o dado, mas barram programas (Cloudflare).
+4. **Compras**: quem não tem na conta precisa comprar. Gratuito conta como de todos. Jogo da Família Steam conta como compra, com um aviso.
+5. **Ordem**: menos compras; depois, o gosto do grupo. Cada pessoa tem o seu perfil no mesmo motor das recomendações, e a nota do jogo é a posição dele na ordem dela (o que ela já joga bastante sobe). O grupo fica com 70% da média e 30% de quem menos gostaria. Os amigos entram só pelo tempo de jogo, sem conquistas e sem pedidos ao SteamSpy.
+
+Cache: lista de amigos 1 hora, bibliotecas e preços 6 horas, limites 60 dias. A primeira busca leva uns 40 segundos; as seguintes, poucos segundos.

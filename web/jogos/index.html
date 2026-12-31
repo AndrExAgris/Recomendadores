@@ -24,6 +24,7 @@
     <a class="aba" data-od-navega href="#perfil" data-vista="perfil"><svg data-i="user"></svg> Perfil</a>
     <a class="aba" data-od-navega href="#recomendacoes" data-vista="recomendacoes"><svg data-i="wand"></svg> Recomendações</a>
     <a class="aba" data-od-navega href="#continuacoes" data-vista="continuacoes"><svg data-i="books"></svg> Continuações</a>
+    <a class="aba" data-od-navega href="#amigos" data-vista="amigos"><svg data-i="users-group"></svg> Amigos</a>
     <a class="aba" data-od-navega href="#ajustes" data-vista="ajustes"><svg data-i="adjustments-horizontal"></svg> Ajustes</a>
   </nav>
   <div class="flutuante menu-configuracoes" id="config" data-od-painel data-od-telas role="dialog" aria-label="Configurações" hidden>
@@ -114,6 +115,57 @@
   </section>
 
   <!-- ======================== RECOMENDAÇÕES ======================== -->
+  <!-- =========================== COM AMIGOS =========================== -->
+  <section class="rc-pagina-corpo" id="vista-amigos" data-vista-painel="amigos" hidden>
+    <div class="vazio" id="am-sem-perfil">
+      <svg data-i="user-search"></svg>
+      <strong>Nenhum perfil carregado</strong>
+      <span class="pequeno">Carregue o seu perfil da Steam para ver os seus amigos.</span>
+      <a class="botao botao-primario" href="#perfil"><svg data-i="user"></svg> Ir para o perfil</a>
+    </div>
+    <div id="am-com-perfil" hidden>
+      <div class="rc-cabecalho"><div><h1>Jogar com amigos</h1><p>Escolha quem vai jogar com você e veja os jogos multijogador que servem para o grupo, começando pelos que todos já têm.</p></div></div>
+      <div id="am-progresso" hidden></div>
+      <div id="am-erro" hidden></div>
+      <section class="painel rj-escolha" id="am-escolha" aria-labelledby="am-titulo" hidden></section>
+
+      <div class="rc-layout" id="am-resultado" hidden>
+        <aside class="painel rc-filtros" id="am-filtros" aria-label="Filtros do grupo">
+          <div class="rc-filtros-topo"><h2><svg data-i="adjustments-horizontal"></svg> Filtros</h2><button type="button" class="botao botao-terciario botao-compacto" id="am-limpar"><svg data-i="filter-off"></svg> Limpar filtros</button></div>
+          <div class="rc-grupo"><div class="rc-grupo-corpo">
+            <div class="campo"><label class="rotulo" for="am-compras">Compras necessárias</label><select class="selecao" id="am-compras"></select></div>
+            <div class="campo"><label class="rotulo" for="am-modo">Como jogar</label>
+              <select class="selecao" id="am-modo">
+                <option value="">Qualquer</option>
+                <option value="coop">Junto (cooperativo)</option>
+                <option value="contra">Uns contra os outros</option>
+                <option value="internet">Pela internet</option>
+                <option value="local">Na mesma tela</option>
+                <option value="lan">Rede local (LAN)</option>
+              </select></div>
+            <div class="campo"><label class="rotulo" for="am-preco">Preço para quem falta</label>
+              <select class="selecao" id="am-preco">
+                <option value="">Qualquer</option>
+                <option value="30">Até R$ 30</option>
+                <option value="60">Até R$ 60</option>
+                <option value="120">Até R$ 120</option>
+                <option value="oferta">Em promoção</option>
+              </select></div>
+            <label class="escolha"><input type="checkbox" id="am-desconhecido"><span>Esconder os de limite desconhecido</span></label>
+            <label class="escolha"><input type="checkbox" id="am-gratis"><span>Esconder os gratuitos</span></label>
+            <label class="escolha"><input type="checkbox" id="am-remoto"><span>Só com Remote Play Together</span></label>
+          </div></div>
+          <button type="button" class="botao botao-primario rc-fechar-filtros" data-fechar-filtros><svg data-i="check"></svg> Ver resultados</button>
+        </aside>
+        <div class="rc-veu" data-fechar-filtros></div>
+        <div class="rc-resultados">
+          <div class="rc-barra-acoes rj-barra-grupo"><p id="am-contagem" aria-live="polite"></p><button class="botao rc-so-celular" type="button" data-abrir-filtros aria-controls="am-filtros"><svg data-i="adjustments-horizontal"></svg> Filtros</button></div>
+          <div id="am-lista"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="vista-recomendacoes" data-vista-painel="recomendacoes" hidden>
     <div class="vazio" id="recs-sem-perfil">
       <svg data-i="user-search"></svg>

@@ -4,6 +4,7 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Jogos, OPCOES_PADRAO, adaptadorJogos } from '../adaptadores/jogos/index.js';
 import { DIMENSOES, MODOS, caracteristicas, explicar } from '../adaptadores/jogos/motor.js';
+import { Grupo } from '../adaptadores/jogos/grupo.js';
 import { registrarAdaptador } from '../adaptadores/index.js';
 import { chavesConfiguradas } from '../config.js';
 import { iniciarTarefa } from '../util/tarefas.js';
@@ -14,7 +15,7 @@ const TREINO = fileURLToPath(new URL('../adaptadores/jogos/bibliotecas.js', impo
 const erro400 = (m) => Object.assign(new Error(m), { status: 400 });
 
 export function rotasJogos(db, pasta) {
-  const jogos = new Jogos(db, pasta), S = jogos.steam;
+  const jogos = new Jogos(db, pasta), S = jogos.steam, grupo = new Grupo(jogos);
   registrarAdaptador('jogos', adaptadorJogos(jogos));
   const valido = (s) => { if (!/^\d{17}$/.test(s || '')) throw erro400('Carregue o perfil antes.'); return s; };
   const sid = (url) => valido(url.searchParams.get('steamid'));
@@ -73,6 +74,20 @@ export function rotasJogos(db, pasta) {
       valido(steamid);
       if (!varreduras.has(steamid)) varreduras.set(steamid, iniciarTarefa((progresso) => jogos.varrerFamilia(steamid, progresso).finally(() => varreduras.delete(steamid))));
       return { tarefa: varreduras.get(steamid) };
+    },
+
+    /** Jogar com amigos. amigos: { steamid, fresco }, quem dá para escolher; grupo: { steamid, amigos: [ids] }, os jogos. */
+    'POST /api/jogos/amigos': (req, url, corpo) => {
+      const { steamid, fresco } = pedido(corpo);
+      valido(steamid);
+      return { tarefa: iniciarTarefa((progresso) => grupo.amigos(steamid, progresso, !!fresco)) };
+    },
+    'POST /api/jogos/grupo': (req, url, corpo) => {
+      const { steamid, amigos } = pedido(corpo);
+      valido(steamid);
+      if (!Array.isArray(amigos) || !amigos.length) throw erro400('Escolha pelo menos um amigo.');
+      amigos.forEach(valido);
+      return { tarefa: iniciarTarefa((progresso) => grupo.paraJogar(steamid, amigos, progresso)) };
     },
 
     /** Continuações pelo Wikidata (tarefa: a primeira vez pode levar alguns segundos). */

@@ -1,0 +1,30 @@
+{
+  "_": "Máximo de jogadores dos populares que não o dizem na loja nem na Wikipédia. Conferido à mão e editável: id da Steam, nome (só para ler) e max. Vale antes de todas as outras fontes.",
+  "jogos": [
+    { "id": 730, "nome": "Counter-Strike 2", "max": 20 },
+    { "id": 570, "nome": "Dota 2", "max": 10 },
+    { "id": 550, "nome": "Left 4 Dead 2", "max": 8 },
+    { "id": 4000, "nome": "Garry's Mod", "max": 128 },
+    { "id": 105600, "nome": "Terraria", "max": 255 },
+    { "id": 1281930, "nome": "tModLoader", "max": 255 },
+    { "id": 108600, "nome": "Project Zomboid", "max": 100 },
+    { "id": 322330, "nome": "Don't Starve Together", "max": 6 },
+    { "id": 251570, "nome": "7 Days to Die", "max": 8 },
+    { "id": 242760, "nome": "The Forest", "max": 8 },
+    { "id": 815370, "nome": "Green Hell", "max": 4 },
+    { "id": 49520, "nome": "Borderlands 2", "max": 4 },
+    { "id": 397540, "nome": "Borderlands 3", "max": 4 },
+    { "id": 261640, "nome": "Borderlands: The Pre-Sequel", "max": 4 },
+    { "id": 729040, "nome": "Borderlands GOTY Enhanced", "max": 4 },
+    { "id": 374320, "nome": "DARK SOULS III", "max": 6 },
+    { "id": 289070, "nome": "Sid Meier's Civilization VI", "max": 12 },
+    { "id": 578080, "nome": "PUBG: BATTLEGROUNDS", "max": 100 },
+    { "id": 1172470, "nome": "Apex Legends", "max": 60 },
+    { "id": 1422450, "nome": "Deadlock", "max": 12 },
+    { "id": 381210, "nome": "Dead by Daylight", "max": 5 },
+    { "id": 386360, "nome": "SMITE", "max": 10 },
+    { "id": 582500, "nome": "We Were Here", "max": 2 },
+    { "id": 677160, "nome": "We Were Here Too", "max": 2 },
+    { "id": 865360, "nome": "We Were Here Together", "max": 2 }
+  ]
+}

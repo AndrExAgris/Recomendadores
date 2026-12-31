@@ -30,7 +30,7 @@ export const erro = (status, msg) => Object.assign(new Error(msg), { status });
 /* ---------------------------------------------------------------- http */
 
 /** Devolve { status, dados }. Repete em 429 e 5xx, como no antigo. */
-async function baixarJson(url, { tentativas = 3, prazo = 20000, rotulo = '' } = {}) {
+export async function baixarJson(url, { tentativas = 3, prazo = 20000, rotulo = '' } = {}) {
   for (let i = 0; i < tentativas; i++) {
     let r;
     try {
@@ -49,7 +49,7 @@ async function baixarJson(url, { tentativas = 3, prazo = 20000, rotulo = '' } = 
   throw erro(502, 'A Steam não respondeu. Tente de novo em alguns minutos.');
 }
 
-async function steam(caminho, params, precisaChave = true) {
+export async function steam(caminho, params, precisaChave = true) {
   const p = new URLSearchParams(params);
   if (precisaChave) {
     const k = chave('steam').trim();
@@ -84,7 +84,7 @@ export function nomeBase(nome) {
 }
 
 /** O que pedir da ficha de cada jogo. Nomes em inglês (a chave das tags), descrição na língua do contexto. */
-const CONTEXTO = { language: 'brazilian', country_code: 'BR', steam_realm: 1 };
+export const CONTEXTO = { language: 'brazilian', country_code: 'BR', steam_realm: 1 };
 const FICHA = { include_tag_count: 20, include_reviews: true, include_basic_info: true, include_release: true, include_platforms: true, include_supported_languages: true, include_assets: true };
 
 const q = (b) => b?.value?.split('/').pop() || null;

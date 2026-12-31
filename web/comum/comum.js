@@ -117,13 +117,13 @@
    * chega como HTML. fatos: a linha com ano, duração e afins; combina: 0 a 100; notas: [{ fonte, valor, dica }];
    * motivos: [<li>]; largo: imagem de lado a lado em cima (jogos).
    */
-  function obra({ id, link, capa, pos, titulo, original, fatos = [], detalhe, combina, notas = [], etiquetas, motivos = [], notaMotivos, sobre, acoes, destaque, largo }) {
+  function obra({ id, link, capa, pos, titulo, original, fatos = [], detalhe, combina, combinaDica, notas = [], etiquetas, motivos = [], notaMotivos, sobre, acoes, destaque, largo }) {
     const alvo = `href="${esc(link)}" target="_blank" rel="noopener"`, lista = fatos.filter(Boolean);
     return `<article class="painel rc-obra"${id ? ` data-id="${id}"` : ""}${destaque ? " data-destaque" : ""}${largo ? " data-largo" : ""}>
       <a class="rc-capa" ${alvo} tabindex="-1" aria-hidden="true">${capa || `<span>${esc(titulo)}</span>`}${pos ? `<span class="rc-posicao">${pos}</span>` : ""}</a>
       <div class="rc-obra-cabeca">
         <div class="rc-obra-titulo"><h3><a ${alvo}>${esc(titulo)}</a></h3>${original ? `<p class="rc-original">${esc(original)}</p>` : ""}</div>
-        ${combina ? `<span class="rc-combina" style="--parte:${combina}" title="Quanto combina com você, em relação à melhor sugestão da lista (100)"><span><b>${combina}</b></span><small>combina</small></span>` : ""}
+        ${combina ? `<span class="rc-combina" style="--parte:${combina}" title="${combinaDica || "Quanto combina com você, em relação à melhor sugestão da lista (100)"}"><span><b>${combina}</b></span><small>combina</small></span>` : ""}
         ${lista.length ? `<p class="rc-fatos">${lista.map((f) => `<span>${f}</span>`).join("")}</p>` : ""}
         ${detalhe ? `<p class="rc-obra-meta">${detalhe}</p>` : ""}
         <div class="rc-notas">${notasDe(notas)}</div>
