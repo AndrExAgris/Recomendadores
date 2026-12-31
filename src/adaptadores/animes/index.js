@@ -53,7 +53,9 @@ export function nomeDe(raw) {
 }
 
 const PUBLICO_MINIMO = { ANIME: 2000, MANGA: 500 };   // abaixo disto é obscuro demais até para descoberta
-const TETO_A_FAVOR = 1.5, PARTE_CONTRA = 0.5;
+const PARTE_CONTRA = 0.5;
+// medidos em separado (docs/animes.md): nos animes, várias obras suas apontando para a mesma valem mais que uma só
+const TETO_A_FAVOR = { ANIME: 1, MANGA: 1.5 }, PESO_FONTES = { ANIME: 1, MANGA: 0 };
 const PESO_NOTA = 0.2;            // da nota pública, em desvios, sobre o log da soma dos usuários
 const BONUS_CRIADOR = 0.15;       // cada staff ou estúdio favorito em comum, até 2
 
@@ -249,7 +251,7 @@ export class Animes {
     const cands = new Map();
     for (const s of seeds) {
       const L = (recs.get(s.id) || []).filter((n) => n.mediaRecommendation.type === t && n.rating >= 0);
-      const total = L.reduce((x, n) => x + n.rating, 0), w = s.w > 0 ? Math.min(TETO_A_FAVOR, s.w) : s.w * PARTE_CONTRA;
+      const total = L.reduce((x, n) => x + n.rating, 0), w = s.w > 0 ? Math.min(TETO_A_FAVOR[t], s.w) : s.w * PARTE_CONTRA;
       for (const n of L) {
         const m = n.mediaRecommendation, v = w * Math.log2(2 + n.rating) / Math.log2(4 + total);
         let c = cands.get(m.id);
@@ -258,6 +260,7 @@ export class Animes {
         if (v > 0) c.from.push({ m: s.m, v, fav: !!s.fav, boa: s.classe === 'boa' });
       }
     }
+    if (PESO_FONTES[t]) for (const c of cands.values()) if (c.raw > 0) c.raw *= (1 + Math.log2(1 + c.from.length)) ** PESO_FONTES[t];
     return cands;
   }
 

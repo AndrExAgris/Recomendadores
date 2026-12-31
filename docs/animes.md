@@ -4,8 +4,8 @@ Refeito em 25/12/2026. O código fica em `src/adaptadores/animes/`: `anilist.js`
 
 ## Por usuários (animes e mangás)
 
-1. Cada obra da base tem um peso: positivo se você gostou, negativo se não gostou. A favor, o peso para em 1,5; contra, vale metade.
-2. Cada recomendação feita no AniList para essa obra soma `peso × log2(2 + votos) / log2(4 + total de votos da obra)`. Sem a divisão, as obras famosas, que têm milhares de votos, abafavam as outras.
+1. Cada obra da base tem um peso: positivo se você gostou, negativo se não gostou. A favor, o peso para em 1 nos animes e 1,5 nos mangás; contra, vale metade.
+2. Cada recomendação feita no AniList para essa obra soma `peso × log2(2 + votos) / log2(4 + total de votos da obra)`. Sem a divisão, as obras famosas, que têm milhares de votos, abafavam as outras. Nos animes, a soma é multiplicada por `1 + log2(1 + quantas obras suas apontam para ela)`: várias pessoas chegando à mesma obra por caminhos diferentes vale mais que um voto forte só.
 3. Entram a nota pública (0,2 por desvio), criadores favoritos (+15% cada, até 2) e o controle comum de popularidade.
 4. Fora: menos de 2.000 pessoas no anime ou 500 no mangá, e as franquias já começadas.
 5. Variedade: até 2 obras por estúdio (ou autor) a cada 20 e desconto para obras muito parecidas.
@@ -37,5 +37,14 @@ Uma descoberta a cada 10: menos vista que metade dos seus animes, nota 7,4 ou ma
 | Animes por conteúdo | Kuno | 0,157 (0,686) | 0,522 (0,766) |
 | Mangás | André | 0,290 (0,668) | 0,382 (0,710) |
 | Mangás | Kuno | 0,111 (0,617) | 0,124 (0,533) |
+
+Em 31/12/2026, o teto a favor menor e a conta de quantas obras apontam para a mesma, com os mesmos dados antes e depois:
+
+| Animes por usuários | Antes | Agora |
+| --- | --- | --- |
+| André, NDCG@100 | 0,531 | 0,564 |
+| Kuno, NDCG@100 | 0,344 | 0,406 |
+
+Nos mangás a mesma mudança não ajudou (0,421 para 0,410 e 0,126 para 0,141, com mais obras ruins no alto), então eles ficaram como estavam. A medida muda um pouco com os dados do AniList de cada dia: compare sempre os dois lados na mesma hora.
 
 Testado e deixado de fora: voto sem logaritmo, fração simples dos votos, nota pública com peso maior (sobe os bons acima dos ruins, mas perde acertos no topo), mais peso para tags e staff.
