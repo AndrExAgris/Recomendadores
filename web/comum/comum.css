@@ -255,6 +255,11 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 /* Grades de capas (continuações, maiores notas, nunca jogados) */
 .rc-capas { --minimo: 9rem; }
 .rc-capas .cartao-midia-meta + .cartao-midia-meta { margin-top: -4px; }
+.rc-capas .cartao-midia-capa > .rc-sem-capa { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--e-3); text-align: center; font-size: var(--tamanho-ui-pequeno); line-height: 16px; color: var(--texto-2); overflow: hidden; }
+.rc-capas .cartao-midia-capa img { position: relative; }
+.rc-capa-linhas { display: grid; gap: 2px; }
+.rc-capa-linhas > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-capa-linhas > span:nth-child(2) { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .rc-porque { display: block; margin-top: 2px; color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); line-height: 16px; }
 .rc-sem-capa { display: flex; height: 100%; align-items: center; justify-content: center; padding: var(--e-3); text-align: center; color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); }
 

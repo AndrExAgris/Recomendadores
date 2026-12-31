@@ -401,7 +401,9 @@ async function renderContinuacoes(){
     if(location.hash !== "#continuacoes") return;
   }
   const C = S.cont;
-  const cartao = c => { const avg = avgOf(c); return `<a class="cartao-midia" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener" title="${esc(c.t)}"><div class="cartao-midia-capa">${c.p ? `<img src="${IMG}w342${c.p}" alt="" loading="lazy">` : ""}${avg ? `<span class="cartao-midia-nota">${ico("star")} ${fmt1(avg.v)}</span>` : ""}</div><span class="cartao-midia-titulo">${esc(c.t)}</span><span class="cartao-midia-meta">${c.lancado ? (c.y || "") : esc(c.d ? fmtDia(c.d) : "Sem data")}${c.depoisDe ? ` · depois de ${esc(c.depoisDe)}` : c.antesDe ? ` · vem antes de ${esc(c.antesDe)}` : ""}</span><span class="cartao-midia-meta">${esc((c.colecao || "").replace(/(:|,)? ?Coleção$/i, ""))}${c.sua ? `, sua média ${fmt1(c.sua)}` : ""}</span></a>`; };
+  const cartao = c => { const avg = avgOf(c), serie = (c.colecao || "").replace(/(:|,)? ?Coleção$/i, "");
+    return RC.continuacao({link:`https://letterboxd.com/tmdb/${c.id}/`, titulo:c.t, img:c.p ? `<img src="${IMG}w342${c.p}" alt="" loading="lazy">` : "", nota:avg && `${ico("star")} ${fmt1(avg.v)}`,
+      linhas:[c.lancado ? String(c.y || "") : c.d ? fmtDia(c.d) : "Sem data", c.depoisDe ? `Depois de ${c.depoisDe}` : c.antesDe ? `Antes de ${c.antesDe}` : serie, c.sua ? `Sua média na franquia: ${fmt1(c.sua)}` : ""]}); };
   const bloco = (titulo, L, vazio) => `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>${titulo} <span class="aba-contagem">${L.length}</span></h2></div>${L.length ? `<div class="grade-auto grade-midia rc-capas">${L.map(cartao).join("")}</div>` : `<p class="texto-2">${vazio}</p>`}</section>`;
   /* pela franquia: a de que você mais gostou primeiro e, dentro dela, na ordem em que os filmes saíram */
   const porData = S.contOrdem === "data", lancados = porData ? C.lancados : [...C.lancados].sort((a, b) => b.gosto - a.gosto || a.col - b.col || a.d.localeCompare(b.d));

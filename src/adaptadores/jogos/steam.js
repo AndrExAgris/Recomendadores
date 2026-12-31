@@ -423,8 +423,8 @@ export class Steam {
     }
     // nomes e avaliações da loja (o rótulo do Wikidata pode faltar ou estar em outra língua)
     const [fichas, dlc] = await Promise.all([this.detalhes(out.map((c) => c.id)), this.dlcs(out.map((c) => c.id))]);
-    for (const c of out) { const f = fichas.get(c.id); if (f) c.nome = f.n; c.pos = f?.pos || 0; c.neg = f?.neg || 0; }
-    const lancados = out.filter((c) => c.lancado && !dlc.has(c.id)).sort((a, b) => b.data.localeCompare(a.data));
+    for (const c of out) { const f = fichas.get(c.id); if (f) { c.nome = f.n; if (f.img) c.img = f.img; } c.pos = f?.pos || 0; c.neg = f?.neg || 0; c.saiuDaLoja = !!f && !f.preco; }
+    const lancados = out.filter((c) => c.lancado && !c.saiuDaLoja && !dlc.has(c.id)).sort((a, b) => b.data.localeCompare(a.data));
     const anunciados = out.filter((c) => !c.lancado && !dlc.has(c.id)).sort((a, b) => (a.data || '9999').localeCompare(b.data || '9999'));
     return { lancados, anunciados, series: series.length };
   }

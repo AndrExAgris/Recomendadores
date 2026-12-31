@@ -17,7 +17,7 @@ function horas(min) {
 const loja = (id) => `https://store.steampowered.com/app/${id}/`;
 const CDN = "https://shared.cloudflare.steamstatic.com/store_item_assets/";
 const urlIcone = (j) => j.icone ? `https://media.steampowered.com/steamcommunity/public/images/apps/${j.id}/${j.icone}.jpg` : `https://cdn.cloudflare.steamstatic.com/steam/apps/${j.id}/capsule_sm_120.jpg`;   // fora da conta não vem ícone: usa a capa da loja
-const imgCapa = (id) => `<img alt="" loading="lazy" src="${CDN}steam/apps/${id}/library_600x900.jpg" data-alt="${CDN}steam/apps/${id}/header.jpg" onerror="capaFalhou(this)">`;
+const imgCapa = (id, faixa) => `<img alt="" loading="lazy" src="${CDN}steam/apps/${id}/library_600x900.jpg" data-alt="${CDN}${esc(faixa || `steam/apps/${id}/header.jpg`)}" onerror="capaFalhou(this)">`;
 /* Na grade das recomendações: a imagem larga da loja (460 × 215). Nos jogos novos o endereço vem da loja. */
 const imgFaixa = (c) => `<img alt="" loading="lazy" src="${CDN}${esc(c.img || `steam/apps/${c.id}/header.jpg`)}" onerror="capaFalhou(this)">`;
 window.capaFalhou = (img) => {
@@ -499,15 +499,14 @@ async function renderCont() {
     finally { E.contCarregando = false; prog.hidden = true; }
   }
   const C = E.cont;
-  const meta = (c) => {
+  const cartao = (c) => {
     const n = c.pos + c.neg;
-    const quando = c.lancado ? (c.data || "").slice(0, 4) : c.data ? `Previsto para ${new Date(c.data + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}` : "Sem data";
-    const pos = c.depoisDe ? ` · depois de ${esc(c.depoisDe)}` : c.antesDe ? ` · vem antes de ${esc(c.antesDe)}` : "";
-    return `${quando}${pos}${c.serie ? `<span class="rc-porque">${esc(c.serie)}${n ? `, ${NFC.format(n)} avaliações` : ""}</span>` : ""}`;
+    return RC.continuacao({ link: loja(c.id), titulo: c.nome, img: imgCapa(c.id, c.img), nota: n && `${ico("thumb-up")} ${pct(c.pos / n)}`, linhas: [
+      c.lancado ? (c.data || "").slice(0, 4) : c.data ? new Date(c.data + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" }) : "Sem data",
+      c.depoisDe ? `Depois de ${c.depoisDe}` : c.antesDe ? `Antes de ${c.antesDe}` : c.serie, n && `${NFC.format(n)} avaliações`] });
   };
-  const nota = (c) => { const n = c.pos + c.neg; return n ? `<span class="cartao-midia-nota">${ico("thumb-up")} ${pct(c.pos / n)}</span>` : ""; };
   const bloco = (titulo, L, txt) => `<section class="rc-secao"><div class="rc-secao-cabeca"><h2>${titulo} <span class="aba-contagem">${L.length}</span></h2></div>${L.length
-    ? `<div class="grade-auto grade-midia rc-capas">${L.map((c) => cartaoJogo(c.id, c.nome, nota(c), "", meta(c), null)).join("")}</div>`
+    ? `<div class="grade-auto grade-midia rc-capas">${L.map(cartao).join("")}</div>`
     : `<p class="texto-2">${txt}</p>`}</section>`;
   const porData = E.contOrdem === "data";
   const lancados = porData ? C.lancados : porInteresse(C.lancados);

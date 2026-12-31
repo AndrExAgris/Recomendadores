@@ -136,6 +136,8 @@
         ${acoes ? `<div class="rc-acoes">${acoes}</div>` : ""}
       </div></article>`;
   }
+  /** Cartão de capa das continuações: uma linha por informação, cortada, para as fileiras ficarem alinhadas. */
+  const continuacao = ({ link, titulo, img, nota, linhas }) => `<a class="cartao-midia" href="${esc(link)}" target="_blank" rel="noopener" title="${esc(titulo)}"><div class="cartao-midia-capa"><span class="rc-sem-capa" aria-hidden="true">${esc(titulo)}</span>${img || ""}${nota ? `<span class="cartao-midia-nota">${nota}</span>` : ""}</div><span class="cartao-midia-titulo">${esc(titulo)}</span><span class="cartao-midia-meta rc-capa-linhas">${linhas.filter(Boolean).map((l) => `<span title="${esc(l)}">${esc(l)}</span>`).join("")}</span></a>`;
   const notasDe = (notas) => notas.map((n) => `<span class="rc-nota" title="${esc(n.dica || n.fonte)}">${n.icone ? ico(n.icone) : ""}<b>${n.valor}</b> <small>${esc(n.fonte)}</small></span>`).join("");
   /** Enquanto a lista não chega: n cartões vazios do mesmo formato. */
   const esqueletos = (n, largo) => `<div class="painel rc-obra rc-esqueleto"${largo ? " data-largo" : ""} aria-hidden="true"><span class="esqueleto rc-capa"></span><div class="rc-obra-cabeca"><span class="esqueleto esqueleto-texto" style="width:70%"></span><span class="esqueleto esqueleto-texto" style="width:45%"></span><span class="esqueleto esqueleto-texto" style="width:60%"></span></div><div class="rc-obra-corpo"><span class="esqueleto esqueleto-texto" style="width:90%"></span><span class="esqueleto esqueleto-texto" style="width:75%"></span></div></div>`.repeat(n);
@@ -195,6 +197,6 @@
   }
   preencherIcones();
 
-  window.RC = { preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, obra, notasDe, esqueletos, contar, cat,
+  window.RC = { preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, obra, continuacao, notasDe, esqueletos, contar, cat,
     fmtN: (n) => NF.format(n || 0), fmt1: (n) => NF1.format(n || 0) };
 })();
