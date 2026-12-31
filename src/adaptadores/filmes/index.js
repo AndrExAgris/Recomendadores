@@ -15,6 +15,18 @@ import { Ajustes } from '../../util/ajustes.js';
 export const MIDIA = 'filmes';
 const DIAS = (n) => n * 86400;
 
+/**
+ * Filtro de duração, em minutos: { de, ate }, cada um opcional. null quando não há filtro. Filme sem duração no TMDB
+ * fica de fora (não dá para saber se serve). Pedir menos de 40 minutos traz os curtas, que por padrão não entram.
+ */
+export function lerDuracao(d) {
+  const minutos = (x) => { const n = Math.round(+x); return x !== '' && x != null && n > 0 ? n : null; };
+  let de = minutos(d?.de), ate = minutos(d?.ate);
+  if (de == null && ate == null) return null;
+  if (de != null && ate != null && de > ate) [de, ate] = [ate, de];
+  return { de, ate, querCurtas: Math.min(de ?? Infinity, ate ?? Infinity) < 40, serve: (rt) => rt > 0 && (de == null || rt >= de) && (ate == null || rt <= ate) };
+}
+
 export const OPCOES_PADRAO = { modo: 'normal', popularidade: 'equilibrado', curtas: false, watchlist: 'selo' };
 
 /** Obra do modelo comum a partir dos detalhes do TMDB (contrato: metadados). */
@@ -289,11 +301,14 @@ export class Filmes {
     const O = { ...OPCOES_PADRAO, ...opcoes }, ajustes = teste.ajustes || this.ajustes.ler(usuario);
     const ctx = await this.contexto(usuario, progresso, teste);
     await this.catalogo.carregar(ajustes.filter((a) => a.alvo.startsWith('filme:')).map((a) => +a.alvo.slice(6)));
-    let cs = ctx.cs.filter((c) => (O.curtas || !c.ft.rt || c.ft.rt >= 40) && !(O.watchlist === 'excluir' && ctx.watchlist.has(c.id)));
+    const duracao = lerDuracao(O.duracao), curtas = O.curtas || duracao?.querCurtas;
+    let cs = ctx.cs.filter((c) => (curtas || !c.ft.rt || c.ft.rt >= 40) && !(O.watchlist === 'excluir' && ctx.watchlist.has(c.id)));
     cs = aplicarAjustes(ctx.P, cs, ajustes, { vizinhos: this.relacoes, ftDe: this.ftDe, watchlist: ctx.watchlist });
     ajustarPopularidade(cs, O.popularidade, (c) => c.ft.vc, { campo: 'nota' });
     cs.sort((a, b) => b.nota - a.nota);
-    return { ...ctx, ordem: cs, lista: montarLista(ctx.P, cs, O.modo), ajustes };
+    // a duração sai depois da conta: as notas são as mesmas e cada modo monta a lista inteira só com o que serve
+    const ordem = duracao ? cs.filter((c) => duracao.serve(c.ft.rt)) : cs;
+    return { ...ctx, ordem, maior: cs[0]?.nota || 0, lista: ordem.length ? montarLista(ctx.P, ordem, O.modo) : [], ajustes };
   }
 }
 

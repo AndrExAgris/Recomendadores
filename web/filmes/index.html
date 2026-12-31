@@ -79,6 +79,15 @@
             <span class="ajuda">Média do TMDB e do IMDb, de 0 a 10.</span></div>
         </div></details>
 
+        <details class="rc-grupo" open><summary>Duração <svg data-i="chevron-down"></svg></summary><div class="rc-grupo-corpo">
+          <div class="rc-fichas" id="f-duracoes" role="group" aria-label="Duração"></div>
+          <div class="rc-duas">
+            <div class="campo"><label class="rotulo" for="f-dur-de">De (minutos)</label><input class="entrada" id="f-dur-de" type="number" inputmode="numeric" data-f="durDe" placeholder="90" min="1" max="999"></div>
+            <div class="campo"><label class="rotulo" for="f-dur-ate">Até (minutos)</label><input class="entrada" id="f-dur-ate" type="number" inputmode="numeric" data-f="durAte" placeholder="130" min="1" max="999"></div>
+          </div>
+          <span class="ajuda" id="dur-texto" aria-live="polite"></span>
+        </div></details>
+
         <details class="rc-grupo" open><summary>Gêneros <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></summary><div class="rc-grupo-corpo">
           <span class="ajuda">Toque uma vez para exigir e outra para excluir.</span>
           <div class="rc-fichas" id="f-genres"></div>

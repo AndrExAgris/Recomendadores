@@ -16,8 +16,10 @@ const yearOf = d => +(String(d || "").slice(0, 4)) || null;
 let GEN = [], GN = {};
 const DECADES = [[0,1959,"Até 1959"],[1960,1969,"Anos 60"],[1970,1979,"Anos 70"],[1980,1989,"Anos 80"],[1990,1999,"Anos 90"],[2000,2009,"Anos 2000"],[2010,2019,"Anos 2010"],[2020,2039,"Anos 2020"]];
 const IMG = "https://image.tmdb.org/t/p/";
-const NUMF = new Set(["yFrom","yTo","minAvg"]);
-const defF = () => ({sort:"match", q:"", minAvg:0, genres:{}, yFrom:"", yTo:"", lang:"", ctry:"", showWl:true});
+const NUMF = new Set(["yFrom","yTo","minAvg","durDe","durAte"]);
+/* Duração, em minutos: a escolha rápida ou o intervalo livre. O servidor filtra, para cada modo montar a lista inteira. */
+const DURACOES = [["", 90, "Até 1h30"], ["", 120, "Até 2h"], ["", 150, "Até 2h30"], [180, "", "Acima de 3h"]];
+const defF = () => ({sort:"match", q:"", minAvg:0, genres:{}, yFrom:"", yTo:"", durDe:"", durAte:"", lang:"", ctry:"", showWl:true});
 const newR = () => ({cands:null, cmap:new Map(), list:[], shown:30, spot:null});
 const S = {data:null, prof:null, hist:null, cont:null, feat:new Map(), rt:new Map(), F:defF(), R:newR(), ajustes:[], opcoes:null, resumo:null, pedido:0};
 
@@ -98,7 +100,7 @@ async function recomendar(suave = false){
   if(!suave){ skeleton(); $("#more").hidden = true; }
   $("#r-list").setAttribute("aria-busy", "true");
   try{
-    const {tarefa} = await postar("recomendar", {usuario:S.data.user, opcoes:S.opcoes});
+    const {tarefa} = await postar("recomendar", {usuario:S.data.user, opcoes:{...S.opcoes, duracao:{de:S.F.durDe, ate:S.F.durAte}}});
     const r = await esperarTarefa(tarefa, (m, p) => { if(pedido === S.pedido) busy(m, p); });
     if(pedido !== S.pedido) return;
     for(const [id, ft] of Object.entries(r.feat)) S.feat.set(+id, ft);
@@ -318,17 +320,20 @@ function ativos(){
   if(F.minAvg) add(`Nota ${String(F.minAvg).replace(".", ",")} ou mais`, () => F.minAvg = 0);
   for(const [g, v] of Object.entries(F.genres)) add((v === -1 ? "Sem " : "") + GN[g], () => delete F.genres[g]);
   if(F.yFrom || F.yTo) add(F.yFrom && F.yTo ? `${F.yFrom} a ${F.yTo}` : F.yFrom ? `Desde ${F.yFrom}` : `Até ${F.yTo}`, () => { F.yFrom = F.yTo = ""; });
+  if(F.durDe || F.durAte){
+    const rapida = DURACOES.find(([a, b]) => a === F.durDe && b === F.durAte);
+    out.push({rotulo:rapida ? rapida[2] : textoDuracao(F), tirar:() => { F.durDe = F.durAte = ""; mudarDuracao(0); }});
+  }
   if(F.lang) add(langName(F.lang), () => F.lang = "");
   if(F.ctry) add(paisNome(F.ctry), () => F.ctry = "");
   return out;
 }
-function rate(src, val, t){ return `<span class="rc-nota" title="${esc(t || src)}"><small>${src}</small> ${val}</span>`; }
-function ratesHTML(c){
+function notasDe(c){
   const out = [], rt = S.rt.get(c.id);
-  if(c.vc) out.push(rate("TMDB", fmt1(c.va), `Média no TMDB, ${fmtN(c.vc)} votos`));
-  if(c.im) out.push(rate("IMDb", fmt1(c.im), `Média no IMDb, ${fmtN(c.iv)} votos`));
-  if(rt != null) out.push(rate("Rotten Tomatoes", rt + "%", "Críticas positivas no Rotten Tomatoes, pelo OMDb"));
-  return out.join("");
+  if(c.im) out.push({fonte:"IMDb", valor:fmt1(c.im), icone:"star", dica:`Média no IMDb, ${fmtN(c.iv)} votos`});
+  if(c.vc) out.push({fonte:"TMDB", valor:fmt1(c.va), icone:c.im ? "" : "star", dica:`Média no TMDB, ${fmtN(c.vc)} votos`});
+  if(rt != null) out.push({fonte:"Rotten Tomatoes", valor:rt + "%", dica:"Críticas positivas no Rotten Tomatoes, pelo OMDb"});
+  return out;
 }
 /* Rotten Tomatoes: só dos filmes na tela, depois que a lista já apareceu. */
 async function carregarRotten(){
@@ -338,7 +343,7 @@ async function carregarRotten(){
   ids.forEach(id => S.rt.set(id, null));
   try{
     const r = await api("rotten?ids=" + ids.join(","));
-    for(const [id, v] of Object.entries(r)) if(v != null){ S.rt.set(+id, v); $$(`.rc-obra[data-id="${id}"] .rc-notas`).forEach(el => el.innerHTML = ratesHTML(S.R.cmap.get(+id))); }
+    for(const [id, v] of Object.entries(r)) if(v != null){ S.rt.set(+id, v); $$(`.rc-obra[data-id="${id}"] .rc-notas`).forEach(el => el.innerHTML = RC.notasDe(notasDe(S.R.cmap.get(+id)))); }
   }catch(e){ console.warn(e); }
 }
 /* Por que recomendei: cada motivo que o motor devolveu vira uma frase. */
@@ -358,36 +363,26 @@ function motivo(x){
   }[x.tipo]();
   return `<li data-sinal="${x.v > 0 ? "mais" : "menos"}">${ico(x.icone)}<span>${txt}</span></li>`;
 }
-function card(c){
-  const ft = S.feat.get(c.id), avg = c.avg || avgOf(c);
-  const gen = c.g.map(g => GN[g]).filter(Boolean).slice(0, 3);
-  const dur = ft?.rt ? `${Math.floor(ft.rt / 60)}h${String(ft.rt % 60).padStart(2, "0")}` : "";
-  const meta = [gen.join(", "), dur, ft?.dir?.length ? "de " + listPt(ft.dir.map(d => d[1])) : ""].filter(Boolean).join("; ");
-  const tag = (ic, txt, dica = "") => `<span class="etiqueta" data-cor="secundaria"${dica ? ` title="${dica}"` : ""}>${ico(ic)} ${txt}</span>`;
-  const flags = [c.descoberta && tag("compass", "Descoberta", "Fora do que você costuma ver ou pouco conhecido, mas com motivo para combinar com você"), c.wl && tag("bookmark", "Na sua watchlist")].filter(Boolean);
-  const ajustado = S.ajustes.some(a => a.alvo === "filme:" + c.id || a.filme?.id === c.id);
-  return `<article class="painel rc-obra" data-id="${c.id}">
-    <a class="rc-capa" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${c.p ? `<img src="${IMG}w185${c.p}" alt="" loading="lazy">` : `<span>${esc(c.t)}</span>`}</a>
-    <div class="rc-obra-corpo">
-      <div class="rc-obra-topo">
-        <div><h3>${esc(c.t)}${c.y ? `<span class="rc-ano">${c.y}</span>` : ""}</h3>
-          ${c.o && nk(c.o) !== nk(c.t) ? `<p class="rc-original">${esc(c.o)}</p>` : ""}</div>
-        <div class="rc-pontos"><span title="Quanto combina com você, em relação à melhor sugestão da lista (100)"><b>${c.compat}</b>compatibilidade</span>${avg ? `<span title="Média de ${avg.n === 1 ? "1 fonte" : "TMDB e IMDb"}, de 0 a 10"><strong>${fmt1(avg.v)}</strong>nota média</span>` : ""}</div>
-      </div>
-      ${meta ? `<p class="rc-obra-meta">${esc(meta)}</p>` : ""}
-      <div class="rc-notas">${ratesHTML(c)}</div>
-      ${flags.length ? `<div class="rc-etiquetas">${flags.join("")}</div>` : ""}
-      ${c.exp.length ? `<ul class="rc-motivos" aria-label="Por que recomendei">${c.exp.map(motivo).join("")}</ul>` : ""}
-      ${ft?.ov ? `<details class="rc-sinopse"><summary>Sinopse${ft.cast.length ? " e elenco" : ""}</summary><p>${esc(ft.ov)}</p>${ft.cast.length ? `<p class="pequeno">Com ${esc(listPt(ft.cast.slice(0, 4).map(p => p[1])))}.</p>` : ""}</details>` : ""}
-      <div class="rc-acoes">
-        <a class="botao" href="https://letterboxd.com/tmdb/${c.id}/" target="_blank" rel="noopener">${ico("external-link")} Abrir no Letterboxd</a>
-        <button type="button" class="botao botao-terciario" data-ajustar="${c.id}" aria-haspopup="dialog" aria-pressed="${ajustado}">${ico("adjustments-horizontal")} Ajustar</button>
-      </div>
-    </div></article>`;
+const duracaoTxt = min => min ? (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, "0") : ""}`) : "";
+function card(c, i){
+  const ft = S.feat.get(c.id), tag = (ic, txt, dica = "") => `<span class="etiqueta" data-cor="secundaria"${dica ? ` title="${dica}"` : ""}>${ico(ic)} ${txt}</span>`;
+  const ajustado = S.ajustes.some(a => a.alvo === "filme:" + c.id || a.filme?.id === c.id), link = `https://letterboxd.com/tmdb/${c.id}/`;
+  return RC.obra({
+    id:c.id, link, titulo:c.t, original:c.o && nk(c.o) !== nk(c.t) ? c.o : "", pos:i >= 0 ? i + 1 : "",
+    capa:c.p ? `<img src="${IMG}w342${c.p}" alt="" loading="lazy">` : "",
+    fatos:[c.y, c.rt && `${ico("clock")}${duracaoTxt(c.rt)}`, esc(c.g.map(g => GN[g]).filter(Boolean).slice(0, 3).join(", "))],
+    detalhe:ft?.dir?.length ? `De <b>${esc(listPt(ft.dir.map(d => d[1])))}</b>` : "",
+    combina:c.compat, notas:notasDe(c),
+    etiquetas:[c.descoberta && tag("compass", "Descoberta", "Fora do que você costuma ver ou pouco conhecido, mas com motivo para combinar com você"), c.wl && tag("bookmark", "Na sua watchlist")].filter(Boolean).join(""),
+    motivos:c.exp.map(motivo),
+    sobre:ft?.ov && {titulo:ft.cast.length ? "Sinopse e elenco" : "Sinopse", corpo:`<p>${esc(ft.ov)}</p>${ft.cast.length ? `<p class="pequeno">Com ${esc(listPt(ft.cast.slice(0, 4).map(p => p[1])))}.</p>` : ""}`},
+    acoes:`<a class="botao" href="${link}" target="_blank" rel="noopener">${ico("external-link")} Letterboxd</a>
+      <button type="button" class="botao botao-terciario" data-ajustar="${c.id}" aria-haspopup="dialog" aria-pressed="${ajustado}">${ico("adjustments-horizontal")} Ajustar</button>`,
+  });
 }
 function renderSpot(){
   const R = S.R, c = R.spot ? R.cmap.get(R.spot) : null;
-  $("#spot").innerHTML = c ? `<div class="rc-sorteio"><div class="rc-sorteio-topo"><h2>${ico("dice-5")} Sorteado entre as melhores sugestões</h2><div class="linha"><button type="button" class="botao" data-act="again">${ico("dice-5")} Sortear outro</button><button type="button" class="botao botao-terciario" data-act="closespot">Fechar sorteio</button></div></div>${card(c)}</div>` : "";
+  $("#spot").innerHTML = c ? `<div class="rc-sorteio"><div class="rc-sorteio-topo"><h2>${ico("dice-5")} Sorteado entre as melhores sugestões</h2><div class="linha"><button type="button" class="botao" data-act="again">${ico("dice-5")} Sortear outro</button><button type="button" class="botao botao-terciario" data-act="closespot">Fechar sorteio</button></div></div>${card(c, -1)}</div>` : "";
 }
 
 /* ---------- continuações (coleções do TMDB) ---------- */
@@ -424,15 +419,14 @@ function renderResults(){
   $("#rsub").innerHTML = r ? `<span>${fmtN(r.candidatos)} candidatos comparados com os seus ${fmtN(r.vistos)} filmes, em ${fmt1(r.segundos)} s.</span>${r.movielens ? "" : `<span>Sem o arquivo do MovieLens: as recomendações melhoram bastante com ele. Gere nas configurações, em Ajustes do recomendador.</span>`}` : "";
   renderSpot();
   const vazio = (ic, a, b) => `<div class="vazio">${ico(ic)}<strong>${a}</strong><span class="pequeno">${b}</span></div>`;
-  if(!R.cands.length) box.innerHTML = vazio("star", "Nenhuma recomendação ainda", "As recomendações saem das suas notas, curtidas e favoritos. Confira se a exportação tem o ratings.csv, ou se algum ajuste está bloqueando tudo.");
-  else if(!L.length) box.innerHTML = `<div class="vazio">${ico("filter-off")}<strong>Nada passou pelos filtros</strong><span class="pequeno">Afrouxe os gêneros, a época, o país ou a nota média mínima.</span><button type="button" class="botao botao-primario" data-act="reset">${ico("filter-off")} Limpar filtros</button></div>`;
+  if(!R.cands.length && !S.F.durDe && !S.F.durAte) box.innerHTML = vazio("star", "Nenhuma recomendação ainda", "As recomendações saem das suas notas, curtidas e favoritos. Confira se a exportação tem o ratings.csv, ou se algum ajuste está bloqueando tudo.");
+  else if(!L.length) box.innerHTML = `<div class="vazio">${ico("filter-off")}<strong>Nada passou pelos filtros</strong><span class="pequeno">Afrouxe a duração, os gêneros, a época, o país ou a nota média mínima.</span><button type="button" class="botao botao-primario" data-act="reset">${ico("filter-off")} Limpar filtros</button></div>`;
   else box.innerHTML = L.slice(0, R.shown).map(card).join("");
   $("#more").hidden = L.length <= R.shown;
   carregarRotten();
 }
 function skeleton(){
-  const one = `<div class="painel rc-esqueleto" aria-hidden="true"><span class="esqueleto esqueleto-capa"></span><div class="pilha"><span class="esqueleto esqueleto-texto" style="width:55%"></span><span class="esqueleto esqueleto-texto" style="width:35%"></span><span class="esqueleto esqueleto-texto" style="width:80%"></span><span class="esqueleto esqueleto-texto" style="width:65%"></span></div></div>`;
-  $("#r-list").innerHTML = one.repeat(3); $("#spot").innerHTML = ""; $("#rsub").textContent = ""; $("#r-contagem").textContent = "";
+  $("#r-list").innerHTML = RC.esqueletos(3); $("#spot").innerHTML = ""; $("#rsub").textContent = ""; $("#r-contagem").textContent = "";
 }
 
 /* ---------- botão Ajustar: 1. o que eu quero; 2. o motivo, com os dados do filme ---------- */
@@ -464,8 +458,8 @@ function renderAjuste(){
   $("#dlg-ajuste-voltar").hidden = !AJ.acao; $("#dlg-ajuste-ok").hidden = !AJ.acao;
   if(!AJ.acao){
     box.innerHTML = `<p>O que você quer a partir de <b>${esc(c.t)}</b>?</p><div class="lista-config">${Object.entries(PEDIDO).map(([k, [t, d]]) =>
-      `<button type="button" class="linha-config" data-acao="${k}">${ico(ACAO[k][0])}<span class="linha-texto"><span class="linha-titulo">${t}</span><span class="linha-descricao">${d}</span></span>${ico("chevron-right")}</button>`).join("")}
-      <button type="button" class="linha-config" data-ja-vi>${ico("check")}<span class="linha-texto"><span class="linha-titulo">Já vi este filme</span><span class="linha-descricao">Só tira ele da lista. O resto não muda.</span></span></button></div>`;
+      `<button type="button" class="linha-config" data-acao="${k}">${ico(ACAO[k][0])}<span class="linha-texto"><span class="linha-titulo">${t}</span><span class="linha-descricao">${d}</span></span>${ico("chevron-right")}</button>`).join("")}</div>
+      <p class="ajuda">Já viu este filme? Marque como visto no Letterboxd e importe a exportação de novo.</p>`;
     return;
   }
   if(AJ.confirmar){
@@ -481,7 +475,6 @@ function renderAjuste(){
 $("#dlg-ajuste").addEventListener("click", ev => {
   const b = ev.target.closest("button"); if(!b) return;
   if(b.dataset.acao){ AJ.acao = b.dataset.acao; renderAjuste(); }
-  else if("jaVi" in b.dataset){ AJ.acao = "nenhuma"; AJ.escolhidos = new Map([["filme:" + AJ.filme.id, {alvo:"filme:" + AJ.filme.id, nome:AJ.filme.t}]]); $("#dlg-ajuste-ok").onclick(); }
   else if(b.dataset.alvo){
     const {alvo, nome} = b.dataset, rolagem = $(".rc-ajuste-motivos").scrollTop;
     AJ.escolhidos.has(alvo) ? AJ.escolhidos.delete(alvo) : AJ.escolhidos.set(alvo, {alvo, nome});
@@ -519,6 +512,17 @@ function renderDecades(){
     return `<button type="button" class="rc-ficha" data-dec="${a}-${b}" data-estado="${on ? "incluir" : ""}" aria-pressed="${on}">${on ? ico("check") : ""}${l}</button>`;
   }).join("");
 }
+const textoDuracao = F => F.durDe && F.durAte ? `${duracaoTxt(Math.min(F.durDe, F.durAte))} a ${duracaoTxt(Math.max(F.durDe, F.durAte))}` : F.durDe ? `${duracaoTxt(F.durDe)} ou mais` : F.durAte ? `Até ${duracaoTxt(F.durAte)}` : "Qualquer duração";
+function renderDuracoes(){
+  const F = S.F;
+  $("#f-duracoes").innerHTML = DURACOES.map(([a, b, l], i) => { const on = F.durDe === a && F.durAte === b; return `<button type="button" class="rc-ficha" data-dur="${i}" aria-pressed="${on}">${on ? ico("check") : ""}${l}</button>`; }).join("");
+  $("#dur-texto").textContent = textoDuracao(F);
+}
+let esperaDuracao = null;
+function mudarDuracao(espera){
+  renderDuracoes(); for(const k of ["durDe", "durAte"]){ const el = $(`[data-f="${k}"]`); if(el !== document.activeElement) el.value = S.F[k]; }
+  clearTimeout(esperaDuracao); esperaDuracao = setTimeout(() => { S.R.shown = 30; recomendar(true); }, espera);
+}
 /* idioma e país: só os que existem na lista, com a contagem */
 function renderListas(){
   for(const [campo, id, valores, nome] of [["lang", "#f-lang", c => c.l ? [c.l] : [], langName], ["ctry", "#f-pais", c => c.ctry || [], paisNome]]){
@@ -531,7 +535,7 @@ function renderListas(){
 function syncFilters(){
   $$("#side [data-f]").forEach(el => { const v = S.F[el.dataset.f]; if(el.type === "checkbox") el.checked = !!v; else el.value = v ?? ""; });
   $$('[name="modo"]').forEach(el => el.checked = el.value === S.opcoes.modo);
-  renderGenres(); renderDecades();
+  renderGenres(); renderDecades(); renderDuracoes();
 }
 let ft = null;
 $("#side").addEventListener("input", ev => {
@@ -539,6 +543,7 @@ $("#side").addEventListener("input", ev => {
   let v = el.type === "checkbox" ? el.checked : el.value;
   if(NUMF.has(k)) v = v === "" ? "" : +v;
   S.F[k] = v;
+  if(k === "durDe" || k === "durAte"){ if(!(S.F[k] > 0)) S.F[k] = ""; mudarDuracao(500); return; }
   if(k === "yFrom" || k === "yTo") renderDecades();
   clearTimeout(ft); ft = setTimeout(() => applyFilters(), ["q","yFrom","yTo"].includes(k) ? 250 : 0);
 });
@@ -549,6 +554,9 @@ $("#side").addEventListener("click", ev => {
     const id = b.dataset.g, cur = F.genres[id] || 0, v = cur === 0 ? 1 : cur === 1 ? -1 : 0;
     if(v) F.genres[id] = v; else delete F.genres[id];
     renderGenres(); applyFilters();
+  }else if(b.dataset.dur){
+    const [a, z] = DURACOES[b.dataset.dur], on = F.durDe === a && F.durAte === z;
+    F.durDe = on ? "" : a; F.durAte = on ? "" : z; mudarDuracao(0);
   }else if(b.dataset.dec){
     const [a, z] = b.dataset.dec.split("-").map(Number), on = b.dataset.estado === "incluir";
     F.yFrom = on || !a ? "" : a; F.yTo = on ? "" : z;
@@ -556,7 +564,7 @@ $("#side").addEventListener("click", ev => {
     renderDecades(); applyFilters();
   }
 });
-$("#resetF").onclick = () => { S.F = defF(); syncFilters(); applyFilters(); };
+$("#resetF").onclick = () => { const tinha = S.F.durDe || S.F.durAte; S.F = defF(); syncFilters(); tinha ? mudarDuracao(0) : applyFilters(); };
 $("#more").onclick = () => { S.R.shown += 30; renderResults(); };
 $$('[name="modo"]').forEach(el => el.onchange = () => { S.opcoes.modo = el.value; gravarOpcoes(); recomendar(true); });
 

@@ -346,19 +346,18 @@ function motivo(x) {
 function cartaoRec(c, i) {
   const n = c.pos + c.neg, ano = c.d ? new Date(c.d * 1000).getFullYear() : "";
   const etq = (ic, txt, dica = "") => `<span class="etiqueta" data-cor="secundaria"${dica ? ` title="${dica}"` : ""}>${ico(ic)} ${txt}</span>`;
-  const etqs = [c.descoberta && etq("compass", "Descoberta", "Pouco conhecido ou fora do seu costume, mas com motivo para combinar com você"), c.desejo && etq("bookmark", "Na sua lista de desejos")].filter(Boolean);
-  const meta = [ano, c.preco + (c.desconto ? ` (−${c.desconto}%)` : ""), c.pt ? "em português" : "sem português"].filter(Boolean).join(" · ");
   const ajustado = E.ajustes.some((a) => a.alvo === "jogo:" + c.id || a.filme?.id === c.id);
-  return `<article class="painel rc-obra">
-    <a class="rc-capa" href="${loja(c.id)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${imgFaixa(c)}<span class="rc-posicao">${i + 1}</span></a>
-    <div class="rc-obra-corpo">
-      <div class="rc-obra-topo"><div><h3><a href="${loja(c.id)}" target="_blank" rel="noopener">${esc(c.n)}</a></h3><p class="rc-obra-meta">${esc(meta)}</p></div>
-        <div class="rc-pontos"><span title="Quanto combina com você, em relação à melhor sugestão da lista (100)"><b data-acima>${c.compat}</b>combina</span>${n ? `<span title="${NF.format(n)} avaliações na Steam"><strong>${pct(c.pos / n)}</strong>positivas</span>` : ""}</div></div>
-      ${etqs.length ? `<div class="rc-etiquetas">${etqs.join("")}</div>` : ""}
-      ${c.exp.length ? `<ul class="rc-motivos" aria-label="Por que recomendei">${c.exp.map(motivo).join("")}</ul>` : ""}
-      ${c.desc ? `<details class="rc-sinopse"><summary>Sobre o jogo</summary><p>${esc(c.desc)}</p>${c.dev?.length ? `<p class="pequeno">De ${esc(listPt(c.dev))}.</p>` : ""}</details>` : ""}
-      <div class="rc-acoes"><a class="botao" href="${loja(c.id)}" target="_blank" rel="noopener">${ico("external-link")} Loja</a><button type="button" class="botao botao-terciario" data-ajustar="${c.id}" aria-haspopup="dialog" aria-pressed="${ajustado}">${ico("adjustments-horizontal")} Ajustar</button></div>
-    </div></article>`;
+  return RC.obra({
+    largo: true, id: c.id, link: loja(c.id), titulo: c.n, capa: imgFaixa(c), pos: i + 1,
+    fatos: [ano, `${esc(c.preco)}${c.desconto ? ` <b class="rj-desconto">−${c.desconto}%</b>` : ""}`, c.pt ? "Em português" : "Sem português"],
+    combina: c.compat,
+    notas: n ? [{ icone: "thumb-up", valor: pct(c.pos / n), fonte: `de ${NFC.format(n)} avaliações`, dica: `${pct(c.pos / n)} das ${NF.format(n)} avaliações na Steam são positivas` }] : [],
+    etiquetas: [c.descoberta && etq("compass", "Descoberta", "Pouco conhecido ou fora do seu costume, mas com motivo para combinar com você"), c.desejo && etq("bookmark", "Na sua lista de desejos")].filter(Boolean).join(""),
+    motivos: c.exp.map(motivo),
+    sobre: c.desc && { titulo: "Sobre o jogo", corpo: `<p>${esc(c.desc)}</p>${c.dev?.length ? `<p class="pequeno">De ${esc(listPt(c.dev))}.</p>` : ""}` },
+    acoes: `<a class="botao" href="${loja(c.id)}" target="_blank" rel="noopener">${ico("external-link")} Loja</a>
+      <button type="button" class="botao botao-terciario" data-ajustar="${c.id}" aria-haspopup="dialog" aria-pressed="${ajustado}">${ico("adjustments-horizontal")} Ajustar</button>`,
+  });
 }
 
 function passaNosFiltros(c) {

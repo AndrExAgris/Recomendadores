@@ -10,18 +10,6 @@ a.ral-atalho:hover > .icone { color: var(--primaria-texto); }
 .ral-atalho p { margin-top: var(--e-1); color: var(--texto-2); }
 .ral-trocar { max-width: var(--largura-leitura); display: grid; gap: var(--e-2); }
 
-/* Lista de recomendações em duas colunas em telas largas: os cartões dos animes são curtos */
-.ral-obras { grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr)); align-items: start; }
-.ral-obra.rc-obra { grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--e-4); }
-.ral-obra .rc-obra-corpo { gap: var(--e-2); }
-.ral-obra h3 { font-size: var(--tamanho-ui-subtitulo); line-height: 22px; }
-.ral-obra-meta { color: var(--texto-2); font-size: var(--tamanho-ui-pequeno); line-height: 16px; }
-.ral-motivo { color: var(--texto-2); line-height: 1.4; }
-.ral-motivo b { color: var(--texto); font-weight: 600; }
-.ral-de-fav { display: inline-flex; align-items: center; gap: 4px; color: var(--secundaria-texto); font-size: var(--tamanho-ui-pequeno); }
-.ral-de-fav .icone { width: 14px; height: 14px; }
-@media (max-width: 36rem) { .ral-obra.rc-obra { grid-template-columns: 5rem minmax(0, 1fr); } }
-
 /* Filtros */
 .rc-filtros .ral-grupo-titulo, .rc-filtros .ral-grupo > h3 { font-size: var(--tamanho-ui); font-weight: 600; }
 .rc-filtros .segmentado { display: flex; }

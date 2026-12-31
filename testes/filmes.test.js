@@ -6,7 +6,7 @@ import { lerCsv } from '../src/util/comum.js';
 import { mkdtempSync, rmSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { lerExportacao, arquivosDoEnvio } from '../src/adaptadores/filmes/index.js';
+import { lerDuracao, lerExportacao, arquivosDoEnvio } from '../src/adaptadores/filmes/index.js';
 import { montarHistorico, montarPerfil, pontuar, conteudo, aplicarAjustes, montarLista, explicar, mesmaEquipe, MODOS } from '../src/adaptadores/filmes/motor.js';
 import { Ajustes } from '../src/util/ajustes.js';
 import { Relacoes } from '../src/adaptadores/filmes/movielens.js';
@@ -161,4 +161,16 @@ test('importação: explica o arquivo errado e aceita os .csv soltos do Safari',
   const D = envio('arquivos.json', JSON.stringify({ 'watched.csv': 'Date,Name,Year,Letterboxd URI\n2024-01-01,Matrix,1999,u1\n', 'ratings.csv': 'Date,Name,Year,Letterboxd URI,Rating\n2024-01-01,Matrix,1999,u1,4.5\n' }))();
   assert.equal(D.films.length, 1);
   assert.equal(D.films[0].r, 4.5);
+});
+
+test('filtro de duração: intervalo com um lado só, invertido, curtas e filme sem duração', () => {
+  assert.equal(lerDuracao(undefined), null);
+  assert.equal(lerDuracao({ de: '', ate: '' }), null);
+  assert.equal(lerDuracao({ de: 'x', ate: -5 }), null);
+  const ate90 = lerDuracao({ de: '', ate: 90 }), longo = lerDuracao({ de: 180 }), livre = lerDuracao({ de: 130, ate: 100 });
+  assert.deepEqual([40, 90, 91, 0, null].map(ate90.serve), [true, true, false, false, false]);
+  assert.deepEqual([179, 180, 240].map(longo.serve), [false, true, true]);
+  assert.deepEqual([99, 100, 130, 131].map(livre.serve), [false, true, true, false], 'de e até trocados');
+  assert.equal(ate90.querCurtas, false);
+  assert.equal(lerDuracao({ de: 5, ate: 30 }).querCurtas, true);
 });

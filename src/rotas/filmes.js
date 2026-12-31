@@ -52,7 +52,7 @@ export function rotasFilmes(db, pasta) {
       return { tarefa: iniciarTarefa(async (progresso) => ({ usuario: await filmes.importar(nome, corpo, progresso) })) };
     },
 
-    /** Corpo JSON: { usuario, opcoes: { modo, popularidade, curtas, watchlist } }. */
+    /** Corpo JSON: { usuario, opcoes: { modo, popularidade, curtas, watchlist, duracao: { de, ate } } }. */
     'POST /api/filmes/recomendar': (req, url, corpo) => {
       const { usuario, opcoes = {} } = pedido(corpo);
       if (!usuario) throw erro400('Falta o usuário.');
@@ -60,7 +60,8 @@ export function rotasFilmes(db, pasta) {
         tarefa: iniciarTarefa(async (progresso) => {
           const inicio = Date.now();
           const [R] = await Promise.all([filmes.recomendar(usuario, opcoes, progresso), imdb.preparar()]);
-          const maior = Math.max(...R.lista.map((c) => c.nota), 0.1), feat = {};
+          // a compatibilidade é sempre em relação à melhor sugestão sem o filtro de duração, para não mudar com ele
+          const maior = Math.max(...R.lista.map((c) => c.nota), opcoes.duracao ? R.maior : 0, 0.1), feat = {};
           for (const c of R.lista) feat[c.id] = c.ft;
           return {
             lista: R.lista.map((c) => enxuto(R.P, c, maior)), feat, ajustes: R.ajustes,

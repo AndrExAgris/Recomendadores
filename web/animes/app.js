@@ -84,7 +84,8 @@ const CTRY = {JP:"Japão", KR:"Coreia", CN:"China", TW:"Taiwan"};
 const LEN = {ANIME:{short:[1,13],medium:[14,26],long:[27,1e9]}, MANGA:{short:[1,50],medium:[51,150],long:[151,1e9]}};
 const POP = {ANIME:{gem:40000,pop:150000}, MANGA:{gem:8000,pop:40000}};
 const STATUS_ORDER = [["CURRENT","Em andamento"],["COMPLETED","Completos"],["PAUSED","Pausados"],["DROPPED","Abandonados"],["PLANNING","Planejados"]];
-const statusEtq = s => STL[s] ? etq(STL[s][0], STL[s][1]) : "";
+/* "Completo" vai na linha de fatos do cartão; etiqueta só para o que ainda anda, parou ou não saiu */
+const statusEtq = s => STL[s] && s !== "FINISHED" ? etq(STL[s][0], STL[s][1]) : "";
 
 function defF(t){
   return {unscored:false, status:"any", length:"any", dub:"",
@@ -340,32 +341,29 @@ function joinNames(list){
   for(const m of list){ if(!seen.has(m.id)){ seen.add(m.id); names.push(esc(ttl(m))); } }
   const shown = names.slice(0, 3), rest = names.length - shown.length;
   const txt = shown.length > 1 ? shown.slice(0, -1).join(", ") + " e " + shown[shown.length - 1] : (shown[0] || "");
-  return txt + (rest > 0 ? ` <b>(+${rest})</b>` : "");
+  return txt + (rest > 0 ? ` (+${rest})` : "");
 }
 
-function obraCard({m, cover, pos, nota, compat, linhas, etqs, rodape, oculta}){
-  return `<article class="painel rc-obra ral-obra"${oculta ? " data-oculto" : ""}>
-    <a class="rc-capa" href="${esc(m.siteUrl)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${cover ? `<img src="${esc(cover)}" alt="" loading="lazy">` : `<span>${esc(ttl(m))}</span>`}${pos ? `<span class="rc-posicao">${pos}</span>` : ""}</a>
-    <div class="rc-obra-corpo"><div class="rc-obra-topo"><h3><a href="${esc(m.siteUrl)}" target="_blank" rel="noopener">${esc(ttl(m))}</a></h3>${nota || compat ? `<div class="rc-pontos">${compat ? `<span title="Quanto combina com você, em relação à melhor sugestão da lista (100)"><b data-acima>${compat}</b>combina</span>` : ""}${nota ? `<span title="Média no AniList, de 0 a 10"><strong>${nota}</strong>no AniList</span>` : ""}</div>` : ""}</div>${linhas}
-    ${etqs ? `<div class="rc-etiquetas">${etqs}</div>` : ""}${rodape || ""}</div></article>`;
-}
-function esqueletos(n){
-  return Array.from({length:n}, () => `<div class="painel rc-esqueleto" aria-hidden="true"><span class="esqueleto esqueleto-capa"></span><div class="pilha"><span class="esqueleto esqueleto-texto" style="width:80%"></span><span class="esqueleto esqueleto-texto" style="width:55%"></span><span class="esqueleto esqueleto-texto" style="width:65%"></span></div></div>`).join("");
-}
-function recCard(c, i, t){
-  const m = c.m;
-  const len = t === "ANIME" ? (m.episodes ? `${m.episodes} ep.` : "") : (m.chapters ? `${m.chapters} cap.` : "");
-  const meta = [FL[m.format] || m.format, CTRY[m.countryOfOrigin], m.startDate?.year, len].filter(Boolean).join(", ");
-  const deFav = c.from.filter(f => f.fav).length;
-  const why = joinNames(c.from.slice().sort((a, b) => (b.boa - a.boa) || (b.v - a.v)).map(f => f.m)) + (deFav ? ` <span class="ral-de-fav">${ico("heart")} ${deFav === 1 ? "um dos seus favoritos" : deFav + " dos seus favoritos"}</span>` : "");
-  return obraCard({m, cover:m.coverImage?.large, pos:i + 1, compat:c.compat, nota:m.averageScore ? fmtScore(m.averageScore/10) : "",
-    linhas:`<p class="ral-obra-meta">${esc(meta)}</p>
-      ${why ? `<p class="ral-motivo"><b>Por causa de</b> ${why}</p>` : ""}
-      ${c.exp?.length ? `<ul class="rc-motivos" aria-label="Por que recomendei">${c.exp.map(x => `<li data-sinal="mais">${ico(x.icone)}<span>${esc(x.rot)}: <b>${esc(x.rot === "Gênero" ? (GL[x.nome] || x.nome) : x.nome)}</b> <em>${x.n} vistas, como ${esc(x.por)}</em></span></li>`).join("")}</ul>` : ""}
-      ${c.descoberta ? `<p class="ral-motivo pequeno">${ico("compass")} Descoberta: menos conhecido, mas com motivo para combinar com você</p>` : ""}
-      ${c.favNomes?.length ? `<p class="ral-motivo"><span class="ral-de-fav">${ico("heart")} ${c.favNomes.length === 1 ? "Favorito seu" : "Favoritos seus"}: ${esc(c.favNomes.join(", "))}</span></p>` : ""}`,
-    etqs: mineEtq(c.mine, t) + (t === "ANIME" && S.F.ANIME.dub && dubState(S.F.ANIME.dub, m) === 1 ? etq("Dublado em " + DUB_LANGS[S.F.ANIME.dub], "sucesso") : "") + statusEtq(m.status) + (m.genres || []).slice(0, 3).map(g => etq(esc(GL[g] || g))).join(""),
-    rodape:`<div class="rc-acoes"><button type="button" class="botao botao-terciario" data-esconder="${m.id}" aria-label="Não mostrar mais ${esc(ttl(m))}">${ico("eye-off")} Não mostrar</button></div>`});
+const cartaoDe = (m, o) => RC.obra({id:m.id, link:m.siteUrl, titulo:ttl(m), capa:m.coverImage?.large ? `<img src="${esc(m.coverImage.large)}" alt="" loading="lazy">` : "", ...o});
+const linhaMotivo = (icone, html) => `<li data-sinal="mais">${ico(icone)}<span>${html}</span></li>`;
+const tamanhoDe = m => m.type === "ANIME" || (!m.type && TIPO === "ANIME") ? (m.episodes ? `${m.episodes} ep.` : "") : (m.chapters ? `${m.chapters} cap.` : "");
+function recCard(c, i, t, destaque){
+  const m = c.m, deFav = c.from.filter(f => f.fav).length;
+  const why = joinNames(c.from.slice().sort((a, b) => (b.boa - a.boa) || (b.v - a.v)).map(f => f.m));
+  const favoritos = deFav ? ` <em>${deFav === 1 ? "um dos seus favoritos" : deFav + " dos seus favoritos"}</em>` : "";
+  return cartaoDe(m, {
+    pos:i + 1, combina:c.compat, destaque,
+    fatos:[m.startDate?.year, FL[m.format] || m.format, CTRY[m.countryOfOrigin], tamanhoDe(m), m.status === "FINISHED" && "Completo"],
+    detalhe:esc((m.genres || []).slice(0, 4).map(g => GL[g] || g).join(", ")),
+    notas:m.averageScore ? [{icone:"star", valor:fmtScore(m.averageScore/10), fonte:"AniList", dica:"Média no AniList, de 0 a 10"}] : [],
+    etiquetas:(c.descoberta ? `<span class="etiqueta" data-cor="secundaria" title="Menos conhecido, mas com motivo para combinar com você">${ico("compass")} Descoberta</span>` : "") + mineEtq(c.mine, t)
+      + (t === "ANIME" && S.F.ANIME.dub && dubState(S.F.ANIME.dub, m) === 1 ? etq("Dublado em " + DUB_LANGS[S.F.ANIME.dub], "sucesso") : "") + statusEtq(m.status),
+    motivos:[why && linhaMotivo("users", `Recomendado por quem gostou de <b>${why}</b>${favoritos}`),
+      ...(c.exp || []).map(x => linhaMotivo(x.icone, `${esc(x.rot)}: <b>${esc(x.rot === "Gênero" ? (GL[x.nome] || x.nome) : x.nome)}</b> <em>${x.n} vistas, como ${esc(x.por)}</em>`)),
+      c.favNomes?.length && linhaMotivo("heart", `${c.favNomes.length === 1 ? "Favorito seu" : "Favoritos seus"}: <b>${esc(c.favNomes.join(", "))}</b>`)].filter(Boolean),
+    acoes:`<a class="botao" href="${esc(m.siteUrl)}" target="_blank" rel="noopener">${ico("external-link")} AniList</a>
+      <button type="button" class="botao botao-terciario" data-esconder="${m.id}" aria-label="Não mostrar mais ${esc(ttl(m))}">${ico("eye-off")} Não mostrar</button>`,
+  });
 }
 
 /* filtros ligados, para as fichas acima da lista */
@@ -615,7 +613,7 @@ function openRec(){
   $("#ordenar").value = S.F[t].sort;
   $("#sorteio").innerHTML = ""; S.spotId = null; S.shown = 30;
   renderSide(t);
-  if(S.cands[K(t)]) renderRecs(); else { $("#resultados").innerHTML = esqueletos(6); $("#resultados").setAttribute("aria-busy", "true"); $("#contagem").textContent = ""; $("#mais").hidden = true; }
+  if(S.cands[K(t)]) renderRecs(); else { $("#resultados").innerHTML = RC.esqueletos(4); $("#resultados").setAttribute("aria-busy", "true"); $("#contagem").textContent = ""; $("#mais").hidden = true; }
   ensureCands(t);
 }
 
@@ -635,7 +633,7 @@ side.addEventListener("change", ev => {
   if(el.hasAttribute("data-pop-ajuste")){
     POP_AJUSTE = el.value; store.set("pdl-pop-ajuste:" + TIPO, POP_AJUSTE);
     for(const key of Object.keys(S.cands)) if(key.startsWith(S.mode)) S.cands[key] = null;
-    $("#resultados").innerHTML = esqueletos(6); ensureCands(S.mode); return;
+    $("#resultados").innerHTML = RC.esqueletos(4); ensureCands(S.mode); return;
   }
   if(el.dataset.radio){ F[el.dataset.radio] = el.value; rerender(); return; }
   if(el.type === "checkbox" && k){ F[k] = el.checked; if(k === "unscored" || k === "showDone" || k === "showDropped"){ for(const key of Object.keys(S.cands)) if(key.startsWith(S.mode) && key !== K(S.mode)) S.cands[key] = null; ensureCands(S.mode); } else rerender(); }
@@ -668,7 +666,7 @@ function surprise(){
   let c, tries = 0;
   do{ c = pool[Math.floor(Math.random()*pool.length)]; }while(pool.length > 1 && c.m.id === S.spotId && ++tries < 10);
   S.spotId = c.m.id;
-  $("#sorteio").innerHTML = `<div class="rc-sorteio"><div class="rc-sorteio-topo"><h2>${ico("arrows-shuffle")} Sorteado entre as ${pool.length} melhores sugestões</h2><div class="linha"><button type="button" class="botao" data-act="again">${ico("arrows-shuffle")} Sortear outro</button><button type="button" class="botao botao-terciario" data-act="closespot">${ico("x")} Fechar</button></div></div>${recCard(c, pool.indexOf(c), S.mode).replace('class="painel rc-obra', 'data-destaque class="painel rc-obra')}</div>`;
+  $("#sorteio").innerHTML = `<div class="rc-sorteio"><div class="rc-sorteio-topo"><h2>${ico("arrows-shuffle")} Sorteado entre as ${pool.length} melhores sugestões</h2><div class="linha"><button type="button" class="botao" data-act="again">${ico("arrows-shuffle")} Sortear outro</button><button type="button" class="botao botao-terciario" data-act="closespot">${ico("x")} Fechar</button></div></div>${recCard(c, pool.indexOf(c), S.mode, true)}</div>`;
 }
 $("#sortear").addEventListener("click", surprise);
 $("#v-rec").addEventListener("click", ev => {
@@ -732,14 +730,14 @@ function newsRazao(f, ty, filtros){
 }
 
 function newsCard(f, razao){
-  const n = f.n, A = n.type === "ANIME";
-  const len = A ? (n.episodes ? `${n.episodes} ep.` : "") : (n.chapters ? `${n.chapters} cap.` : "");
-  const meta = [A ? "Anime" : "Mangá", FL[n.format], len].filter(Boolean).join(", ");
-  let when = n.status === "NOT_YET_RELEASED" ? `Previsto: ${fmtDate(n.startDate)}.` : `Lançado em ${fmtDate(n.startDate)}.`;
-  if(n.nextAiringEpisode) when += ` Episódio ${n.nextAiringEpisode.episode} sai ${fmtAir(n.nextAiringEpisode.airingAt)}.`;
-  return obraCard({m:n, cover:n.coverImage?.large,
-    linhas:`<p class="ral-obra-meta">${esc(meta)}</p><p class="ral-motivo"><b>${razao.label}</b> ${joinNames(razao.srcs)}</p><p class="ral-obra-meta" style="margin-top:var(--e-1)">${when}</p>`,
-    etqs:(f.mine ? etq("Nos seus planejados", "info") : "") + statusEtq(n.status)});
+  const n = f.n;
+  const when = n.status === "NOT_YET_RELEASED" ? `Previsto: ${fmtDate(n.startDate)}` : `Lançado em ${fmtDate(n.startDate)}`;
+  return cartaoDe(n, {
+    fatos:[FL[n.format], tamanhoDe(n), when],
+    etiquetas:(f.mine ? etq("Nos seus planejados", "info") : "") + statusEtq(n.status),
+    detalhe:`${razao.label} <b>${joinNames(razao.srcs)}</b>`,
+    notaMotivos:n.nextAiringEpisode ? `<p class="rc-obra-meta">${ico("calendar")} Episódio ${n.nextAiringEpisode.episode} sai ${fmtAir(n.nextAiringEpisode.airingAt)}</p>` : "",
+  });
 }
 
 function renderNews(){
@@ -749,7 +747,7 @@ function renderNews(){
   const released = achados.filter(({f}) => f.n.status !== "NOT_YET_RELEASED").sort((a, b) => dnum(b.f.n.startDate) - dnum(a.f.n.startDate));
   const soon = achados.filter(({f}) => f.n.status === "NOT_YET_RELEASED").sort((a, b) => (dnum(a.f.n.startDate) || 9e9) - (dnum(b.f.n.startDate) || 9e9));
   const vazio = (icon, txt, passo = "", acao = "") => `<div class="vazio">${ico(icon)}<strong>${txt}</strong>${passo ? `<span class="pequeno">${passo}</span>` : ""}${acao}</div>`;
-  const pending = S.newsLoading ? `<div class="rc-lista ral-obras" aria-busy="true">${esqueletos(3)}</div>`
+  const pending = S.newsLoading ? `<div class="rc-lista ral-obras" aria-busy="true">${RC.esqueletos(3)}</div>`
     : S.newsErr ? vazio("circle-x", "A busca de continuações não terminou", "Confira a internet e tente de novo.", `<button type="button" class="botao botao-primario" data-act="retrynews">${ico("restore")} Tentar de novo</button>`) : "";
   const block = arr => pending || (arr.length ? `<div class="rc-lista ral-obras">${arr.map(({f, r}) => newsCard(f, r)).join("")}</div>` : vazio("circle-check", "Nenhuma continuação aqui", "Quando sair algo das obras que você completou, aparece nesta lista."));
   const head = (title, n, show = true) => `<div class="rc-secao-cabeca"><h2>${title}${show ? ` <span class="aba-contagem">${n}</span>` : ""}</h2></div>`;

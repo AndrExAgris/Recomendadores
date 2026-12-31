@@ -112,6 +112,34 @@
   const vazio = (icone, titulo, texto = "", acao = "") => `<div class="vazio">${ico(icone)}<strong>${esc(titulo)}</strong>${texto ? `<span class="pequeno">${texto}</span>` : ""}${acao}</div>`;
   const aviso = (tipo, titulo, texto, icone) => `<div class="aviso" data-tipo="${tipo}" role="${tipo === "erro" ? "alert" : "status"}">${ico(icone || (tipo === "erro" ? "circle-x" : tipo === "aviso" ? "alert-triangle" : "info-circle"))}<div><p class="aviso-titulo">${esc(titulo)}</p><p>${texto}</p></div></div>`;
 
+  /**
+   * Cartão de uma obra, o mesmo nas quatro mídias. Textos em `titulo` e `original` são escapados aqui; o resto já
+   * chega como HTML. fatos: a linha com ano, duração e afins; combina: 0 a 100; notas: [{ fonte, valor, dica }];
+   * motivos: [<li>]; largo: imagem de lado a lado em cima (jogos).
+   */
+  function obra({ id, link, capa, pos, titulo, original, fatos = [], detalhe, combina, notas = [], etiquetas, motivos = [], notaMotivos, sobre, acoes, destaque, largo }) {
+    const alvo = `href="${esc(link)}" target="_blank" rel="noopener"`, lista = fatos.filter(Boolean);
+    return `<article class="painel rc-obra"${id ? ` data-id="${id}"` : ""}${destaque ? " data-destaque" : ""}${largo ? " data-largo" : ""}>
+      <a class="rc-capa" ${alvo} tabindex="-1" aria-hidden="true">${capa || `<span>${esc(titulo)}</span>`}${pos ? `<span class="rc-posicao">${pos}</span>` : ""}</a>
+      <div class="rc-obra-cabeca">
+        <div class="rc-obra-titulo"><h3><a ${alvo}>${esc(titulo)}</a></h3>${original ? `<p class="rc-original">${esc(original)}</p>` : ""}</div>
+        ${combina ? `<span class="rc-combina" style="--parte:${combina}" title="Quanto combina com você, em relação à melhor sugestão da lista (100)"><span><b>${combina}</b></span><small>combina</small></span>` : ""}
+        ${lista.length ? `<p class="rc-fatos">${lista.map((f) => `<span>${f}</span>`).join("")}</p>` : ""}
+        ${detalhe ? `<p class="rc-obra-meta">${detalhe}</p>` : ""}
+        <div class="rc-notas">${notasDe(notas)}</div>
+      </div>
+      <div class="rc-obra-corpo">
+        ${etiquetas ? `<div class="rc-etiquetas">${etiquetas}</div>` : ""}
+        ${motivos.length ? `<div class="rc-porques"><h4>Por que combina com você</h4><ul class="rc-motivos">${motivos.join("")}</ul></div>` : ""}
+        ${notaMotivos || ""}
+        ${sobre ? `<details class="rc-sinopse"><summary>${sobre.titulo}${ico("chevron-down")}</summary>${sobre.corpo}</details>` : ""}
+        ${acoes ? `<div class="rc-acoes">${acoes}</div>` : ""}
+      </div></article>`;
+  }
+  const notasDe = (notas) => notas.map((n) => `<span class="rc-nota" title="${esc(n.dica || n.fonte)}">${n.icone ? ico(n.icone) : ""}<b>${n.valor}</b> <small>${esc(n.fonte)}</small></span>`).join("");
+  /** Enquanto a lista não chega: n cartões vazios do mesmo formato. */
+  const esqueletos = (n, largo) => `<div class="painel rc-obra rc-esqueleto"${largo ? " data-largo" : ""} aria-hidden="true"><span class="esqueleto rc-capa"></span><div class="rc-obra-cabeca"><span class="esqueleto esqueleto-texto" style="width:70%"></span><span class="esqueleto esqueleto-texto" style="width:45%"></span><span class="esqueleto esqueleto-texto" style="width:60%"></span></div><div class="rc-obra-corpo"><span class="esqueleto esqueleto-texto" style="width:90%"></span><span class="esqueleto esqueleto-texto" style="width:75%"></span></div></div>`.repeat(n);
+
   /** Conta itens por chave e devolve [[chave, n]] em ordem decrescente. */
   function contar(lista, chave) {
     const m = new Map();
@@ -164,6 +192,6 @@
   }
   preencherIcones();
 
-  window.RC = { preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, contar, cat,
+  window.RC = { preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, obra, notasDe, esqueletos, contar, cat,
     fmtN: (n) => NF.format(n || 0), fmt1: (n) => NF1.format(n || 0) };
 })();
