@@ -40,7 +40,9 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .rc-heroi-capa { position: relative; overflow: hidden; padding-top: calc(var(--e-5) * var(--fator) + 88px); }
 .rc-heroi-capa > img.rc-banner { position: absolute; inset: 0 0 auto 0; width: 100%; height: 120px; object-fit: cover; opacity: 0.55; mask-image: linear-gradient(#000, transparent); }
 .rc-heroi-capa > :not(.rc-banner) { position: relative; }
-@media (max-width: 720px) { .rc-heroi { grid-template-columns: auto minmax(0, 1fr); } .rc-heroi > .linha { grid-column: 1 / -1; } }
+@media (max-width: 720px) { .rc-heroi { grid-template-columns: auto minmax(0, 1fr); } .rc-heroi > .linha { grid-column: 1 / -1; flex-wrap: wrap; } .rc-heroi > .linha > .botao { flex: 1 1 auto; justify-content: center; }
+  .rc-heroi { gap: var(--e-4); padding: var(--e-4); } .rc-heroi-foto { width: 56px; height: 56px; } .rc-heroi .quadro-icone { --tamanho: 56px; } .rc-heroi-capa { padding-top: 96px; }
+  .rc-metricas { gap: var(--e-3); } .rc-metricas > .metrica { padding: var(--e-3) var(--e-4); } }
 
 .rc-metricas { --minimo: 9rem; }
 .rc-metricas .metrica-variacao { line-height: 16px; }
@@ -101,7 +103,7 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 /* Proporção (barra empilhada única): até 5 partes + Outros, separador de 2 px na cor do fundo, legenda com valor e %. */
 .rc-proporcao { display: flex; gap: 2px; height: 14px; border-radius: var(--raio-indicador); overflow: hidden; background: var(--superficie-sutil); }
 .rc-proporcao > i { display: block; height: 100%; background: var(--cor); min-width: 3px; }
-.rc-legenda { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-4); font-size: var(--tamanho-ui-pequeno); line-height: 16px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.rc-legenda { margin-top: var(--e-2); display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-4); font-size: var(--tamanho-ui-pequeno); line-height: 16px; color: var(--texto-2); font-variant-numeric: tabular-nums; }
 .rc-legenda > span { display: inline-flex; align-items: center; gap: 6px; }
 .rc-legenda i { width: 10px; height: 10px; border-radius: 3px; background: var(--cor); }
 .rc-legenda b { color: var(--texto); font-weight: 600; }
