@@ -422,7 +422,6 @@ function renderRecs(msg, fromDub){
 }
 
 const DUB_LANGS = {PORTUGUESE:"português", ENGLISH:"inglês", SPANISH:"espanhol", ITALIAN:"italiano", FRENCH:"francês", GERMAN:"alemão"};
-const DUB_RE = {PORTUGUESE:/^portugu/i, ENGLISH:/^english/i, SPANISH:/^spanish/i, ITALIAN:/^italian/i, FRENCH:/^french/i, GERMAN:/^german/i};
 /* Cache durável: se um anime tem dublagem não muda de um dia para o outro. */
 /* O resultado de cada consulta fica no cache do servidor (30 dias); aqui, só nesta aba. */
 const saveDubs = () => {};
@@ -751,15 +750,9 @@ $("#novidades").addEventListener("click", ev => {
 });
 
 /* ---------- banco de dublagem (Dublapédia) ----------
-   Roda no navegador, quando a pessoa clica em “Atualizar banco de dublagem”:
-   1. lê as categorias de animes e de filmes de anime da Dublapédia (API do MediaWiki);
-   2. lê o começo de cada página e tira o título original (japonês), o romaji e outros nomes;
-   3. procura cada um no AniList e guarda o id que casar.
-   O resultado fica salvo no navegador e pode ser exportado ou importado como JSON. */
+   A montagem é no servidor (src/adaptadores/animes/dublapedia.js); aqui ficam o botão, o andamento e a lista do que
+   não casou com o AniList. */
 const WIKI_PAGE = t => "https://dublagem.fandom.com/wiki/" + encodeURIComponent(t.replace(/ /g, "_"));
-const WIKI_CATS = [["Categoria:Anime", "serie"], ["Categoria:Filmes de anime", "filme"]];
-const DB_KEY = "pdl-dublapedia-1";
-const CJK = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]/;
 
 function loadDubDB(raw){
   if(!raw || raw.versao !== 1 || !Array.isArray(raw.entradas)) return null;

@@ -44,12 +44,21 @@ Não edite `web/open-design/`: mudança no design system é feita no repositóri
 
 ## Rodada de 15 ciclos (25/12/2026)
 
-O registro está em `PROGRESSO.md` (o que mudou, medidas antes e depois, o que foi tentado e deixado de fora). Para não desfazer sem querer:
+Para não desfazer sem querer:
 
 - O servidor comprime respostas e arquivos (gzip) e manda ETag com `no-cache`: a página nunca fica velha depois de `make update`.
 - `SIGTERM` fecha o banco e sai; `make up` espera a checagem de saúde da imagem (`/api/saude`).
 - "Filmes vistos" conta só o que casou com filme no TMDB; séries e episódios do Letterboxd aparecem à parte.
 - Relações do AniList valem 1 dia só para obra recente ou com continuação em andamento; as demais, de 5 a 9 (`validadeRelacoes`).
+
+## Decisões (31/12/2026)
+
+- **Cartão de recomendação único** (`RC.obra` em `web/comum/comum.js`) para filmes, jogos, animes, mangás e Novidades: capa, título, fatos (ano, duração, formato), notas, quanto combina (anel) e "Por que combina com você". Mudança de cartão é lá, nunca numa página só. Continuações usam `RC.continuacao`.
+- **Filmes, filtro de duração** (até 1h30, até 2h, até 2h30, acima de 3h ou um intervalo livre): o servidor aplica antes de `montarLista` (`lerDuracao`), para Garantida, Normal e Arriscada saírem completas. Não mexe na conta. Sem "Já vi este filme": quem viu marca no Letterboxd e importa de novo.
+- **Jogos, base de relações** com duas fontes (docs/jogos.md): bibliotecas até 2017 (UCSD) e avaliações até 2022 (Kaggle, CC0), só horas e se recomenda, nunca o texto. O treino baixa 680 MB e leva uns 7 minutos. Filtro "Com quem jogar" pelas categorias da loja.
+- **Animes por usuários**: teto a favor 1 e peso pela quantidade de obras suas que apontam para a mesma; nos mangás isso piorou e ficou como era.
+- A lista do AniList se atualiza sozinha uma vez por dia, ao abrir a página. Os filtros voltam ao recarregar (`RC.filtrosSalvos`, na aba).
+- As páginas falam com o servidor só por `RC.servidor(midia)`. Corpo de pedido no servidor sempre por `lerPedido` (400 no que vier malformado).
 
 ## Decisões (17/12/2026)
 

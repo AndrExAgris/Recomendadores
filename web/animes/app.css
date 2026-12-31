@@ -8,10 +8,9 @@ a.ral-atalho { color: var(--texto); text-decoration: none; }
 a.ral-atalho:hover > .icone { color: var(--primaria-texto); }
 .ral-atalho h2 { font-size: var(--tamanho-ui-subtitulo); }
 .ral-atalho p { margin-top: var(--e-1); color: var(--texto-2); }
-.ral-trocar { max-width: var(--largura-leitura); display: grid; gap: var(--e-2); }
 
 /* Filtros */
-.rc-filtros .ral-grupo-titulo, .rc-filtros .ral-grupo > h3 { font-size: var(--tamanho-ui); font-weight: 600; }
+.rc-filtros .ral-grupo > h3 { font-size: var(--tamanho-ui); font-weight: 600; }
 .rc-filtros .segmentado { display: flex; }
 .rc-filtros .segmentado > label { flex: 1; min-width: 0; }
 .rc-filtros .segmentado > label > span { padding: 0 var(--e-1); font-size: var(--tamanho-ui-pequeno); white-space: normal; text-align: center; line-height: 1.2; }
