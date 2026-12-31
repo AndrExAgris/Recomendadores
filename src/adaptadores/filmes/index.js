@@ -132,6 +132,9 @@ export class Filmes {
     const usuario = D.user || 'letterboxd';
     await resolver(this.db, [...D.films, ...D.wl], progresso);
     const ids = D.films.filter((f) => f.id).map((f) => f.id);
+    // quantos são novos desde a última importação (null na primeira)
+    const antes = new Set(this.db.prepare("SELECT json_extract(extras, '$.tmdb') AS id FROM registros WHERE midia = ? AND usuario = ?").all(MIDIA, usuario).map((r) => r.id));
+    const novos = antes.size ? new Set(ids.filter((id) => !antes.has(id))).size : null;
     await this.catalogo.carregar(ids, (p, d, t) => progresso(`Lendo direção, elenco e temas dos seus filmes: ${d} de ${t}`, p));
     emTransacao(this.db, () => {
       this.db.prepare('DELETE FROM registros WHERE midia = ? AND usuario = ?').run(MIDIA, usuario);
@@ -148,7 +151,7 @@ export class Filmes {
     });
     // já deixa os candidatos prontos: é a parte demorada, e só na primeira vez
     await this.contexto(usuario, progresso);
-    return usuario;
+    return { usuario, novos };
   }
 
   usuarios() {
@@ -354,7 +357,7 @@ export function adaptadorFilmes(filmes) {
   return {
     id: 'letterboxd-tmdb',
     midias: [MIDIA],
-    importar: (nome, buf, progresso) => filmes.importar(nome, buf, progresso),
+    importar: async (nome, buf, progresso) => (await filmes.importar(nome, buf, progresso)).usuario,
     resolver: (entradas, progresso) => resolver(filmes.db, entradas, progresso),
     metadados: async (id) => { const ft = await filmes.catalogo.detalhe(id); return ft ? paraObra(ft) : null; },
     candidatos: (hist, watchlist, progresso) => filmes.candidatos(hist, watchlist, progresso),

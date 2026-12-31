@@ -75,11 +75,12 @@ async function importFiles(files){
   if(csv.length > 1) f = new File([JSON.stringify(Object.fromEntries(await Promise.all(csv.map(async x => [x.name, await x.text()]))))], "arquivos.json");
   busy("Enviando a exportação…");
   const {tarefa} = await api("importar?nome=" + encodeURIComponent(f.name), {method:"POST", body:f});
-  const {usuario} = await esperarTarefa(tarefa, busy);
+  const {usuario, novos} = await esperarTarefa(tarefa, busy);
   await carregarPerfil(usuario);
   go("perfil");
   const fora = S.data.films.filter(x => !x.id).length;
-  OpenDesign.toast({texto:`${fmtN(S.data.films.length - fora)} filmes importados.${fora ? ` ${fmtN(fora)} ficaram de fora: veja o porquê no fim do perfil.` : ""}`});
+  const mudou = novos === null ? "" : novos === 1 ? ", 1 novo desde a última vez" : novos ? `, ${fmtN(novos)} novos desde a última vez` : ", nenhum novo desde a última vez";
+  OpenDesign.toast({texto:`${fmtN(S.data.films.length - fora)} filmes importados${mudou}.${fora ? ` ${fmtN(fora)} ficaram de fora: veja o porquê no fim do perfil.` : ""}`});
 }
 /* Perfil guardado no servidor: histórico, ajustes, detalhes dos filmes e as obras já sem duplicatas. */
 async function carregarPerfil(usuario){
@@ -232,8 +233,8 @@ function renderProfile(){
   $("#v-perfil").innerHTML = `
     <section class="painel rc-heroi">
       <span class="quadro-icone" data-categoria="wine" style="--cor-categoria: var(--category-action)">${ico("movie")}</span>
-      <div><h1>${esc(D.display)}</h1><p>${fmtN(n - unres.length)} filmes importados do Letterboxd.${D.user ? ` <a href="https://letterboxd.com/${esc(D.user)}/" target="_blank" rel="noopener">Abrir o perfil</a>` : ""}</p></div>
-      <div class="linha"><button type="button" class="botao" id="swap">${ico("arrows-exchange")} Trocar perfil</button><a class="botao botao-primario" href="#conteudo">${ico("wand")} Ver recomendações</a></div>
+      <div><h1>${esc(D.display)}</h1><p>${fmtN(n - unres.length)} filmes do Letterboxd, importados ${RC.quando(D.at)}.${D.user ? ` <a href="https://letterboxd.com/${esc(D.user)}/" target="_blank" rel="noopener">Abrir o perfil</a>` : ""}</p></div>
+      <div class="linha"><button type="button" class="botao" id="swap">${ico("upload")} Importar de novo</button><a class="botao botao-primario" href="#conteudo">${ico("wand")} Ver recomendações</a></div>
     </section>
     <div class="grade-auto rc-metricas">
       ${RC.metrica("movie", "Filmes vistos", fmtN(n - unres.length), unres.length ? `mais ${fmtN(unres.length)} séries, episódios e afins` : "")}
@@ -245,7 +246,7 @@ function renderProfile(){
     </div>
 
     <section class="rc-secao">
-      <div class="rc-secao-cabeca"><h2>O que você vê</h2><p>Notas, gêneros e épocas de todos os filmes importados. Passe o mouse nas barras para ver os números.</p></div>
+      <div class="rc-secao-cabeca"><h2>O que você vê</h2><p>Notas, gêneros e épocas de todos os filmes importados. Passe o mouse ou toque nas barras para ver os números.</p></div>
       <div class="rc-linhas">
       ${RC.linha(
         pn({titulo:"Gêneros", icone:"masks-theater", ajuda:"Filmes vistos e, ao lado, a sua nota média. Na cor secundária, o que você avalia acima da sua média.", corpo:barrasVistos(gl, "Ainda não há gêneros suficientes.")}),
@@ -419,6 +420,7 @@ function renderResults(){
   box.removeAttribute("aria-busy");
   $("#r-contagem").textContent = `${fmtN(L.length)} ${L.length === 1 ? "filme" : "filmes"}`;
   $("#rsub").innerHTML = r ? `<span>${fmtN(r.candidatos)} candidatos comparados com os seus ${fmtN(r.vistos)} filmes, em ${fmt1(r.segundos)} s.</span>${r.movielens ? "" : `<span>Sem o arquivo do MovieLens: as recomendações melhoram bastante com ele. Gere nas configurações, em Ajustes do recomendador.</span>`}` : "";
+  if(RC.diasDesde(S.data.at) >= 30) $("#rsub").innerHTML += `<span>A sua exportação do Letterboxd é de ${RC.quando(S.data.at)}. <a href="#perfil">Importe de novo</a> para tirar o que você já viu desde então.</span>`;
   renderSpot();
   const vazio = (ic, a, b) => `<div class="vazio">${ico(ic)}<strong>${a}</strong><span class="pequeno">${b}</span></div>`;
   if(!R.cands.length && !S.F.durDe && !S.F.durAte) box.innerHTML = vazio("star", "Nenhuma recomendação ainda", "As recomendações saem das suas notas, curtidas e favoritos. Confira se a exportação tem o ratings.csv, ou se algum ajuste está bloqueando tudo.");

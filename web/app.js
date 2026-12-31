@@ -2,13 +2,9 @@
    último perfil importado (/api/perfis; o dos jogos fica neste navegador). */
 (function () {
   "use strict";
-  const { esc, ico } = RC;
+  const { esc, ico, quando } = RC;
   const NOMES_CHAVE = { tmdb: "TMDB_API_KEY (TMDB)", steam: "STEAM_API_KEY (Steam)" };
 
-  function quando(ms) {
-    const dias = Math.floor((Date.now() - ms) / 864e5);
-    return dias <= 0 ? "hoje" : dias === 1 ? "ontem" : `há ${dias} dias`;
-  }
   function perfilLocal(id) {
     try {
       if (id === "jogos") { const c = JSON.parse(localStorage.getItem("recomendadores-jogos:config") || "{}"); return c.ultimo ? { usuario: c.nome || c.ultimo.replace(/^https?:\/\/(www\.)?steamcommunity\.com\/(id|profiles)\//, "").replace(/\/$/, "") } : null; }

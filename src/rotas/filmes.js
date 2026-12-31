@@ -49,7 +49,7 @@ export function rotasFilmes(db, pasta) {
     'POST /api/filmes/importar': async (req, url, corpo) => {
       const nome = url.searchParams.get('nome') || 'exportacao.zip';
       if (!corpo?.length) throw erro400('Arquivo vazio.');
-      return { tarefa: iniciarTarefa(async (progresso) => ({ usuario: await filmes.importar(nome, corpo, progresso) })) };
+      return { tarefa: iniciarTarefa((progresso) => filmes.importar(nome, corpo, progresso)) };
     },
 
     /** Corpo JSON: { usuario, opcoes: { modo, popularidade, curtas, watchlist, duracao: { de, ate } } }. */

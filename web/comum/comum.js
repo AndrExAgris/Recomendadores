@@ -142,6 +142,10 @@
   /** Enquanto a lista não chega: n cartões vazios do mesmo formato. */
   const esqueletos = (n, largo) => `<div class="painel rc-obra rc-esqueleto"${largo ? " data-largo" : ""} aria-hidden="true"><span class="esqueleto rc-capa"></span><div class="rc-obra-cabeca"><span class="esqueleto esqueleto-texto" style="width:70%"></span><span class="esqueleto esqueleto-texto" style="width:45%"></span><span class="esqueleto esqueleto-texto" style="width:60%"></span></div><div class="rc-obra-corpo"><span class="esqueleto esqueleto-texto" style="width:90%"></span><span class="esqueleto esqueleto-texto" style="width:75%"></span></div></div>`.repeat(n);
 
+  /** Quando foi importado: hoje, ontem, há N dias. */
+  const diasDesde = (ms) => Math.max(0, Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ms).setHours(0, 0, 0, 0)) / 864e5));
+  const quando = (ms) => { const d = diasDesde(ms); return d === 0 ? "hoje" : d === 1 ? "ontem" : `há ${d} dias`; };
+
   /** Conta itens por chave e devolve [[chave, n]] em ordem decrescente. */
   function contar(lista, chave) {
     const m = new Map();
@@ -197,6 +201,6 @@
   }
   preencherIcones();
 
-  window.RC = { preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, obra, continuacao, notasDe, esqueletos, contar, cat,
+  window.RC = { preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, obra, continuacao, notasDe, esqueletos, quando, diasDesde, contar, cat,
     fmtN: (n) => NF.format(n || 0), fmt1: (n) => NF1.format(n || 0) };
 })();

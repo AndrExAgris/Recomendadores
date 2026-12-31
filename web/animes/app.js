@@ -46,7 +46,7 @@ const capaGrande = u => (u || "").replace("/cover/small/", "/cover/medium/");
 function usarPerfil(P){
   const lists = {ANIME:new Map(P.lists.ANIME.map(e => [e.mediaId, e])), MANGA:new Map(P.lists.MANGA.map(e => [e.mediaId, e]))};
   const favs = Object.fromEntries(Object.entries(P.favs).map(([k, v]) => [k, new Map(v.map(m => [m.id, m]))]));
-  Object.assign(S, {user:P.user, franquias:P.franquias, lists, favs, recCache:{ANIME:new Map(), MANGA:new Map()}, cands:{ANIME:null, MANGA:null},
+  Object.assign(S, {user:P.user, importado:P.importado || Date.now(), franquias:P.franquias, lists, favs, recCache:{ANIME:new Map(), MANGA:new Map()}, cands:{ANIME:null, MANGA:null},
     news:null, newsErr:false, spotId:null});
   store.set("pdl-user", P.user.name); store.del("pdl-saiu");
   $$("input[name=u]").forEach(i => i.value = P.user.name);
@@ -214,13 +214,12 @@ function renderProfile(){
   const pn = RC.painel;
   const favS = [...(S.favs?.STAFF?.values() || [])].filter(x => S.favTipo?.staff.has(x.id));
   const favE = [...(S.favs?.STUDIO?.values() || [])].filter(x => S.favTipo?.estudios.has(x.id));
-  const since = u.createdAt ? new Date(u.createdAt * 1000).getFullYear() : null;
   $("#perfil").innerHTML = `
     <section class="painel rc-heroi${u.bannerImage ? " rc-heroi-capa" : ""}">
       ${u.bannerImage ? `<img class="rc-banner" src="${esc(u.bannerImage)}" alt="">` : ""}
       <img class="rc-heroi-foto" src="${esc(u.avatar?.large || "")}" alt="">
-      <div><h1>${esc(u.name)}</h1><p>${A ? "Animes" : "Mangás"} do AniList${since ? `, no site desde ${since}` : ""}. <a href="${esc(u.siteUrl)}" target="_blank" rel="noopener">Abrir no AniList</a></p></div>
-      <div class="linha"><a class="botao botao-primario" href="#usuarios">${ico("wand")} Ver recomendações</a></div>
+      <div><h1>${esc(u.name)}</h1><p>${A ? "Animes" : "Mangás"} do AniList, atualizados ${RC.quando(S.importado)}. <a href="${esc(u.siteUrl)}" target="_blank" rel="noopener">Abrir no AniList</a></p></div>
+      <div class="linha"><button type="button" class="botao" id="atualizar-perfil">${ico("refresh")} Atualizar</button><a class="botao botao-primario" href="#usuarios">${ico("wand")} Ver recomendações</a></div>
     </section>
     <div class="grade-auto rc-metricas">${nums.map(([i, l, v, x]) => RC.metrica(i, l, v, x)).join("")}</div>
     <section class="rc-secao">
@@ -881,6 +880,7 @@ function sairDoPerfil(){
   if(location.hash === "#perfil") route(); else location.hash = "#perfil";
 }
 $("#cfg-sair").addEventListener("click", sairDoPerfil);
+$("#perfil").addEventListener("click", ev => { if(ev.target.closest("#atualizar-perfil") && S.user) loadUser(S.user.name); });
 $("#cfg-atualizar").addEventListener("click", () => { if(!S.user) return; $("#config").hidden = true; loadUser(S.user.name); });
 
 /* ---------- início ---------- */
@@ -900,13 +900,15 @@ window.addEventListener("hashchange", route);
   }
   route();
   /* Perfil salvo antes de 17/12/2026 não tem ano, origem e média do AniList (os gráficos ficavam vazios):
-     carrega de novo do AniList, sem mudar de tela. */
-  if(S.user && perfilDesatualizado()){
+     carrega de novo do AniList, sem mudar de tela. O mesmo quando a cópia do servidor é de outro dia; se o AniList
+     não responder, a cópia continua valendo. */
+  const antigo = S.user && perfilDesatualizado();
+  if(antigo || S.user && RC.diasDesde(S.importado) >= 1){
     try{
-      busy("Atualizando o perfil com os dados novos do AniList…", .1);
+      busy("Buscando o que mudou na sua lista do AniList…", .1);
       const P = await tarefa("carregar", {nome:S.user.name}, (m, p) => busy(m, p ?? undefined));
       usarPerfil(P); idle(); route();
-    }catch(e){ fail(e); }
+    }catch(e){ antigo ? fail(e) : idle(); }
   }
 })();
 function perfilDesatualizado(){
