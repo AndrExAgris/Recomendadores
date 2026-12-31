@@ -43,3 +43,11 @@ export function lerCsv(texto) {
   const cab = (linhas.shift() || []).map((x) => x.trim());
   return linhas.filter((r) => r.length > 1).map((r) => Object.fromEntries(cab.map((k, i) => [k, (r[i] ?? '').trim()])));
 }
+
+/** Corpo JSON de um pedido à API, sempre um objeto. Malformado é erro de quem pediu (400), não do servidor. */
+export function lerPedido(corpo) {
+  let p;
+  try { p = JSON.parse(corpo?.toString() || '{}'); } catch { p = null; }
+  if (!p || typeof p !== 'object' || Array.isArray(p)) throw Object.assign(new Error('Pedido malformado: esperava um objeto JSON.'), { status: 400 });
+  return p;
+}

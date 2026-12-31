@@ -115,7 +115,9 @@ export function criarServidor() {
   return createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    const url = new URL(req.url, 'http://localhost');
+    let url;
+    // fora do try de baixo, um endereço impossível ("//") derrubava o processo inteiro
+    try { url = new URL(req.url, 'http://localhost'); decodeURIComponent(url.pathname); } catch { return json(req, res, 400, { erro: 'Endereço inválido.' }); }
     const rota = ROTAS[`${req.method} ${url.pathname}`];
     try {
       if (rota) {

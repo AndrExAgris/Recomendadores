@@ -1,4 +1,5 @@
 /** API dos jogos. A Steam, a loja, o SteamSpy e o Wikidata são chamados daqui, nunca pela página. */
+import { lerPedido as pedido } from '../util/comum.js';
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Jogos, OPCOES_PADRAO, adaptadorJogos } from '../adaptadores/jogos/index.js';
@@ -10,7 +11,6 @@ import { iniciarTarefa } from '../util/tarefas.js';
 /** Com quem se joga, pelas categorias da loja. MMO conta como contra e junto. */
 const COM_QUEM = { sozinho: [2], coop: [38, 48], local: [24, 37, 39], contra: [36, 37, 49, 47, 20] };
 const TREINO = fileURLToPath(new URL('../adaptadores/jogos/bibliotecas.js', import.meta.url));
-const pedido = (corpo) => JSON.parse(corpo?.toString() || '{}');
 const erro400 = (m) => Object.assign(new Error(m), { status: 400 });
 
 export function rotasJogos(db, pasta) {

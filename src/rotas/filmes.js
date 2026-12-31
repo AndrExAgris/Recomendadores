@@ -1,4 +1,5 @@
 /** API dos filmes. A página fala só com estas rotas; o TMDB, o IMDb e o OMDb são chamados daqui. */
+import { lerPedido as pedido } from '../util/comum.js';
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Filmes, OPCOES_PADRAO, adaptadorFilmes, continuacoes } from '../adaptadores/filmes/index.js';
@@ -10,7 +11,6 @@ import { chavesConfiguradas } from '../config.js';
 import { iniciarTarefa } from '../util/tarefas.js';
 
 const TREINO = fileURLToPath(new URL('../adaptadores/filmes/movielens.js', import.meta.url));
-const pedido = (corpo) => JSON.parse(corpo.toString() || '{}');
 const erro400 = (m) => Object.assign(new Error(m), { status: 400 });
 
 export function rotasFilmes(db, pasta) {
