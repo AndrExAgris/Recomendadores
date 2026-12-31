@@ -7,7 +7,8 @@
  * Duas bases, somadas como se fossem uma lista só de pessoas:
  *   bibliotecas  Steam Video Game and Bundle Data (Kang e McAuley, UCSD): 88 mil bibliotecas inteiras, até 2017
  *   avaliações   Game Recommendations on Steam (Anton Kozyriev, Kaggle, CC0): 41 milhões de avaliações da loja, com as
- *                horas de quem avaliou, até o fim de 2022. Vale quem recomenda o jogo e jogou 1 hora ou mais
+ *                horas de quem avaliou, até o fim de 2022. Vale cada jogo que a pessoa recomenda e jogou por 1 hora ou mais, se
+ *                forem 4 jogos ou mais
  * Os jogos mais novos que isso entram pelos outros sinais (motor.js).
  */
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -22,9 +23,10 @@ const FONTE_AVALIACOES = 'https://www.kaggle.com/api/v1/datasets/download/antonk
 const MIN_MINUTOS = 60;        // uma hora ou mais: a pessoa jogou de verdade
 const MIN_JOGADORES = 80;      // jogo com menos gente que isto nas bibliotecas
 const MIN_AVALIADORES = 500;   // e menos que isto nas avaliações fica fora
+const MIN_AVALIACOES = 4;      // quem recomendou menos jogos que isto não diz nada sobre pares
 const MIN_PARES = 15;          // e cada relação precisa de tantas pessoas em comum
 const VIZINHOS = 100;
-const LAMBDA = 200;
+const LAMBDA = 600;
 
 export const arquivoRelacoes = (pasta) => join(pasta, 'bibliotecas', 'relacoes.json.gz');
 
@@ -157,16 +159,16 @@ export async function treinar(pasta, progresso, opcoes = {}) {
       aviso = e.message + ' Treinei só com as bibliotecas, que vão até 2017.'; console.warn(aviso);
     }
     progresso('Juntando as pessoas', 0.46);
-    // quem avaliou um jogo só não diz nada sobre pares; os outros viram pessoas depois das bibliotecas
+    // quem avaliou bastante vira uma pessoa a mais, depois das bibliotecas
     const quantos = new Uint16Array((A?.maior || 0) + 1), avaliadores = new Map();
     A?.cada((p) => { if (quantos[p] < 65535) quantos[p]++; });
-    if (A) { const n = new Uint32Array(A.jogos.length); A.cada((p, j) => { if (quantos[p] > 1) n[j]++; }); A.jogos.forEach((j, i) => avaliadores.set(j, n[i])); }
+    if (A) { const n = new Uint32Array(A.jogos.length); A.cada((p, j) => { if (quantos[p] >= MIN_AVALIACOES) n[j]++; }); A.jogos.forEach((j, i) => avaliadores.set(j, n[i])); }
     const total = (j) => (jogadores.get(j) || 0) + (avaliadores.get(j) || 0);
     const jogos = [...new Set([...[...jogadores].filter(([, n]) => n >= MIN_JOGADORES), ...[...avaliadores].filter(([, n]) => n >= MIN_AVALIADORES)].map(([j]) => j))].sort((a, b) => total(b) - total(a));
     const indice = new Map(jogos.map((j, i) => [j, i])), daAvaliacao = A?.jogos.map((j) => indice.get(j) ?? -1);
     let pessoas = bibliotecas.length;
     const numero = new Uint32Array(quantos.length);
-    for (let p = 0; p < quantos.length; p++) if (quantos[p] > 1) numero[p] = ++pessoas;
+    for (let p = 0; p < quantos.length; p++) if (quantos[p] >= MIN_AVALIACOES) numero[p] = ++pessoas;
     // inicio[u] a inicio[u + 1]: onde ficam os jogos da pessoa u. Conta, acumula e preenche
     const inicio = compartilhado(Uint32Array, pessoas + 2);
     bibliotecas.forEach((l, i) => { for (const j of l) if (indice.has(j)) inicio[i + 1]++; });

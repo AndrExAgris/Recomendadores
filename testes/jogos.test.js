@@ -1,4 +1,6 @@
 import { test } from 'node:test';
+import { deflateRawSync } from 'node:zlib';
+import { lerAvaliacoes } from '../src/adaptadores/jogos/bibliotecas.js';
 import assert from 'node:assert/strict';
 import { nomeBase } from '../src/adaptadores/jogos/steam.js';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -118,4 +120,16 @@ test('ajustes dos jogos ficam num arquivo próprio e recusam alvo desconhecido',
   assert.equal(new Ajustes(pasta).ler('7656').length, 0, 'filmes não enxergam');
   assert.throws(() => A.marcar('7656', 'mais', [{ alvo: 'diretor:1' }]), /motivo/);
   rmSync(pasta, { recursive: true });
+});
+
+test('avaliações: lê o zip em pedaços pequenos e só conta quem recomenda e jogou 1 hora', async () => {
+  const csv = 'app_id,helpful,funny,date,is_recommended,hours,user_id,review_id\n'
+    + '10,0,0,2022-01-01,true,1.0,7,0\n10,0,0,2022-01-01,true,0.9,8,1\n20,3,1,2022-01-01,false,50.5,7,2\n4000000,0,0,2022-01-01,true,1000.0,14306064,3\n';
+  const nome = Buffer.from('recommendations.csv'), extra = Buffer.alloc(20), cab = Buffer.alloc(30);
+  cab.writeUInt32LE(0x04034b50, 0); cab.writeUInt16LE(nome.length, 26); cab.writeUInt16LE(extra.length, 28);
+  const zip = Buffer.concat([cab, nome, extra, deflateRawSync(csv), Buffer.from('o que vem depois dos dados')]);
+  const lidos = [], pedacos = async function* (b) { for (let i = 0; i < b.length; i += 7) yield b.subarray(i, i + 7); };
+  assert.equal(await lerAvaliacoes(pedacos(zip), (pessoa, jogo) => lidos.push([pessoa, jogo])), 4);
+  assert.deepEqual(lidos, [[7, 10], [14306064, 4000000]]);
+  await assert.rejects(lerAvaliacoes(pedacos(Buffer.from('<!doctype html><html lang="en"><body>x</body></html>')), () => {}), /formato esperado/);
 });

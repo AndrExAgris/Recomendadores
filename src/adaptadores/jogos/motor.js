@@ -94,8 +94,8 @@ export const PESOS = {
   semVizinhos: { conteudo: 0.6, qualidade: 0.3, popular: 0.3 },
 };
 /**
- * Empurrão, em desvios, para os jogos que o arquivo de relações não conhece. O arquivo para em 2017 e só o melhor
- * vizinho chega ao topo por ele: sem isto, quase todo o começo da lista era de jogo antigo (docs/jogos.md).
+ * Empurrão, em desvios, para os jogos que o arquivo de relações não conhece. O arquivo para em 2022 e só o melhor
+ * vizinho chega ao topo por ele: sem isto, os lançamentos mais novos quase não aparecem no começo (docs/jogos.md).
  */
 const FORA_DO_ARQUIVO = 0.5;
 const SINAIS = ['vizinhos', 'conteudo', 'habito', 'qualidade', 'popular'];

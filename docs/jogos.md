@@ -46,9 +46,33 @@ A lista da família só sai com a sessão logada. Com a chave dá para perguntar
 
 ## Relações entre jogos
 
-`make bibliotecas` (ou o botão em Ajustes) baixa 74 MB do Steam Video Game and Bundle Data (Kang e McAuley, UCSD), treina e apaga os dados brutos. O modelo é o mesmo dos filmes (EASE, `src/util/ease.js`), com 64 mil bibliotecas e "jogou 1 hora ou mais". São 2.184 jogos, quase todos lançados até 2017; os mais novos dependem dos outros sinais e levam um empurrão de meio desvio (25/12/2026): sem ele, só 8% dos 20 primeiros do André eram de 2018 em diante; com ele, 15%, com a mesma medida (NDCG@100 0,186 e 0,184; no outro perfil, 0,316 e 0,321) e mais acerto nos novos (recall@100 0,21 e 0,23; 0,28 e 0,31). O arquivo fica em `dados/bibliotecas/` e não vai no repositório.
+`make bibliotecas` (ou o botão em Ajustes) baixa duas bases públicas, treina e não guarda os dados brutos. São 680 MB, uns 7 minutos num servidor de 4 núcleos e cerca de 600 MB de memória:
+
+| Base | O que é | Até |
+| --- | --- | --- |
+| Steam Video Game and Bundle Data (Kang e McAuley, UCSD) | 64 mil bibliotecas inteiras, com o tempo de cada jogo | 2017 |
+| Game Recommendations on Steam (Anton Kozyriev, Kaggle, CC0) | 41 milhões de avaliações da loja, só com as horas de quem avaliou e se recomenda (o texto não vem e não é usado) | 2022 |
+
+As duas viram uma lista só de 2,2 milhões de pessoas. Conta o jogo com 1 hora ou mais; das avaliações, só as de quem recomenda, e só pessoas com 4 jogos ou mais. O modelo é o mesmo dos filmes (EASE, `src/util/ease.js`), com λ 600. São 4.757 jogos. Se o Kaggle não responder, treina só com as bibliotecas, a não ser que o arquivo atual já tenha as avaliações: aí ele fica como está.
+
+Os jogos fora do arquivo (os mais novos e os pouco jogados) dependem dos outros sinais e levam um empurrão de meio desvio. O arquivo fica em `dados/bibliotecas/` e não vai no repositório.
 
 ## Medidas
+
+**31/12/2026, base com as avaliações** (15 rodadas por perfil; o antes foi medido no mesmo dia, com os mesmos dados):
+
+| | André, antes | André, agora | Outro perfil, antes | Outro perfil, agora |
+| --- | --- | --- | --- | --- |
+| Bons nos 20 primeiros | 7% | 9% | 8% | 10% |
+| Recall@50 | 0,23 | 0,30 | 0,26 | 0,32 |
+| Recall@100 | 0,33 | 0,41 | 0,38 | 0,42 |
+| NDCG@100, motor | 0,183 | 0,257 | 0,273 | 0,249 |
+| NDCG@100, lista Normal | 0,172 | 0,237 | 0,255 | 0,240 |
+| De 2018 em diante, nos 24 primeiros | 7 | 12 | 13 | 16 |
+
+No outro perfil entram mais jogos certos, mas alguns dos que já entravam descem um pouco (daí o NDCG menor, no limite do acaso). Em 120 pessoas fora do treino, metade de cada base: NDCG@100 de 0,35 para 0,35 nas bibliotecas até 2017 e de 0,09 para 0,22 nas avaliações, mais recentes. Testados e deixados de fora: λ 200, 1.000 e 4.000, pessoas com 2 jogos ou mais, e outros pesos para os sinais (diferenças menores que 0,02).
+
+As tabelas abaixo são de 23/12/2026, com a base antiga.
 
 Esconde 20% da biblioteca e confere onde os jogos bons escondidos aparecem. O antigo foi portado sem mudar a conta e recebeu os mesmos candidatos do novo.
 

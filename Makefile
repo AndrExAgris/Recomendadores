@@ -16,7 +16,7 @@ help:
 	@echo "  make testes   - roda os testes num container com Node 24"
 	@echo "  make movielens - gera uma vez as relações entre filmes do MovieLens (baixa 240 MB, uns 3 minutos)"
 	@echo "  make avaliar-filmes USUARIO=nome - mede o recomendador de filmes com as notas de um perfil importado"
-	@echo "  make bibliotecas - gera uma vez as relações entre jogos (baixa 74 MB, cerca de 1 minuto)"
+	@echo "  make bibliotecas - gera uma vez as relações entre jogos (baixa 680 MB, uns 10 minutos, 600 MB de memória)"
 	@echo "  make avaliar-jogos PERFIL=nome - mede o recomendador de jogos com um perfil público da Steam"
 	@echo "  make avaliar-animes USUARIO=nome - mede os recomendadores de animes e de mangás com um perfil já carregado"
 

@@ -66,7 +66,7 @@ Sem Docker: Node.js 24 ou mais novo e `npm start` (não há dependências para i
 
 As recomendações de filmes ficam bem melhores com as relações entre filmes do [MovieLens](https://grouplens.org/datasets/movielens/32m/). Rode `make movielens` uma vez (ou use o botão em Ajustes do recomendador, na página de filmes): baixa 240 MB, treina em uns 3 minutos, guarda um arquivo de 2 MB em `dados/movielens/` e apaga o resto. Usa uns 500 MB de memória enquanto treina. O servidor nunca faz isso sozinho; sem o arquivo, recomenda só pelos outros sinais.
 
-Nos jogos, o mesmo papel é das bibliotecas públicas do [Steam Video Game and Bundle Data](https://cseweb.ucsd.edu/~jmcauley/datasets.html#steam_data) (UCSD). Rode `make bibliotecas` uma vez, ou use o botão em Ajustes. Baixa 74 MB. Detalhes em `docs/jogos.md`.
+Nos jogos, o mesmo papel é de duas bases públicas: [Steam Video Game and Bundle Data](https://cseweb.ucsd.edu/~jmcauley/datasets.html#steam_data) (UCSD, bibliotecas inteiras) e [Game Recommendations on Steam](https://www.kaggle.com/datasets/antonkozyriev/game-recommendations-on-steam) (Kaggle, CC0, só as horas e se a pessoa recomenda). Rode `make bibliotecas` uma vez, ou use o botão em Ajustes. Baixa 680 MB, leva uns 10 minutos e não guarda os dados brutos. Detalhes em `docs/jogos.md`.
 
 O arquivo não vem no repositório por causa da licença do MovieLens (uso não comercial, com as mesmas condições para dados derivados). Para levá-lo a outro servidor seu, copie `dados/movielens/relacoes.json.gz`.
 
