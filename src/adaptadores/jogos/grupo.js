@@ -1,10 +1,10 @@
 /**
- * Jogar com os amigos da Steam: quem dá para escolher, que jogos servem para o grupo e quem precisa comprar.
+ * Jogar com os amigos da Steam: quem dá para escolher, que jogos servem para o grupo e quem ainda não tem.
  *
  *   amigos      GetFriendList + GetPlayerSummaries (100 por pedido) + a biblioteca de cada um (GetOwnedGames)
- *   jogos       os multijogador que alguém do grupo tem e os mais bem cotados que ninguém tem, pelas categorias da loja
+ *   jogos       os multijogador que alguém do grupo tem na conta e, para descobrir, os gratuitos que ninguém tem
  *   limite      quantas pessoas cabem (limite.js)
- *   ordem       menos compras primeiro; dentro disso, o gosto do grupo pelo mesmo motor das recomendações
+ *   ordem       primeiro os que faltam para menos gente; dentro disso, o gosto do grupo pelo mesmo motor das recomendações
  *
  * Tudo com cache no SQLite: amigos 1 hora, bibliotecas 6 horas, preços 6 horas, limites 60 dias.
  */
@@ -21,7 +21,7 @@ const CONFERIDOS = new Map(JSON.parse(readFileSync(new URL('./limites.json', imp
 const MODOS = { coop: [9, 38, 39, 48], contra: [36, 37, 47, 49], internet: [36, 38, 20], local: [24, 37, 39], lan: [47, 48], mmo: [20] };
 const MULTI = new Set([1, 27, ...Object.values(MODOS).flat()]);
 const REMOTE_PLAY = 44;
-const MAX_NOVOS = 300;            // jogos que ninguém tem, os que mais combinam com o grupo
+const MAX_NOVOS = 300;            // gratuitos que ninguém tem, os que mais combinam com o grupo
 const JOGOS_DE_GOSTO = 150;       // por pessoa: os mais jogados bastam para o gosto
 const WIKIPEDIA = 'https://en.wikipedia.org/w/api.php';
 
@@ -48,14 +48,11 @@ export function cabeNoGrupo(limite, pessoas) {
   return limite?.min >= pessoas ? 'cabe' : 'desconhecido';
 }
 
-/** Quem já tem e quem precisa comprar. donos: conjunto de quem tem na conta. Gratuito: todos têm. */
-export function separarCompras(membros, donos, gratis) {
-  const tem = membros.filter((m) => gratis || donos?.has(m));
-  return { tem, compram: membros.filter((m) => !tem.includes(m)) };
-}
+/** Quem tem na conta e quem não tem. donos: o conjunto de quem tem. Vale igual para pago e gratuito. */
+export const separarDonos = (membros, donos) => ({ tem: membros.filter((m) => donos?.has(m)), faltam: membros.filter((m) => !donos?.has(m)) });
 
-/** Menos compras primeiro; dentro disso, o que mais combina com o grupo. */
-export const ordenarGrupo = (l) => l.sort((a, b) => a.compram.length - b.compram.length || b.gosto - a.gosto);
+/** Primeiro os que faltam para menos gente; dentro disso, o que mais combina com o grupo. */
+export const ordenarGrupo = (l) => l.sort((a, b) => a.faltam.length - b.faltam.length || b.gosto - a.gosto);
 
 /** O gosto do grupo: a média, puxada para quem menos gostaria. notas: de 0 a 1, uma por pessoa com gosto conhecido. */
 export const gostoDoGrupo = (notas) => notas.length ? 0.7 * notas.reduce((s, x) => s + x, 0) / notas.length + 0.3 * Math.min(...notas) : 0;
@@ -65,15 +62,18 @@ export const gostoDoGrupo = (notas) => notas.length ? 0.7 * notas.reduce((s, x) 
 export class Grupo {
   constructor(jogos) { this.jogos = jogos; this.S = jogos.steam; }
 
-  /** A biblioteca de alguém como a Steam responde, enxuta: { game_count, games: [{ id, min }] }; games falta quando está oculta. */
+  /**
+   * A biblioteca de alguém como a Steam responde, enxuta: { game_count, games: [{ id, min }] }; games falta quando está oculta.
+   * Vem com os gratuitos já jogados. Sem skip_unvetted_apps=0 a Steam deixa de fora jogos ainda "em análise", alguns com muitas horas.
+   */
   async biblioteca(sid, fresco) {
-    const c = fresco ? undefined : this.S.cache('biblioteca-grupo', sid);
+    const c = fresco ? undefined : this.S.cache('contas-grupo', sid);
     if (c !== undefined) return c;
-    const { status, dados } = await steam('/IPlayerService/GetOwnedGames/v1/', { steamid: sid, include_played_free_games: 1 });
+    const { status, dados } = await steam('/IPlayerService/GetOwnedGames/v1/', { steamid: sid, include_played_free_games: 1, skip_unvetted_apps: 0 });
     if (status !== 200 || !dados?.response) return null;
     const r = dados.response, res = { game_count: r.game_count, ...(r.games ? { games: r.games.map((g) => ({ id: g.appid, min: g.playtime_forever || 0 })) } : {}) };
     // oculta: tenta de novo logo, porque a pessoa pode ter acabado de abrir o perfil
-    this.S.guardar('biblioteca-grupo', sid, res, res.games ? 6 * HORA : HORA / 2);
+    this.S.guardar('contas-grupo', sid, res, res.games ? 6 * HORA : HORA / 2);
     return res;
   }
 
@@ -220,7 +220,7 @@ export class Grupo {
     return notas;
   }
 
-  /** Os jogos para mim e os amigos escolhidos, já na ordem. A página filtra por compras, limite e jeito de jogar. */
+  /** Os jogos para mim e os amigos escolhidos, já na ordem. Os que ninguém tem (tem vazio) são só gratuitos, e a página só os mostra se a pessoa pedir. */
   async paraJogar(sid, escolhidos, progresso) {
     const { amigos } = await this.amigos(sid, progresso), por = new Map(amigos.map((a) => [a.id, a]));
     const outros = [...new Set(escolhidos)].filter((i) => i !== sid);
@@ -242,7 +242,7 @@ export class Grupo {
     const serve = (v) => v && (v.tipo === 0 || v.tipo === 2) && ehMultijogador(v.cat);       // 0 jogo, 2 mod (o tModLoader)
     const deAlguem = [...donos.keys()].filter((i) => serve(vitrineDosDonos.get(i))), fichas = await this.S.detalhes(deAlguem);
     const bases = new Set(deAlguem.map((i) => nomeBase(fichas.get(i)?.n)));
-    const novos = [...populares.values()].filter((j) => !donos.has(j.id) && ehMultijogador(j.cat) && !j.adulto && !RUIDO.test(j.n) && !bases.has(nomeBase(j.n)) && j.pos + j.neg >= 500 && j.pos >= 0.7 * (j.pos + j.neg));
+    const novos = [...populares.values()].filter((j) => j.preco === 'Gratuito' && !donos.has(j.id) && ehMultijogador(j.cat) && !j.adulto && !RUIDO.test(j.n) && !bases.has(nomeBase(j.n)) && j.pos + j.neg >= 500 && j.pos >= 0.7 * (j.pos + j.neg));
 
     progresso?.('Comparando com o gosto de cada um', null);
     const candidatos = [...deAlguem.map((i) => fichas.get(i)).filter((j) => j && !RUIDO.test(j.n)), ...novos], notas = [];
@@ -255,20 +255,22 @@ export class Grupo {
     for (const jg of [...candidatos.slice(0, candidatos.length - novos.length), ...escolhidosNovos]) {
       const v = vitrine.get(jg.id);
       if (!serve(v)) continue;
-      const c = separarCompras(membros, donos.get(jg.id), v.gratis);
-      // quem precisa comprar tem de conseguir comprar; e o que a pessoa bloqueou não vira sugestão de compra
-      if (c.compram.length && (!v.preco || v.emBreve || naoQuero.has('jogo:' + jg.id))) continue;
+      const c = separarDonos(membros, donos.get(jg.id)), ninguem = !c.tem.length;
+      if (ninguem && !v.gratis) continue;                                // deixou de ser gratuito desde o catálogo
+      // quem não tem precisa conseguir o jogo; e o que a pessoa bloqueou não vira sugestão de compra nem de descoberta
+      if (c.faltam.length && (!v.preco || v.emBreve || ((ninguem || !v.gratis) && naoQuero.has('jogo:' + jg.id)))) continue;
       lista.push({ jg, v, ...c, gosto: gosto.get(jg.id) });
     }
     const limites = await this.limites(lista.map((x) => x.jg.id), (i) => vitrine.get(i).cat, progresso);
-    const cabem = ordenarGrupo(lista.filter((x) => cabeNoGrupo(limites.get(x.jg.id), membros.length) !== 'nao')), maior = Math.max(1e-9, ...cabem.map((x) => x.gosto));
+    const cabem = ordenarGrupo(lista.filter((x) => cabeNoGrupo(limites.get(x.jg.id), membros.length) !== 'nao')), deAlguemNaConta = (x) => x.tem.length > 0;
+    const maior = Math.max(1e-9, ...cabem.filter(deAlguemNaConta).map((x) => x.gosto));
     return {
       membros: membros.map((m) => m === sid ? { id: m, nome: eu.resumo.nome, foto: eu.resumo.avatar, eu: true } : { id: m, nome: por.get(m).nome, foto: por.get(m).foto }),
-      naoCabem: lista.length - cabem.length,
-      jogos: cabem.map(({ jg, v, tem, compram, gosto: g }) => ({
+      naoCabem: lista.filter(deAlguemNaConta).length - cabem.filter(deAlguemNaConta).length,
+      jogos: cabem.map(({ jg, v, tem, faltam, gosto: g }) => ({
         id: jg.id, n: jg.n, img: jg.img, d: jg.d, pt: jg.pt, pos: jg.pos, neg: jg.neg, desc: jg.desc, preco: v.preco, centavos: v.centavos, desconto: v.desconto, gratis: v.gratis, remoto: v.remoto,
         modos: Object.keys(MODOS).filter((k) => MODOS[k].some((c) => v.cat.includes(c))), limite: limites.get(jg.id), cabe: cabeNoGrupo(limites.get(jg.id), membros.length),
-        tem, compram, minutos: minutos.get(jg.id) || {}, familia: compram.includes(sid) && daFamilia.has(jg.id), compat: Math.max(1, Math.round(100 * g / maior)),
+        tem, faltam, minutos: minutos.get(jg.id) || {}, familia: !v.gratis && faltam.includes(sid) && daFamilia.has(jg.id), compat: Math.max(1, Math.min(100, Math.round(100 * g / maior))),
       })),
     };
   }

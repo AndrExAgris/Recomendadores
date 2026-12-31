@@ -17,7 +17,7 @@ import { rotasJogos } from './rotas/jogos.js';
 import { lerTarefa } from './util/tarefas.js';
 import { ADAPTADORES, MIDIAS_PAGINA } from './adaptadores/index.js';
 
-export const VERSAO = '0.3.0';
+export const VERSAO = '0.4.0';
 const WEB = fileURLToPath(new URL('../web/', import.meta.url));
 const TIPOS = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',

@@ -1,4 +1,6 @@
 /* Jogos (Recomendadores): a página. Conversa só com o servidor (src/rotas/jogos.js), que lê a Steam e faz as contas. */
+import { FILTROS_PADRAO, passaNoGrupo, textoFaltam } from "./filtros-grupo.js";
+
 const { esc, ico, NF, NF1, NFC } = RC;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -519,11 +521,10 @@ function ligarAbas(lista) {
 
 // ------------------------------------------------------------ jogar com amigos
 /* A lista de amigos e a escolha; depois os jogos do grupo. O servidor manda tudo na ordem; aqui só se filtra. */
-const AM_PADRAO = () => ({ compras: "", modo: "", preco: "", desconhecido: false, gratis: false, remoto: false });
-const AM_CHAVE = "rc-jogos-grupo", AM_CAMPOS = { compras: "am-compras", modo: "am-modo", preco: "am-preco", desconhecido: "am-desconhecido", gratis: "am-gratis", remoto: "am-remoto" };
+const AM_CHAVE = "rc-jogos-grupo", AM_CAMPOS = { faltam: "am-faltam", modo: "am-modo", preco: "am-preco", desconhecido: "am-desconhecido", remoto: "am-remoto", descobrir: "am-descobrir" };
 const vazioAM = () => ({ de: null, amigos: null, escolhidos: new Set(), busca: "", aberta: true, R: null, vistos: {}, ocupado: false });
 let AM = vazioAM();
-const FA = RC.filtrosSalvos.ler(AM_CHAVE, AM_PADRAO());
+const FA = RC.filtrosSalvos.ler(AM_CHAVE, FILTROS_PADRAO());
 const PAGINA_GRUPO = 24;
 function esquecerAmigos() { AM = vazioAM(); renderAmigos(); }
 
@@ -587,7 +588,6 @@ function contarEscolhidos() {
 }
 function filtrarAmigos() { const q = semAcento(AM.busca.trim()); $$(".rj-amigo").forEach((l) => { l.hidden = !!q && !l.dataset.nome.includes(q); }); }
 
-const textoCompras = (n) => n === 0 ? "Todos já têm" : n === 1 ? "Falta 1 pessoa comprar" : `Faltam ${n} pessoas`;
 /** O limite em palavras: [texto, dica com a fonte]. */
 function limiteEmTexto(l) {
   const dica = l ? `Fonte: ${l.fonte}${l.trecho ? `, “${l.trecho}”` : ""}` : "";
@@ -599,15 +599,14 @@ function limiteEmTexto(l) {
 function cartaoGrupo(c, i) {
   const quem = new Map(AM.R.membros.map((m) => [m.id, m])), n = c.pos + c.neg, ano = c.d ? new Date(c.d * 1000).getFullYear() : "";
   const pessoa = (id) => `<b>${quem.get(id).eu ? "Você" : esc(quem.get(id).nome)}</b>`, comTempo = (id) => pessoa(id) + (c.minutos[id] ? ` <em>${horas(c.minutos[id])}</em>` : "");
-  const [limite, dica] = limiteEmTexto(c.limite), falta = c.compram.length;
-  const jaJogaram = c.gratis ? c.tem.filter((id) => c.minutos[id]) : c.tem;
+  const [limite, dica] = limiteEmTexto(c.limite), falta = c.faltam.length;
   const total = falta > 1 && c.centavos ? ` (${(c.centavos * falta / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} no total)` : "";
   const linhas = [
-    c.gratis && ["check", `Gratuito: ninguém precisa comprar${jaJogaram.length ? `. Já jogaram: ${listPt(jaJogaram.map(comTempo))}` : ""}`],
-    !c.gratis && c.tem.length && ["check", `${c.tem.length === 1 ? "Já tem" : "Já têm"}: ${listPt(c.tem.map(comTempo))}`],
-    falta && ["shopping-cart", `${falta === 1 ? "Precisa comprar" : "Precisam comprar"}: ${listPt(c.compram.map(pessoa))}, por ${esc(c.preco)}${falta > 1 ? " cada" : ""}${total}`],
+    c.tem.length && ["check", `${c.tem.length === 1 ? "Já tem" : "Já têm"}: ${listPt(c.tem.map(comTempo))}`],
+    falta && c.gratis && ["download", c.tem.length ? `${falta === 1 ? "Não tem" : "Não têm"}: ${listPt(c.faltam.map(pessoa))}, grátis` : "Ninguém do grupo tem na conta. É só baixar, grátis"],
+    falta && !c.gratis && ["shopping-cart", `${falta === 1 ? "Não tem" : "Não têm"}: ${listPt(c.faltam.map(pessoa))}, por ${esc(c.preco)}${falta > 1 ? " cada" : ""}${total}`],
     c.familia && ["users", "Você já jogou este sem ter na conta (Família Steam)"],
-    c.remoto && ["cast", falta ? "Remote Play Together: pode bastar uma cópia" : "Tem Remote Play Together"],
+    c.remoto && ["cast", falta && !c.gratis ? "Remote Play Together: pode bastar uma cópia" : "Tem Remote Play Together"],
   ].filter(Boolean);
   return RC.obra({
     largo: true, id: c.id, link: loja(c.id), titulo: c.n, capa: imgFaixa(c), pos: i + 1,
@@ -615,18 +614,15 @@ function cartaoGrupo(c, i) {
     combina: c.compat, combinaDica: "Quanto combina com o gosto do grupo, em relação ao melhor jogo da lista (100)",
     notas: n ? [{ icone: "thumb-up", valor: pct(c.pos / n), fonte: `de ${NFC.format(n)} avaliações` }] : [],
     etiquetas: c.cabe === "desconhecido" ? `<span class="etiqueta" data-cor="aviso" title="Nem a loja nem a Wikipédia dizem quantas pessoas cabem">${ico("alert-triangle")} Limite de jogadores desconhecido</span>` : "",
-    notaMotivos: `<div class="rc-porques"><h4>${textoCompras(falta)}</h4><ul class="rc-motivos">${linhas.map(([ic, t]) => `<li data-sinal="mais">${ico(ic)}<span>${t}</span></li>`).join("")}</ul></div>`,
+    notaMotivos: `<div class="rc-porques"><h4>${textoFaltam(c)}${falta && c.tem.length && c.gratis ? " (grátis)" : ""}</h4><ul class="rc-motivos">${linhas.map(([ic, t]) => `<li data-sinal="mais">${ico(ic)}<span>${t}</span></li>`).join("")}</ul></div>`,
     sobre: c.desc && { titulo: "Sobre o jogo", corpo: `<p>${esc(c.desc)}</p>` },
     acoes: `<a class="botao" href="${loja(c.id)}" target="_blank" rel="noopener">${ico("external-link")} Loja</a>`,
   });
 }
 
-const passaNoGrupo = (c) => (FA.compras === "" || c.compram.length <= +FA.compras) && (!FA.modo || c.modos.includes(FA.modo)) && !(FA.desconhecido && c.cabe === "desconhecido") && !(FA.gratis && c.gratis) && (!FA.remoto || c.remoto)
-  && (!FA.preco || !c.compram.length || (FA.preco === "oferta" ? c.desconto > 0 : c.centavos <= +FA.preco * 100));
-
 function filtrosDoGrupo() {
-  const texto = (id) => $("#" + id).selectedOptions[0]?.textContent || "", padrao = AM_PADRAO();
-  const rotulo = { compras: () => texto("am-compras"), modo: () => texto("am-modo"), preco: () => texto("am-preco"), desconhecido: () => "Só limite conhecido", gratis: () => "Sem gratuitos", remoto: () => "Remote Play Together" };
+  const texto = (id) => $("#" + id).selectedOptions[0]?.textContent || "", padrao = FILTROS_PADRAO();
+  const rotulo = { todos: () => "Todos já têm", faltam: () => texto("am-faltam"), modo: () => texto("am-modo"), preco: () => texto("am-preco"), desconhecido: () => "Só limite conhecido", remoto: () => "Remote Play Together", descobrir: () => "Com gratuitos que ninguém tem" };
   return Object.keys(padrao).filter((k) => FA[k] !== padrao[k]).map((k) => ({ rotulo: rotulo[k](), tirar: (refaz) => { FA[k] = padrao[k]; if (refaz) renderGrupo(); } }));
 }
 
@@ -635,21 +631,24 @@ function renderGrupo() {
   $("#am-resultado").hidden = !R;
   if (!R) return;
   const pessoas = R.membros.length;
-  // com menos gente no grupo, um "até 4 compras" guardado deixa de existir: vira "qualquer"
-  if (FA.compras !== "" && +FA.compras >= pessoas) FA.compras = "";
-  $("#am-compras").innerHTML = `<option value="">Qualquer número</option><option value="0">Nenhuma: todos já têm</option>${Array.from({ length: pessoas - 1 }, (_, i) => `<option value="${i + 1}">Até ${i + 1} ${i ? "compras" : "compra"}</option>`).join("")}`;
+  // com menos gente no grupo, um "até 4 pessoas" guardado deixa de existir: vira "qualquer"
+  if (FA.faltam !== "" && +FA.faltam >= pessoas - 1) FA.faltam = "";
+  $("#am-faltam").innerHTML = `<option value="">Qualquer número</option>${Array.from({ length: pessoas - 2 }, (_, i) => `<option value="${i + 1}">Falta para até ${i + 1} ${i ? "pessoas" : "pessoa"}</option>`).join("")}`;
+  // em dupla só pode faltar para uma pessoa: o filtro não teria o que escolher
+  $("#am-faltam").closest(".campo").hidden = pessoas < 3;
+  $("#am-todos").setAttribute("aria-pressed", FA.todos);
   for (const [k, id] of Object.entries(AM_CAMPOS)) { const el = $("#" + id); if (el.type === "checkbox") el.checked = FA[k]; else el.value = FA[k]; }
   RC.filtrosSalvos.gravar(AM_CHAVE, FA);
-  const L = R.jogos.filter(passaNoGrupo), partes = new Map();
-  for (const c of L) { const k = c.compram.length; if (!partes.has(k)) partes.set(k, []); partes.get(k).push(c); }
+  const L = R.jogos.filter((c) => passaNoGrupo(c, FA)), partes = new Map();
+  for (const c of L) { const k = c.faltam.length; if (!partes.has(k)) partes.set(k, []); partes.get(k).push(c); }
   RC.filtrosAtivos($("#am-resultado .rc-barra-acoes"), filtrosDoGrupo());
   $("#am-filtros .rc-fechar-filtros").innerHTML = L.length ? `${ico("check")} Ver ${NF.format(L.length)} ${L.length === 1 ? "jogo" : "jogos"}` : `${ico("filter-off")} Nenhum jogo: afrouxe os filtros`;
   $("#am-contagem").innerHTML = `<b>${NF.format(L.length)}</b> ${L.length === 1 ? "jogo" : "jogos"} para ${pessoas} pessoas${R.naoCabem ? ` <span class="texto-2">(${NF.format(R.naoCabem)} fora por não aceitarem tanta gente)</span>` : ""}`;
   $("#am-lista").innerHTML = L.length ? [...partes].map(([k, l]) => {
     const ate = AM.vistos[k] || PAGINA_GRUPO;
-    return `<section class="rj-faixa"><h2>${textoCompras(k)} <span class="aba-contagem">${NF.format(l.length)}</span></h2><div class="rj-grade">${l.slice(0, ate).map(cartaoGrupo).join("")}</div>
+    return `<section class="rj-faixa"><h2>${textoFaltam(l[0])} <span class="aba-contagem">${NF.format(l.length)}</span></h2><div class="rj-grade">${l.slice(0, ate).map(cartaoGrupo).join("")}</div>
       ${l.length > ate ? `<div class="linha rj-mais"><button type="button" class="botao" data-mais-grupo="${k}">${ico("chevron-down")} Mostrar mais</button></div>` : ""}</section>`;
-  }).join("") : vazio("filter-off", "Nenhum jogo passou nos filtros", "Afrouxe as compras, o jeito de jogar ou o preço, ou mude o grupo.");
+  }).join("") : vazio("filter-off", "Nenhum jogo passou nos filtros", "Afrouxe os filtros ou mude o grupo.");
 }
 
 function renderAmigos() {
@@ -670,7 +669,8 @@ function ligarAmigos() {
     else if (a === "mudar") { AM.aberta = true; renderEscolha(); $("#am-escolha input:not(:disabled)")?.focus(); }
   });
   for (const [k, id] of Object.entries(AM_CAMPOS)) $("#" + id).addEventListener("change", (ev) => { FA[k] = ev.target.type === "checkbox" ? ev.target.checked : ev.target.value; AM.vistos = {}; renderGrupo(); });
-  $("#am-limpar").addEventListener("click", () => { Object.assign(FA, AM_PADRAO()); renderGrupo(); });
+  $("#am-todos").addEventListener("click", () => { FA.todos = !FA.todos; AM.vistos = {}; renderGrupo(); });
+  $("#am-limpar").addEventListener("click", () => { Object.assign(FA, FILTROS_PADRAO()); renderGrupo(); });
   $("#am-lista").addEventListener("click", (ev) => { const b = ev.target.closest("[data-mais-grupo]"); if (b) { const k = b.dataset.maisGrupo; AM.vistos[k] = (AM.vistos[k] || PAGINA_GRUPO) + PAGINA_GRUPO; renderGrupo(); } });
 }
 

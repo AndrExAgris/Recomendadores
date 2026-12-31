@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cabeNoGrupo, ehMultijogador, gostoDoGrupo, ordenarGrupo, separarCompras, situacaoDoAmigo } from '../src/adaptadores/jogos/grupo.js';
+import { cabeNoGrupo, ehMultijogador, gostoDoGrupo, ordenarGrupo, separarDonos, situacaoDoAmigo } from '../src/adaptadores/jogos/grupo.js';
+import { FILTROS_PADRAO, passaNoGrupo, textoFaltam } from '../web/jogos/filtros-grupo.js';
 import { limiteDoTexto, trechoDoArtigo } from '../src/adaptadores/jogos/limite.js';
 
 test('grupo: o jogo precisa aceitar todo mundo, e sem limite conhecido só avisa', () => {
@@ -33,16 +34,40 @@ test('limite: do artigo só valem a abertura e a jogabilidade', () => {
   assert.equal(limiteDoTexto(t).max, 6);
 });
 
-test('compras: quem não tem precisa comprar, e gratuito é de todos', () => {
-  const grupo = ['eu', 'ana', 'bia'];
-  assert.deepEqual(separarCompras(grupo, new Set(['eu', 'bia']), false), { tem: ['eu', 'bia'], compram: ['ana'] });
-  assert.deepEqual(separarCompras(grupo, undefined, false), { tem: [], compram: grupo });
-  assert.deepEqual(separarCompras(grupo, undefined, true), { tem: grupo, compram: [] });
-  assert.deepEqual(separarCompras(grupo, new Set(['outro']), false).compram, grupo);
+test('quem tem: conta só quem tem na conta, também nos gratuitos', () => {
+  const grupo = ['eu', 'ana', 'bia'], gratuito = (...donos) => ({ ...separarDonos(grupo, new Set(donos)), gratis: true });
+  assert.deepEqual(separarDonos(grupo, new Set(['eu', 'bia', 'outro'])), { tem: ['eu', 'bia'], faltam: ['ana'] });
+  assert.deepEqual(separarDonos(grupo, undefined), { tem: [], faltam: grupo });
+  assert.equal(textoFaltam(gratuito('ana')), 'Faltam 2 pessoas');
+  assert.equal(textoFaltam(gratuito('ana', 'eu')), 'Falta 1 pessoa');
+  assert.equal(textoFaltam(gratuito(...grupo)), 'Todos têm');
+  assert.equal(textoFaltam(gratuito()), 'Ninguém tem, grátis');
 });
 
-test('grupo: menos compras primeiro e, dentro disso, o gosto', () => {
-  const l = ordenarGrupo([{ n: 'a', compram: ['x'], gosto: 0.9 }, { n: 'b', compram: [], gosto: 0.1 }, { n: 'c', compram: [], gosto: 0.5 }]);
+const jogo = (tem, faltam, x) => ({ tem, faltam, gratis: true, centavos: 0, desconto: 0, modos: ['internet'], cabe: 'cabe', remoto: false, ...x });
+
+test('filtros: o que ninguém tem só aparece com a opção ligada', () => {
+  const F = FILTROS_PADRAO(), ninguem = jogo([], ['eu', 'ana', 'bia']);
+  assert.equal(passaNoGrupo(ninguem, F), false);
+  assert.equal(passaNoGrupo({ ...ninguem, gratis: false, centavos: 1000 }, F), false);
+  assert.equal(passaNoGrupo(ninguem, { ...F, descobrir: true }), true);
+  assert.equal(passaNoGrupo(ninguem, { ...F, descobrir: true, faltam: '1' }), true);
+  assert.equal(passaNoGrupo(ninguem, { ...F, descobrir: true, todos: true }), false);
+});
+
+test('filtros: o gratuito que o grupo tem não some, e "todos já têm" só deixa os de todos', () => {
+  const F = FILTROS_PADRAO(), cs = jogo(['eu', 'ana', 'bia'], []), deUm = jogo(['eu'], ['ana', 'bia']);
+  assert.equal(passaNoGrupo(cs, F), true);
+  assert.equal(passaNoGrupo(deUm, F), true);
+  for (const f of [{ todos: true }, { faltam: '1' }, { desconhecido: true }, { preco: '30' }, { preco: 'oferta' }, { descobrir: true }]) assert.equal(passaNoGrupo(cs, { ...F, ...f }), true, JSON.stringify(f));
+  assert.equal(passaNoGrupo(deUm, { ...F, todos: true }), false);
+  assert.equal(passaNoGrupo(deUm, { ...F, faltam: '1' }), false);
+  assert.equal(passaNoGrupo(deUm, { ...F, preco: '30' }), true);
+  assert.equal(passaNoGrupo({ ...deUm, gratis: false, centavos: 5000 }, { ...F, preco: '30' }), false);
+});
+
+test('grupo: primeiro o que falta para menos gente e, dentro disso, o gosto', () => {
+  const l = ordenarGrupo([{ n: 'a', faltam: ['x'], gosto: 0.9 }, { n: 'b', faltam: [], gosto: 0.1 }, { n: 'c', faltam: [], gosto: 0.5 }]);
   assert.deepEqual(l.map((x) => x.n), ['c', 'b', 'a']);
   assert.ok(gostoDoGrupo([0.6, 0.6]) > gostoDoGrupo([1, 0.2]), 'agradar aos dois vale mais do que agradar a um só');
   assert.equal(gostoDoGrupo([]), 0);
