@@ -20,7 +20,7 @@ const NUMF = new Set(["yFrom","yTo","minAvg","durDe","durAte"]);
 const DURACOES = [["", 90, "Até 1h30"], ["", 120, "Até 2h"], ["", 150, "Até 2h30"], [180, "", "Acima de 3h"]];
 const defF = () => ({sort:"match", q:"", minAvg:0, genres:{}, yFrom:"", yTo:"", durDe:"", durAte:"", lang:"", ctry:"", showWl:true});
 const newR = () => ({cands:null, cmap:new Map(), list:[], shown:30, spot:null});
-const S = {data:null, prof:null, hist:null, cont:null, feat:new Map(), rt:new Map(), F:defF(), R:newR(), ajustes:[], opcoes:null, resumo:null, pedido:0};
+const S = {data:null, prof:null, hist:null, cont:null, feat:new Map(), rt:new Map(), F:RC.filtrosSalvos.ler("rc-filmes-filtros", defF()), R:newR(), ajustes:[], opcoes:null, resumo:null, pedido:0};
 
 /* ---------- status ---------- */
 function busy(msg, p){
@@ -276,7 +276,7 @@ function avgOf(c){
 /* ---------- lista e filtros ---------- */
 function applyFilters(keep){
   const R = S.R; if(!R.cands) return;
-  const F = S.F, q = nk(F.q);
+  const F = S.F, q = nk(F.q); RC.filtrosSalvos.gravar("rc-filmes-filtros", F);
   const L = R.cands.filter(c => {
     if(c.wl && !F.showWl) return false;
     for(const [g, v] of Object.entries(F.genres)){ const has = c.g.includes(+g); if(v === 1 && !has) return false; if(v === -1 && has) return false; }

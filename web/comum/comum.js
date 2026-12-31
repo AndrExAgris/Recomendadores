@@ -172,6 +172,15 @@
     return { api, postar, esperar, tarefa: async (caminho, corpo, aoProgredir) => esperar((await postar(caminho, corpo)).tarefa, aoProgredir) };
   }
 
+  /** Filtros que voltam depois de recarregar ou de sair e voltar para a página. Valem até fechar a aba. */
+  const filtrosSalvos = {
+    ler(chave, padrao) {
+      try { const v = JSON.parse(sessionStorage.getItem(chave) || "{}"); for (const k in padrao) if (k in v) padrao[k] = padrao[k] instanceof Set ? new Set(v[k]) : v[k]; } catch { /* sem armazenamento: fica o padrão */ }
+      return padrao;
+    },
+    gravar(chave, F) { try { sessionStorage.setItem(chave, JSON.stringify(F, (k, v) => v instanceof Set ? [...v] : v)); } catch { /* idem */ } },
+  };
+
   /** Quando foi importado: hoje, ontem, há N dias. */
   const diasDesde = (ms) => Math.max(0, Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ms).setHours(0, 0, 0, 0)) / 864e5));
   const quando = (ms) => { const d = diasDesde(ms); return d === 0 ? "hoje" : d === 1 ? "ontem" : `há ${d} dias`; };
@@ -231,6 +240,6 @@
   }
   preencherIcones();
 
-  window.RC = { servidor, preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, obra, continuacao, notasDe, esqueletos, quando, diasDesde, contar, cat,
+  window.RC = { servidor, filtrosSalvos, preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, obra, continuacao, notasDe, esqueletos, quando, diasDesde, contar, cat,
     fmtN: (n) => NF.format(n || 0), fmt1: (n) => NF1.format(n || 0) };
 })();

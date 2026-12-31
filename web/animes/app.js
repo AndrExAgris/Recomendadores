@@ -86,8 +86,8 @@ const K = t => t + ":" + S.visao;
 const S = {
   user:null, lists:{ANIME:new Map(), MANGA:new Map()}, recCache:{ANIME:new Map(), MANGA:new Map()},
   cands:{ANIME:null, MANGA:null}, tagPool:{ANIME:new Set(), MANGA:new Set()}, base:{}, obras:new Map(),
-  F:{ANIME:defF("ANIME"), MANGA:defF("MANGA")}, mode:TIPO, visao:"usuarios", list:[], shown:30, spotId:null,
-  busyT:{}, again:{}, dubA:{}, dubBusy:false, dubAgain:false, news:null, newsLoading:false, newsErr:false, newsType:TIPO, newsFiltros:new Set(),
+  F:{ANIME:RC.filtrosSalvos.ler("rc-filtros-ANIME", defF("ANIME")), MANGA:RC.filtrosSalvos.ler("rc-filtros-MANGA", defF("MANGA"))}, mode:TIPO, visao:"usuarios", list:[], shown:30, spotId:null,
+  busyT:{}, again:{}, dubA:{}, dubBusy:false, dubAgain:false, news:null, newsLoading:false, newsErr:false, newsFiltros:new Set(),
   _semOcultar:true
 };
 
@@ -399,7 +399,7 @@ function renderRecs(msg, fromDub){
   if(msg){ box.innerHTML = vazio("search-off", "Nada para recomendar ainda", msg); $("#contagem").textContent = ""; $("#mais").hidden = true; S.list = []; return; }
   if(!S.cands[K(t)]) return;
   box.removeAttribute("aria-busy");
-  const list = filtered(t); S.list = list;
+  const list = filtered(t); S.list = list; RC.filtrosSalvos.gravar("rc-filtros-" + t, S.F[t]);
   RC.filtrosAtivos($("#v-rec .rc-barra-acoes"), ativos(t), list.length);
   const dubOn = t === "ANIME" && F.dub;
   const pend = dubOn && filtered(t, true).some(c => dubState(F.dub, c.m) === undefined);
@@ -722,7 +722,7 @@ function newsCard(f, razao){
 }
 
 function renderNews(){
-  const ty = S.newsType;
+  const ty = TIPO;
   const filtros = S.newsFiltros;
   const achados = (S.news || []).map(f => ({f, r:newsRazao(f, ty, filtros)})).filter(x => x.r);
   const released = achados.filter(({f}) => f.n.status !== "NOT_YET_RELEASED").sort((a, b) => dnum(b.f.n.startDate) - dnum(a.f.n.startDate));
@@ -735,9 +735,8 @@ function renderNews(){
   $("#novidades").innerHTML = `
     <div class="secao">
       <div class="rc-cabecalho"><div><p class="rc-sobretitulo">${ico("news")} Continuações</p><h1>Novidades na sua lista</h1><p>Continuações dos ${NOME_TIPO} que você completou e que ainda não estão na sua lista. Só ${NOME_TIPO}: o que saiu na outra mídia fica na outra página.</p></div></div>
-      <div class="ral-controles-novidades">
-        
-        ${filtrosVisiveis(ty).map(ft => `<label class="ral-chave"><span>${ft.l}</span><input type="checkbox" class="interruptor" role="switch" data-nf="${ft.k}" ${filtros.has(ft.k) ? "checked" : ""}></label>`).join("")}
+      <div class="ral-controles-novidades" role="group" aria-label="Mostrar também"><span class="rotulo">Mostrar também</span>
+        <div class="rc-fichas">${filtrosVisiveis(ty).map(ft => `<button type="button" class="rc-ficha" data-nf="${ft.k}" aria-pressed="${filtros.has(ft.k)}">${filtros.has(ft.k) ? ico("check") : ""}${ft.l}</button>`).join("")}</div>
       </div>
     </div>
     <div class="rc-secao">${head("Continuações já lançadas", released.length, !!S.news)}${block(released)}</div>
@@ -746,15 +745,9 @@ function renderNews(){
 function openNews(){ renderNews(); if(!S.news && !S.newsLoading && !S.newsErr) fetchNews(); }
 
 $("#novidades").addEventListener("click", ev => {
-  const b = ev.target.closest("button"); if(b && b.dataset.act === "retrynews") fetchNews();
-});
-$("#novidades").addEventListener("change", ev => {
-  const el = ev.target;
-  if(el.hasAttribute("data-nt")){ S.newsType = el.value; renderNews(); }
-  else if(el.hasAttribute("data-nf")){
-    el.checked ? S.newsFiltros.add(el.dataset.nf) : S.newsFiltros.delete(el.dataset.nf);
-    renderNews();
-  }
+  const b = ev.target.closest("button"), k = b?.dataset.nf;
+  if(b?.dataset.act === "retrynews") fetchNews();
+  else if(k){ S.newsFiltros.has(k) ? S.newsFiltros.delete(k) : S.newsFiltros.add(k); renderNews(); $(`#novidades [data-nf="${k}"]`)?.focus(); }
 });
 
 /* ---------- banco de dublagem (Dublapédia) ----------

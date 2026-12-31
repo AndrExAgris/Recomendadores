@@ -27,7 +27,6 @@ a.ral-atalho:hover > .icone { color: var(--primaria-texto); }
 
 /* Novidades */
 .ral-controles-novidades { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3) var(--e-6); margin-top: var(--e-4); }
-.ral-controles-novidades .ral-chave { padding: 0; align-items: center; }
 #novidades > .secao { padding: 0; border: 0; }
 
 /* Dublagem e dados */
