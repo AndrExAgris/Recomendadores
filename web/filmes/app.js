@@ -3,7 +3,6 @@
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = RC.esc, ico = RC.ico;
 const nk = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "");
 const fmt1 = n => Number(n).toFixed(1).replace(".", ",");
@@ -40,25 +39,8 @@ function fail(e){
 $("#closeBusy").onclick = () => { $("#estado").hidden = true; $("#estado-erro").hidden = true; };
 
 /* ---------- servidor: o navegador fala só com o backend (o TMDB e as outras fontes são chamados de lá) ---------- */
-async function api(caminho, opcoes = {}){
-  let r;
-  try{ r = await fetch("../api/filmes/" + caminho, opcoes); }catch(e){ throw new Error("O servidor não respondeu. Confira se o container está de pé."); }
-  const j = await r.json().catch(() => ({}));
-  if(!r.ok) throw new Error(j.erro || "O servidor respondeu com erro " + r.status + ".");
-  return j;
-}
-const postar = (caminho, corpo) => api(caminho, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(corpo)});
+const {api, postar, esperar:esperarTarefa} = RC.servidor("filmes");
 const doUsuario = caminho => caminho + "?usuario=" + encodeURIComponent(S.data.user);
-/* Tarefa longa no servidor (importar, recomendar): acompanha o progresso até terminar. A primeira consulta é logo. */
-async function esperarTarefa(id, aoProgredir){
-  for(let espera = 150;; espera = 500){
-    await sleep(espera);
-    const r = await fetch("../api/tarefa?id=" + encodeURIComponent(id)).then(x => x.json());
-    if(r.estado === "pronta") return r.resultado;
-    if(r.estado === "erro" || r.erro) throw new Error(r.erro || "A tarefa falhou.");
-    if(aoProgredir) aoProgredir(r.mensagem, r.progresso);
-  }
-}
 let CONFIG = {temChave:true, opcoesPadrao:{}, movielens:{}};
 const USUARIO_CHAVE = "rc-filmes-usuario", OPCOES_CHAVE = "rc-filmes-opcoes";
 /* "Sair do perfil" grava esta marca para a página não abrir sozinha o último perfil do servidor. */

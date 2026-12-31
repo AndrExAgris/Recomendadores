@@ -25,29 +25,11 @@ window.capaFalhou = (img) => {
   else img.remove();
 };
 
-async function api(caminho, opcoes = {}) {
-  let r;
-  try { r = await fetch("../api/jogos/" + caminho, { ...opcoes, signal: AbortSignal.timeout(120000) }); }
-  catch { throw new Error("O servidor não respondeu. Confira se o container está de pé."); }
-  let d = null;
-  try { d = await r.json(); } catch { /* corpo vazio */ }
-  if (!r.ok) throw new Error(d?.erro || `O servidor respondeu com erro ${r.status}.`);
-  return d;
-}
-const postar = (caminho, corpo) => api(caminho, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
-
+const { api, postar, tarefa: pedir } = RC.servidor("jogos");
 /** Pede um trabalho longo ao servidor e mostra o andamento em el até terminar. */
 async function tarefa(caminho, corpo, el) {
-  const { tarefa: id } = await postar(caminho, corpo);
-  try {
-    for (let espera = 120;; espera = Math.min(500, espera * 2)) {
-      const r = await fetch("../api/tarefa?id=" + encodeURIComponent(id)).then((x) => x.json());
-      if (r.estado === "pronta") return r.resultado;
-      if (r.estado === "erro" || r.erro) throw new Error(r.erro || "A tarefa falhou.");
-      if (el) mostrarProgresso(el, r.mensagem || "Trabalhando", r.progresso);
-      await new Promise((ok) => setTimeout(ok, espera));
-    }
-  } finally { if (el) el.hidden = true; }
+  try { return await pedir(caminho, corpo, (m, p) => el && mostrarProgresso(el, m || "Trabalhando", p)); }
+  finally { if (el) el.hidden = true; }
 }
 
 // ------------------------------------------------------------ configuração salva
@@ -396,7 +378,7 @@ function renderRecs() {
   $("#contagem-recs").textContent = passam.length || "";
   $("#contagem-agora").textContent = agora.length || "";
   $("#contagem-desejos").textContent = R.desejos.length || "";
-  porNaAba("#painel-recs", (R.resumo.bibliotecas ? "" : RC.aviso("info", "As recomendações melhoram bastante com as bibliotecas de outros jogadores", 'Gere as relações entre jogos em <a href="#ajustes">Ajustes</a>. Leva cerca de um minuto, uma vez só.'))
+  porNaAba("#painel-recs", (R.resumo.bibliotecas ? "" : RC.aviso("info", "As recomendações melhoram bastante com as bibliotecas de outros jogadores", 'Gere as relações entre jogos em <a href="#ajustes">Ajustes</a>. Leva uns 10 minutos, uma vez só.'))
     + `<p class="pequeno texto-2">${NF.format(R.resumo.candidatos)} jogos comparados com os ${NF.format(R.resumo.jogados)} a que você se dedicou.</p>` + (recs.length ? grade(recs) : filtrou)
     + (passam.length > recs.length ? `<div class="linha rj-mais"><button type="button" class="botao" data-mais-jogos>${ico("chevron-down")} Mostrar mais</button></div>` : ""));
   porNaAba("#painel-agora", R.jogandoAgora.length ? `<p class="pequeno texto-2">Pelo que você jogou nos últimos meses: ${esc(listPt(R.jogandoAgora))}. O que é mais recente pesa mais.</p>${agora.length ? grade(agora) : filtrou}`
@@ -471,7 +453,7 @@ function renderAjustes() {
   $("#aj-varrer").disabled = $("#botao-familia").disabled = !E.p;
   $("#aj-familia").innerHTML = F.map((j) => `<div class="linha-config"><span class="linha-texto"><span class="linha-titulo">${esc(j.nome)}</span><span class="linha-descricao">${j.familia === "manual" ? "Incluído à mão" : j.familia === "recente" ? "Jogado nas últimas 2 semanas" : "Achado pelas conquistas"}${j.feitas ? `, ${NF.format(j.feitas)} de ${NF.format(j.conq.total)} conquistas` : ""}</span></span><button type="button" class="botao" data-nao-joguei="${j.id}">Não joguei</button></div>`).join("");
   const b = CONFIG.bibliotecas;
-  $("#aj-bib-estado").textContent = b.existe ? `${NF.format(b.jogos)} jogos, gerado em ${new Date(b.criado).toLocaleDateString("pt-BR")}. Gerar de novo baixa 74 MB.` : "Ainda não foi gerado neste servidor. Baixa 74 MB de bibliotecas públicas, treina em menos de um minuto e apaga os dados brutos.";
+  $("#aj-bib-estado").textContent = b.existe ? `${NF.format(b.jogos)} jogos, gerado em ${new Date(b.criado).toLocaleDateString("pt-BR")}. Gerar de novo baixa 680 MB e leva uns 10 minutos.` : "Ainda não foi gerado neste servidor. Baixa 680 MB de dados públicos, treina em uns 10 minutos e não guarda os dados brutos.";
 }
 
 // ------------------------------------------------------------ continuações (Wikidata)

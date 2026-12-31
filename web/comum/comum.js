@@ -142,6 +142,36 @@
   /** Enquanto a lista não chega: n cartões vazios do mesmo formato. */
   const esqueletos = (n, largo) => `<div class="painel rc-obra rc-esqueleto"${largo ? " data-largo" : ""} aria-hidden="true"><span class="esqueleto rc-capa"></span><div class="rc-obra-cabeca"><span class="esqueleto esqueleto-texto" style="width:70%"></span><span class="esqueleto esqueleto-texto" style="width:45%"></span><span class="esqueleto esqueleto-texto" style="width:60%"></span></div><div class="rc-obra-corpo"><span class="esqueleto esqueleto-texto" style="width:90%"></span><span class="esqueleto esqueleto-texto" style="width:75%"></span></div></div>`.repeat(n);
 
+  /**
+   * Conversa com o servidor, igual nas três páginas. api(caminho, opções) devolve o JSON ou um erro legível;
+   * esperar(id, aoProgredir) acompanha uma tarefa longa. Uma falha de rede no meio da espera (celular que apagou a
+   * tela, wi-fi que piscou) não perde a tarefa: tenta de novo por uns 15 segundos.
+   */
+  function servidor(midia) {
+    const pausa = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    async function api(caminho, opcoes = {}) {
+      let r;
+      try { r = await fetch(`../api/${midia}/${caminho}`, { signal: AbortSignal.timeout(120000), ...opcoes }); }
+      catch { throw new Error("O servidor não respondeu. Confira se o container está de pé."); }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.erro || `O servidor respondeu com erro ${r.status}.`);
+      return j;
+    }
+    const postar = (caminho, corpo) => api(caminho, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) });
+    async function esperar(id, aoProgredir) {
+      for (let espera = 120, falhas = 0;; espera = Math.min(500, espera * 2)) {      // a maioria das listas fica pronta em 0,3 s
+        await pausa(falhas ? 1500 : espera);
+        let r;
+        try { r = await fetch("../api/tarefa?id=" + encodeURIComponent(id)).then((x) => x.json()); falhas = 0; }
+        catch { if (++falhas > 10) throw new Error("O servidor parou de responder. Confira se o container está de pé."); continue; }
+        if (r.estado === "pronta") return r.resultado;
+        if (r.estado === "erro" || r.erro) throw new Error(r.erro || "A tarefa falhou.");
+        aoProgredir?.(r.mensagem, r.progresso);
+      }
+    }
+    return { api, postar, esperar, tarefa: async (caminho, corpo, aoProgredir) => esperar((await postar(caminho, corpo)).tarefa, aoProgredir) };
+  }
+
   /** Quando foi importado: hoje, ontem, há N dias. */
   const diasDesde = (ms) => Math.max(0, Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ms).setHours(0, 0, 0, 0)) / 864e5));
   const quando = (ms) => { const d = diasDesde(ms); return d === 0 ? "hoje" : d === 1 ? "ontem" : `há ${d} dias`; };
@@ -201,6 +231,6 @@
   }
   preencherIcones();
 
-  window.RC = { preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, obra, continuacao, notasDe, esqueletos, quando, diasDesde, contar, cat,
+  window.RC = { servidor, preencherIcones, filtrosAtivos, NF, NF1, NFC, esc, ico, barras, divergentes, colunas, proporcao, painel, linha, corDe, seq, term, DESTAQUE, metrica, vazio, aviso, obra, continuacao, notasDe, esqueletos, quando, diasDesde, contar, cat,
     fmtN: (n) => NF.format(n || 0), fmt1: (n) => NF1.format(n || 0) };
 })();

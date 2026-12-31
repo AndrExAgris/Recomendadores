@@ -7,7 +7,6 @@ const MIN_NOTAS = 30;
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = RC.esc;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
@@ -22,24 +21,7 @@ let TIT = store.get("pdl-titulos", "ingles");
 const ttl = m => { const t = m?.title || {}; return (TIT === "ingles" ? t.english : TIT === "nativo" ? t.native : null) || t.romaji || t.english || t.native || ""; };
 
 /* ---------- servidor: o navegador fala só com o backend (AniList e Dublapédia são chamados de lá) ---------- */
-async function api(caminho, opcoes = {}){
-  let r;
-  try{ r = await fetch("../api/animes/" + caminho, opcoes); }catch(e){ throw new Error("O servidor não respondeu. Confira se o container está de pé."); }
-  const j = await r.json().catch(() => ({}));
-  if(!r.ok) throw new Error(j.erro || "O servidor respondeu com erro " + r.status + ".");
-  return j;
-}
-const postar = (caminho, corpo) => api(caminho, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(corpo)});
-async function esperarTarefa(id, aoProgredir){
-  for(let espera = 120;; espera = Math.min(500, espera * 2)){   // a maioria das listas fica pronta em 0,2 s
-    await sleep(espera);
-    const r = await fetch("../api/tarefa?id=" + encodeURIComponent(id)).then(x => x.json());
-    if(r.estado === "pronta") return r.resultado;
-    if(r.estado === "erro" || r.erro) throw new Error(r.erro || "A tarefa falhou.");
-    if(aoProgredir) aoProgredir(r.mensagem, r.progresso);
-  }
-}
-const tarefa = async (caminho, corpo, aoProgredir) => esperarTarefa((await postar(caminho, corpo)).tarefa, aoProgredir);
+const {api, postar, esperar:esperarTarefa, tarefa} = RC.servidor("animes");
 /* Perfil vindo do servidor: listas e favoritos viram Maps, como no recomendador antigo. */
 /* a capa da lista vem em 100 px; a de 230 px fica no mesmo endereço, em outra pasta */
 const capaGrande = u => (u || "").replace("/cover/small/", "/cover/medium/");

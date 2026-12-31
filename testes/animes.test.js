@@ -82,7 +82,9 @@ test('agregar: voto vale em relação ao total da obra, com teto a favor e metad
   ]);
   const c = a.agregar('ANIME', seeds, recs);
   assert.deepEqual([...c.keys()], [10]);
-  assert.ok(Math.abs(c.get(10).raw - (1.5 * Math.log2(8) / Math.log2(10) - 0.5 * Math.log2(4) / Math.log2(6))) < 1e-12);
+  assert.ok(Math.abs(c.get(10).raw - 2 * (Math.log2(8) / Math.log2(10) - 0.5 * Math.log2(4) / Math.log2(6))) < 1e-12);   // × 2: uma obra só aponta para ela
+  const duas = a.agregar('ANIME', [seeds[0], { id: 3, w: 1, m: obra(3), classe: 'boa' }], new Map([...recs, [3, recs.get(1)]]));
+  assert.ok(duas.get(10).raw > c.get(10).raw * 2);           // duas obras apontando valem mais que o dobro de uma
   assert.equal(c.get(10).from.length, 1);                    // só quem empurra para cima explica
 });
 
